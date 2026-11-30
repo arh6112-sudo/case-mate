@@ -45,6 +45,8 @@ export const cameraSchema = z.object({
   cornerRadius: z.number().nonnegative(),
   /** how far the camera island protrudes beyond the phone back */
   bump: z.number().nonnegative(),
+  /** individual lenses (back frame centre + diameter). Estimated from the island when omitted. */
+  lenses: z.array(z.object({ u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
 });
 
 export const phoneProfileSchema = z.object({

@@ -320,7 +320,10 @@ function SceneContent(props: CaseSceneProps) {
     <>
       <Studio />
       <ambientLight intensity={0.25} />
-      <directionalLight position={[120, 200, -160]} intensity={1.1} castShadow shadow-mapSize={[1024, 1024]} />
+      {/* shadow camera sized to the scene in mm: three's default ±5 box shadowed only a 10 mm patch at the centre */}
+      <directionalLight position={[120, 200, -160]} intensity={1.1} castShadow shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-130} shadow-camera-right={130} shadow-camera-top={130} shadow-camera-bottom={-130}
+        shadow-camera-near={10} shadow-camera-far={700} shadow-bias={-0.0004} shadow-normalBias={0.4} />
       <directionalLight position={[-160, 60, 180]} intensity={0.45} />
       <group>
         <group ref={caseGroup}>

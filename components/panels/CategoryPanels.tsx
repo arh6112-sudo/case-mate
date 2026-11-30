@@ -15,7 +15,7 @@ import type { CaseStyleId } from '@/types/design';
 import type { Check, CheckStatus } from '@/types/engine';
 import type { PrinterProfile } from '@/types/profiles';
 import { Badge, Button, Card, ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, Select, Slider, StatusDot, Toggle, cx } from '@/components/glass-ui';
-import { AccentTarget, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
+import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { ACCEPTED, importImage } from './imageImport';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone }[] = [
@@ -137,9 +137,9 @@ function StylePanel() {
       </Section>
       <Section title="Protection">
         <ParamSlider k="screenLip" label="Screen lip height" min={0} max={2.5} step={0.05} />
-        <ParamSlider k="cameraProtection" label="Camera lip height" min={0} max={2} step={0.05} />
-        <ParamSlider k="cameraClearance" label="Camera clearance" min={0.2} max={3} step={0.05} />
-        <ParamSlider k="cameraRingWidth" label="Camera ring width" min={0.8} max={4} />
+      </Section>
+      <Section title="Camera">
+        <CameraControls />
       </Section>
       {style === 'bumper' && <Section title="Bumper"><ParamSlider k="bumperRim" label="Back rim width" min={4} max={20} step={0.5} /></Section>}
       {style === 'magnetic' && (

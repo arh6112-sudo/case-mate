@@ -4,6 +4,7 @@
  */
 import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
+import { cameraOutline, lensHolesCS, lensLayout } from './camera';
 import type { Dimensions } from './construction';
 import type { Design, ImageLayer, Layer, TextLayer } from '@/types/design';
 import type { PhoneProfile } from '@/types/profiles';
@@ -46,6 +47,11 @@ export interface CaseBuild {
   /** deepest recess cut into the floor from either side (mm) */
   maxFloorRecess: number;
   cameraLipHeight: number;
+  /** area of the chosen camera shape that had to be trimmed to stay on the flat back (mm²) */
+  cameraClippedArea: number;
+  cameraSeparate: boolean;
+  /** depth of the inner camera pocket (separate-lens mode), 0 otherwise */
+  cameraPocketDepth: number;
   warnings: string[];
 }
 
@@ -182,14 +188,53 @@ export function buildCase(
   let maxFloorRecess = 0;
 
   // ---------- Camera ----------
+  // Single opening: the chosen shape (always enclosing island + clearance) is cut through the back and a
+  // raised lip follows it. Separate lenses: the island sits in an inner pocket and only the lenses are
+  // opened; where the back is too thin to cover the pocket, a raised surround plate is added outside.
   const cam = phone.camera;
-  const camHoleCS = cameraCS(c, p.cameraClearance);
-  cuts.push(prism(camHoleCS, -B - 20, 0.5));
-  const cameraLipHeight = Math.max(0, cam.bump - B + p.cameraProtection);
+  const shape = p.cameraShape ?? 'match';
+  const separateLenses = p.cameraOpening === 'separate';
+  const flatSafe = flatBack(c, ebOuter).offset(-0.3137, 'Round');
+  // the raised lip/plate is clipped to a DIFFERENT boundary than the opening, so their trimmed walls never
+  // coincide (coincident walls produce non-manifold edges in the exported mesh)
+  const lipClip = flatBack(c, ebOuter).offset(-0.5371, 'Round');
+  const islandClear = cameraCS(c, p.cameraClearance);
+  const openingOutline = shape === 'match' ? islandClear : cameraOutline(wasm, q, cam, shape, p.cameraClearance, p.cameraCornerRadius);
+  /** outline of the raised lip / surround; also the keep-out area for patterns and layers */
+  const surroundOutline = shape === 'match' ? cameraCS(c, p.cameraClearance + p.cameraRingWidth) : openingOutline.offset(p.cameraRingWidth, 'Round', 2, q.circle);
+  let camHoleCS: CS;
+  /** what the camera occupies on the inside of the back (keep-out for the magnet recess) */
+  let cameraInner: CS;
+  let cameraLipHeight: number;
+  let cameraClippedArea = 0;
+  let pocketDepth = 0;
+  if (!separateLenses) {
+    // never cut into the rounded edge, but always keep the island itself clear
+    // Trim large shapes so they stop before the cavity's floor fillet (where the floor curves up to hug the
+    // phone's rounded back edge): cutting into it leaves paper-thin, non-manifold slivers. The trim corners
+    // are also not concentric with the shell's (shared arc centres cut along existing hull edges).
+    const fil = Math.min(e + clr, 3) + 0.4;
+    const holeClip = rrect(wasm, Wc - 2 * fil, Hc - 2 * fil, Math.max(1, R + clr - fil) + 0.613, q);
+    camHoleCS = shape === 'match' ? islandClear : openingOutline.intersect(holeClip.add(islandClear));
+    cameraClippedArea = Math.max(0, openingOutline.area() - camHoleCS.area());
+    cuts.push(prism(camHoleCS, -B - 20, 0.5));
+    cameraInner = camHoleCS;
+    cameraLipHeight = Math.max(0, cam.bump - B + p.cameraProtection);
+  } else {
+    const pocket = cameraCS(c, Math.min(p.cameraClearance, 0.6));
+    pocketDepth = cam.bump + 0.2;
+    cuts.push(prism(pocket, -pocketDepth, 0.5));
+    camHoleCS = lensHolesCS(wasm, q, lensLayout(cam), 0.6);
+    cuts.push(prism(camHoleCS, -B - 20, 0.5));
+    cameraInner = pocket.add(camHoleCS);
+    // plate thick enough to leave 0.8 mm over the pocket, plus the user's lens protection
+    cameraLipHeight = Math.max(0, pocketDepth + 0.8 - B) + p.cameraProtection;
+    if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline.intersect(lipClip)).area();
+  }
 
   // ---------- Back openings (bumper / lattice) ----------
   let backOpenings: CS = camHoleCS;
-  const camBottom = cam.v - cam.height / 2 - p.cameraClearance - p.cameraRingWidth;
+  const camBottom = surroundOutline.bounds().min[1];
   if (design.style === 'bumper' || design.style === 'lattice') {
     const rim = design.style === 'bumper' ? p.bumperRim : 6;
     const yTop = Math.min(Hc / 2 - rim, camBottom - 4);
@@ -302,7 +347,7 @@ export function buildCase(
     const depth = Math.min(p.magnetRecessDepth, B - MIN_FLOOR);
     if (depth > 0.1) {
       const ring = wasm.CrossSection.circle(28.5, q.circle).subtract(wasm.CrossSection.circle(22.5, q.circle)).translate([-mu, mv]);
-      cuts.push(prism(ring.subtract(camHoleCS.offset(1.5, 'Round')), -depth, 0.5));
+      cuts.push(prism(ring.subtract(cameraInner.offset(1.5, 'Round')), -depth, 0.5));
       maxFloorRecess = Math.max(maxFloorRecess, depth);
     }
     if (depth < p.magnetRecessDepth) warnings.push(`Magnet recess limited to ${depth.toFixed(2)} mm to keep a ${MIN_FLOOR} mm floor.`);
@@ -318,10 +363,12 @@ export function buildCase(
   const primary = a.primary.toLowerCase();
 
   if (cameraLipHeight > 0.05) {
-    // inner edge extends 0.5 mm into the hole; the hole cutter trims it, so no faces coincide
-    // clipped to the flat part of the back so the ring never runs onto the rounded edge (or a corner bumper)
-    const ringCS = cameraCS(c, p.cameraClearance + p.cameraRingWidth).subtract(cameraCS(c, Math.max(0.05, p.cameraClearance - 0.5))).intersect(flatBack(c, ebOuter).offset(-0.3137, 'Round'));
-    positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: 'Camera lip', color: a.accentTargets.camera ? a.accent : a.primary,
+    // Single opening: a lip ring whose inner edge extends 0.5 mm into the hole (the hole cutter trims it, so
+    // no faces coincide). Separate lenses: a full plate over the pocket (the lens holes are cut through it).
+    // Both are clipped to the flat part of the back so they never run onto the rounded edge or a corner bumper.
+    const inner = shape === 'match' ? cameraCS(c, Math.max(0.05, p.cameraClearance - 0.5)) : openingOutline.offset(-0.5, 'Round', 2, q.circle);
+    const ringCS = (separateLenses ? surroundOutline : surroundOutline.subtract(inner)).intersect(lipClip).simplify(0.01);
+    positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: separateLenses ? 'Camera surround' : 'Camera lip', color: a.accentTargets.camera ? a.accent : a.primary,
       exact: prism(ringCS, -B - cameraLipHeight, -B), overlap: prism(ringCS, -B - cameraLipHeight, -B + 0.4) });
   }
   if (nubs.length) {
@@ -331,7 +378,7 @@ export function buildCase(
 
   // ---------- Layers (text/images) ----------
   const flat = flatBack(c, ebOuter);
-  const usable = flat.subtract(backOpenings.offset(0.8, 'Round'));
+  const usable = flat.subtract(backOpenings.offset(0.8, 'Round')).subtract(surroundOutline);
   const layerReports: LayerReport[] = [];
   let occupied: CS = emptyCS(wasm);
   const ordered = [...design.layers].reverse(); // topmost layer first wins overlaps
@@ -376,7 +423,7 @@ export function buildCase(
   }
 
   // ---------- Decorative pattern & physical texture (back) ----------
-  const decoRegion = flat.offset(-3, 'Round').subtract(cameraCS(c, p.cameraClearance + p.cameraRingWidth + 2.5)).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
+  const decoRegion = flat.offset(-3, 'Round').subtract(surroundOutline.offset(2.5, 'Round')).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
   const extent = Math.max(Wo, Ho) / 2 + 10;
   let patternRegion: CS | null = null;
   if (p.pattern !== 'none' && design.style !== 'lattice') {
@@ -452,7 +499,14 @@ export function buildCase(
 
   // ---------- Phone (visual reference only) ----------
   const phoneBody = roundedSlab(wasm, q, { w: W, h: H, r: R, z0: 0, z1: T, eb: e, et: e, profile: 'rounded' });
-  const bump = cam.bump > 0.05 ? prism(rrect(wasm, cam.width, cam.height, cam.cornerRadius, q, -cam.u, cam.v), -cam.bump, 0.01) : null;
+  // camera island plateau + individual lens rings reaching the full bump height (visual)
+  const plateau = cam.bump > 1 ? cam.bump - 0.6 : cam.bump;
+  const bump = cam.bump > 0.05
+    ? wasm.Manifold.union([
+      prism(rrect(wasm, cam.width, cam.height, cam.cornerRadius, q, -cam.u, cam.v), -plateau, 0.01),
+      ...lensLayout(cam).map((l) => prism(wasm.CrossSection.circle(l.d / 2, q.circle).translate([-l.u, l.v]), -cam.bump, -plateau + 0.01)),
+    ])
+    : null;
   // the phone's own side buttons (visual), so cutouts and covers line up with something real
   const phoneButtons = phone.buttons.map((b) => {
     const s = b.side === 'right' ? 1 : -1;
@@ -463,7 +517,7 @@ export function buildCase(
   const phoneSolid = wasm.Manifold.union([phoneBody, ...(bump ? [bump] : []), ...phoneButtons]);
   parts.push({ id: 'phone', role: 'phone', color: '#1c1d21', printable: false, label: `${phone.brand} ${phone.model}`, m: phoneSolid });
 
-  return { parts, combined, layerReports, backOpenings, maxFloorRecess, cameraLipHeight, warnings };
+  return { parts, combined, layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, warnings };
 }
 
 interface Positive {

@@ -8,6 +8,9 @@ export const CASE_STYLES = ['slim', 'rugged', 'bumper', 'lattice', 'magnetic', '
 export const caseStyleSchema = z.enum(CASE_STYLES);
 export type CaseStyleId = z.infer<typeof caseStyleSchema>;
 
+export const CAMERA_SHAPES = ['match', 'rectangle', 'square', 'circle', 'pill', 'triangle', 'hexagon'] as const;
+export type CameraShape = (typeof CAMERA_SHAPES)[number];
+
 export const finishSchema = z.enum(['matte', 'satin', 'glossy']);
 export type Finish = z.infer<typeof finishSchema>;
 
@@ -28,6 +31,12 @@ export const caseParamsSchema = z.object({
   cameraProtection: z.number().min(0).max(2),
   cameraClearance: z.number().min(0.2).max(3),
   cameraRingWidth: z.number().min(0.8).max(4),
+  /** outline of the camera opening; every shape is sized to enclose the camera island + clearance */
+  cameraShape: z.enum(CAMERA_SHAPES).default('match'),
+  /** one opening around the whole island, or a hole per lens (island sits in an inner pocket) */
+  cameraOpening: z.enum(['single', 'separate']).default('single'),
+  /** corner rounding for the angular shapes (rectangle, square, triangle, hexagon) */
+  cameraCornerRadius: z.number().min(0).max(12).default(3),
   edgeShape: z.enum(['rounded', 'chamfer', 'flat']),
   grip: z.enum(['none', 'ribs']),
   pattern: z.enum(['none', 'hex', 'diamond', 'waves']),

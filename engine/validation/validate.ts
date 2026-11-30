@@ -95,6 +95,29 @@ export function validate(v: ValidationInput): Check[] {
     fixes: !lensProtected ? [{ label: 'Raise camera protection to 0.6 mm', patch: { kind: 'params', values: { cameraProtection: 0.6 } } }] : !camOk ? [{ label: 'Increase camera clearance', patch: { kind: 'params', values: { cameraClearance: Math.ceil((phone.tolerance + acc + 0.1) * 10) / 10 } } }] : undefined,
   });
 
+  // Camera opening shape
+  const shapeName = { match: 'fitted', rectangle: 'rectangle', square: 'square', circle: 'circle', pill: 'pill', triangle: 'triangle', hexagon: 'hexagon' }[design.params.cameraShape ?? 'match'];
+  if (build.cameraSeparate) {
+    const covered = build.cameraClippedArea < 1;
+    checks.push({
+      id: 'camera-shape', group: 'manufacturing', basis: 'geometry',
+      label: 'Camera opening',
+      status: covered ? 'pass' : 'review',
+      detail: covered
+        ? `Separate lens openings; the camera island sits in a ${build.cameraPocketDepth.toFixed(1)} mm pocket${build.cameraLipHeight > 0.05 ? ` under a ${build.cameraLipHeight.toFixed(1)} mm raised ${shapeName} surround` : ''}.`
+        : `The camera is too close to the edge for a full surround: ${build.cameraClippedArea.toFixed(0)} mm² of the camera pocket is left open around the lenses.`,
+      fixes: covered ? undefined : [{ label: 'Use one opening', patch: { kind: 'params', values: { cameraOpening: 'single' } } }],
+    });
+  } else if (build.cameraClippedArea > 1) {
+    checks.push({
+      id: 'camera-shape', group: 'manufacturing', basis: 'geometry',
+      label: 'Camera opening',
+      status: 'review',
+      detail: `A ${shapeName} large enough to clear this camera runs past the flat back, so ${build.cameraClippedArea.toFixed(0)} mm² was trimmed off its edge. The camera itself stays fully clear.`,
+      fixes: [{ label: 'Fit the opening to the camera', patch: { kind: 'params', values: { cameraShape: 'match' } } }],
+    });
+  }
+
   // Material compatibility
   if (printer) {
     const issues: string[] = [];

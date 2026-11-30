@@ -4,7 +4,7 @@ import { useEditor } from '@/store/editor';
 import type { CaseRegion } from '@/types/design';
 import { findPhone } from '@/data/registry';
 import { IconButton, Section, StatusDot } from '@/components/glass-ui';
-import { AccentTarget, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
+import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { LayerEditor } from './LayerEditor';
 
 const REGION_META: Record<CaseRegion, { title: string; blurb: string }> = {
@@ -12,7 +12,7 @@ const REGION_META: Record<CaseRegion, { title: string; blurb: string }> = {
   back: { title: 'Back panel', blurb: 'Back thickness, patterns, printable textures and magnet recess.' },
   sidewall: { title: 'Sidewalls', blurb: 'Frame thickness, corner protection, edge profile and grip.' },
   lip: { title: 'Screen lip', blurb: 'How the case rises above and retains the screen.' },
-  camera: { title: 'Camera surround', blurb: 'Lens protection and clearance around the camera island.' },
+  camera: { title: 'Camera', blurb: 'Opening shape, separate lens holes, lens protection and clearance.' },
   buttons: { title: 'Buttons', blurb: 'Button covers or cutouts (material-aware).' },
   relief: { title: 'Removal relief', blurb: 'Openings that let a rigid case be installed and removed.' },
   ports: { title: 'Ports and openings', blurb: 'Charging port, speakers and microphones.' },
@@ -61,12 +61,7 @@ function RegionEditor({ region }: { region: CaseRegion }) {
       );
     case 'camera':
       return (
-        <div className="space-y-4">
-          <ParamSlider k="cameraProtection" label="Lip above lenses" min={0} max={2} step={0.05} />
-          <ParamSlider k="cameraClearance" label="Clearance around island" min={0.2} max={3} step={0.05} />
-          <ParamSlider k="cameraRingWidth" label="Ring width" min={0.8} max={4} step={0.1} />
-          <AccentTarget k="camera" label="Accent colour" />
-        </div>
+        <CameraControls />
       );
     case 'buttons':
       return (

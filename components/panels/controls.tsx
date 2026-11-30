@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useEditor } from '@/store/editor';
-import type { CaseParams, Construction } from '@/types/design';
+import type { CameraShape, CaseParams, Construction } from '@/types/design';
 import { Segmented, Slider, Toggle, Select, cx } from '@/components/glass-ui';
 import { findMaterial } from '@/data/registry';
 
@@ -91,6 +91,54 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
       )}
       <ParamSelect k="texture" label="Physical texture" options={[{ value: 'none', label: 'Smooth' }, { value: 'ribs', label: 'Ribs' }, { value: 'dots', label: 'Dots' }, { value: 'knurl', label: 'Knurl' }]} />
       {texture !== 'none' && <ParamSlider k="textureDepth" label="Texture depth" min={0.2} max={maxTex} step={0.05} hint={maxTex < 1 ? `Up to ${maxTex.toFixed(2)} mm with a ${back.toFixed(1)} mm back.` : undefined} />}
+    </div>
+  );
+}
+
+const CAMERA_SHAPE_OPTIONS: { id: CameraShape; label: string; icon: ReactNode }[] = [
+  { id: 'match', label: 'Fit', icon: <rect x="5" y="6" width="14" height="12" rx="4" /> },
+  { id: 'rectangle', label: 'Rectangle', icon: <rect x="4" y="7" width="16" height="10" rx="1.5" /> },
+  { id: 'square', label: 'Square', icon: <rect x="6" y="6" width="12" height="12" rx="1.5" /> },
+  { id: 'circle', label: 'Circle', icon: <circle cx="12" cy="12" r="7" /> },
+  { id: 'pill', label: 'Pill', icon: <rect x="3.5" y="8" width="17" height="8" rx="4" /> },
+  { id: 'triangle', label: 'Triangle', icon: <path d="M4.5 6.5h15L12 19.5z" strokeLinejoin="round" /> },
+  { id: 'hexagon', label: 'Hexagon', icon: <path d="M12 4.5l6.5 3.75v7.5L12 19.5l-6.5-3.75v-7.5z" strokeLinejoin="round" /> },
+];
+
+/** Camera opening: single shaped opening or separate lens holes, plus lip/clearance. */
+export function CameraControls() {
+  const shape = useEditor((s) => s.design.params.cameraShape);
+  const opening = useEditor((s) => s.design.params.cameraOpening);
+  const update = useEditor((s) => s.update);
+  const setP = (values: Partial<CaseParams>) => update((d) => ({ ...d, params: { ...d.params, ...values } }));
+  const angular = shape === 'rectangle' || shape === 'square' || shape === 'triangle' || shape === 'hexagon';
+  return (
+    <div className="space-y-4">
+      <Segmented label="Opening" value={opening} onChange={(cameraOpening) => setP({ cameraOpening })}
+        options={[{ value: 'single', label: 'One opening' }, { value: 'separate', label: 'Separate lenses' }]} />
+      <div className="space-y-1.5">
+        <div className="text-[13px] ink-2">{opening === 'separate' ? 'Surround shape' : 'Opening shape'}</div>
+        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Camera shape">
+          {CAMERA_SHAPE_OPTIONS.map((o) => (
+            <button key={o.id} role="radio" aria-checked={shape === o.id} title={o.label} onClick={() => setP({ cameraShape: o.id })}
+              className={cx('field flex flex-col items-center gap-0.5 rounded-xl py-2 text-[10.5px] transition-colors',
+                shape === o.id ? 'ring-2 ring-inset ring-[var(--color-accent)] !bg-[var(--glass-strong)] text-[var(--ink)]' : 'ink-2')}>
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>{o.icon}</svg>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {angular && <ParamSlider k="cameraCornerRadius" label="Corner rounding" min={0} max={12} step={0.5} />}
+      <p className="text-[11.5px] ink-3">
+        {opening === 'separate'
+          ? 'Each lens gets its own hole. The camera bump sits in a pocket inside the case, and a raised surround is added outside where the back is too thin to cover it.'
+          : 'Every shape is sized to fully enclose the camera plus clearance, so the case always clears the lenses. Large shapes are trimmed at the edge of the back.'}
+      </p>
+      <ParamSlider k="cameraProtection" label={opening === 'separate' ? 'Surround height above lenses' : 'Lip above lenses'} min={0} max={2} step={0.05} />
+      <ParamSlider k="cameraClearance" label="Clearance around camera" min={0.2} max={3} step={0.05} />
+      <ParamSlider k="cameraRingWidth" label={opening === 'separate' ? 'Surround margin' : 'Ring width'} min={0.8} max={4} step={0.1} />
+      <AccentTarget k="camera" label="Accent colour" />
     </div>
   );
 }
