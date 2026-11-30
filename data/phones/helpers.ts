@@ -1,0 +1,101 @@
+import type { PhoneButton, PhoneProfile } from '@/types/profiles';
+
+/**
+ * Phone profile builders.
+ *
+ * Body width / height / depth (thickness) come from each manufacturer's published specifications.
+ * Corner radii, camera geometry, button and port positions are ESTIMATES derived from the brand's
+ * typical layout, scaled to the body. Every profile is therefore a 'demonstration' profile until it
+ * has been measured and fit-tested.
+ */
+
+export const DEMO_NOTE =
+  'Width, height and depth follow the manufacturer’s published specifications. Corner radius, camera, button and port positions are ESTIMATES from the brand’s typical layout and have not been measured or physically fit-tested.';
+
+type Cam = PhoneProfile['camera'];
+
+/** Camera island anchored to the top-left corner when looking at the BACK (back frame). */
+export function cameraTopLeft(W: number, H: number, w: number, h: number, inset: number, r: number, bump: number): Cam {
+  return { u: -W / 2 + inset + w / 2, v: H / 2 - inset - h / 2, width: w, height: h, cornerRadius: r, bump };
+}
+
+/** Horizontal camera bar / plateau, centred horizontally; `fromTop` is the distance to its centre. */
+export function cameraBar(W: number, H: number, fromTop: number, h: number, sideInset: number, bump: number, r = h / 2): Cam {
+  return { u: 0, v: H / 2 - fromTop, width: W - 2 * sideInset, height: h, cornerRadius: Math.min(r, h / 2), bump };
+}
+
+/** Circular camera module; `u` offset in the back frame (negative = towards the left when looking at the back). */
+export function cameraCircle(H: number, d: number, u: number, fromTop: number, bump: number): Cam {
+  return { u, v: H / 2 - fromTop, width: d, height: d, cornerRadius: d / 2, bump };
+}
+
+/** Typical bottom edge: centred USB-C with speaker + microphone openings. */
+export function bottomStandard(spread = 15): PhoneProfile['bottom'] {
+  return [
+    { id: 'usb', kind: 'usb-c', x: 0, width: 9.2, height: 3.6 },
+    { id: 'spk', kind: 'speaker', x: spread, width: 11, height: 2.2 },
+    { id: 'mic', kind: 'microphone', x: -spread, width: 8, height: 2.2 },
+  ];
+}
+
+const btn = (id: string, kind: PhoneButton['kind'], side: PhoneButton['side'], fromTop: number, length: number, height = 2.6): PhoneButton => ({ id, kind, side, fromTop: +fromTop.toFixed(1), length, height });
+
+/** iPhone: mute switch or Action button + volume on the left, side button on the right, optional Camera Control. */
+export function appleButtons(H: number, o: { top: 'mute' | 'action'; cameraControl?: boolean; compact?: boolean }): PhoneButton[] {
+  const f = H / 147.6;
+  const out = [
+    btn('act', o.top === 'action' ? 'action' : 'alert-slider', 'left', 25 * f, o.top === 'action' ? 6.5 : 5.5),
+    btn('vup', 'volume-up', 'left', 39 * f, o.compact ? 9 : 10),
+    btn('vdn', 'volume-down', 'left', 52 * f, o.compact ? 9 : 10),
+    btn('pwr', 'power', 'right', 38 * f, o.compact ? 14 : 17),
+  ];
+  if (o.cameraControl) out.push(btn('cam', 'camera-control', 'right', 98 * f, 18, 2.4));
+  return out;
+}
+
+/** Samsung Galaxy: volume rocker above the side key, both on the right. */
+export const samsungButtons = (H: number): PhoneButton[] => [btn('vol', 'volume-rocker', 'right', H * 0.245, 22, 2.4), btn('pwr', 'power', 'right', H * 0.395, 11, 2.4)];
+/** Pixel: power above the volume rocker, both on the right. */
+export const pixelButtons = (H: number): PhoneButton[] => [btn('pwr', 'power', 'right', H * 0.235, 12), btn('vol', 'volume-rocker', 'right', H * 0.38, 22)];
+/** Xiaomi / Redmi: volume rocker above power, both on the right. */
+export const xiaomiButtons = (H: number): PhoneButton[] => [btn('vol', 'volume-rocker', 'right', H * 0.22, 22, 2.4), btn('pwr', 'power', 'right', H * 0.39, 11, 2.4)];
+/** OnePlus: Alert Slider (or Plus Key) on the left, power above volume on the right. */
+export const oneplusButtons = (H: number, left: 'alert-slider' | 'action' = 'alert-slider'): PhoneButton[] => [
+  btn('alert', left, 'left', H * 0.245, left === 'action' ? 7 : 9), btn('pwr', 'power', 'right', H * 0.27, 12), btn('vol', 'volume-rocker', 'right', H * 0.39, 22),
+];
+/** Motorola: volume rocker above power, both on the right. */
+export const motorolaButtons = (H: number): PhoneButton[] => [btn('vol', 'volume-rocker', 'right', H * 0.25, 20, 2.4), btn('pwr', 'power', 'right', H * 0.4, 10, 2.4)];
+/** Sony Xperia: volume, power/fingerprint and a two-stage shutter button on the right. */
+export const sonyButtons = (H: number): PhoneButton[] => [
+  btn('vol', 'volume-rocker', 'right', H * 0.27, 16, 2.4), btn('pwr', 'power', 'right', H * 0.42, 11, 2.4), btn('shut', 'camera-control', 'right', H * 0.78, 7, 2.4),
+];
+
+export interface Spec {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  /** published body dimensions, mm */
+  W: number;
+  H: number;
+  T: number;
+  /** estimated plan-view corner radius and side-edge radius */
+  R: number;
+  e: number;
+  camera: Cam;
+  buttons: PhoneButton[];
+  bottom?: PhoneProfile['bottom'];
+  magnet?: boolean;
+  note?: string;
+}
+
+export function phone(s: Spec): PhoneProfile {
+  return {
+    id: s.id, brand: s.brand, model: s.model, year: s.year, verification: 'demonstration',
+    sourceNote: s.note ? `${DEMO_NOTE} ${s.note}` : DEMO_NOTE,
+    body: { width: s.W, height: s.H, thickness: s.T, cornerRadius: s.R, edgeRadius: s.e },
+    camera: s.camera, buttons: s.buttons, bottom: s.bottom ?? bottomStandard(s.W > 74 ? 16 : 14),
+    ...(s.magnet ? { magnetCenter: [0, 4] as [number, number] } : {}),
+    tolerance: 0.15,
+  };
+}

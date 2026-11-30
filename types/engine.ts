@@ -1,0 +1,99 @@
+import type { Design, CaseRegion } from './design';
+import type { MaterialProfile, PhoneProfile, PrinterProfile } from './profiles';
+
+export interface EngineInput {
+  design: Design;
+  phone: PhoneProfile;
+  material: MaterialProfile;
+  printer: PrinterProfile | null;
+  /** fonts keyed by `${fontId}-${weight}` → raw font file bytes */
+  fonts: Record<string, ArrayBuffer>;
+  quality: 'preview' | 'final';
+}
+
+export interface MeshData {
+  /** xyz triplets */
+  positions: Float32Array;
+  /** per-vertex normals (render meshes only) */
+  normals?: Float32Array;
+  indices: Uint32Array;
+}
+
+export type PartRole = 'body' | 'accent' | 'inlay' | 'emboss' | 'phone' | 'helper';
+
+export interface Part {
+  id: string;
+  role: PartRole;
+  /** region the part maps to for selection */
+  region?: CaseRegion;
+  layerId?: string;
+  color: string;
+  /** included in printable exports */
+  printable: boolean;
+  label: string;
+  mesh: MeshData;
+}
+
+/** Resolved, material-aware construction (what the engine actually built). */
+export interface ResolvedConstruction {
+  mode: 'flexible' | 'rigid';
+  modeSource: 'material' | 'user';
+  buttons: 'covers' | 'cutouts';
+  lip: 'continuous' | 'partial' | 'interrupted';
+  relief: 'none' | 'volume' | 'power' | 'both';
+  clearance: number;
+  notes: string[];
+  /** open relief sections along the sidewalls (front frame) */
+  reliefSpans: { side: 'left' | 'right'; y0: number; y1: number; zFrom: number }[];
+}
+
+export type CheckStatus = 'pass' | 'review' | 'fail' | 'info';
+
+export interface Fix {
+  label: string;
+  /** a JSON-merge style patch applied to the design */
+  patch: DesignPatch;
+}
+
+export type DesignPatch =
+  | { kind: 'params'; values: Partial<Design['params']> }
+  | { kind: 'construction'; values: Partial<Omit<Design['construction'], 'relief'>> & { relief?: Partial<Design['construction']['relief']> } }
+  | { kind: 'layer'; id: string; values: Record<string, unknown> };
+
+export interface Check {
+  id: string;
+  group: 'geometry' | 'manufacturing' | 'mechanical' | 'material';
+  label: string;
+  status: CheckStatus;
+  detail: string;
+  /** computed = derived from geometry/model, never from physical testing */
+  basis: 'geometry' | 'model' | 'profile';
+  fixes?: Fix[];
+}
+
+export interface GeometryStats {
+  bbox: { min: [number, number, number]; max: [number, number, number] };
+  volume: number; // mm³
+  surfaceArea: number;
+  triangles: number;
+  bodies: number;
+  genus: number;
+  timeMs: number;
+  overhangArea: number;
+  massGrams: number;
+}
+
+export interface EngineResult {
+  parts: Part[];
+  construction: ResolvedConstruction;
+  checks: Check[];
+  stats: GeometryStats;
+  warnings: string[];
+}
+
+export interface ExportMeshes {
+  /** union of all printable parts */
+  combined: MeshData;
+  /** printable parts merged per colour, mutually disjoint */
+  groups: { color: string; name: string; mesh: MeshData }[];
+}

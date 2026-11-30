@@ -1,0 +1,97 @@
+﻿/**
+ * Geometry pipeline: design + profiles → parts, construction, validation.
+ * Runs in a Web Worker in the app and directly in Node for tests.
+ */
+import { loadManifold, scoped, type Wasm } from './geometry/manifold';
+import { QUALITY } from './geometry/shapes';
+import { resolveConstruction } from './geometry/construction';
+import { buildCase } from './geometry/case';
+import { checkWatertight, overhangArea, toMeshData } from './geometry/mesh';
+import { analyzeMechanics } from './validation/mechanics';
+import { validate } from './validation/validate';
+import type { EngineInput, EngineResult, ExportMeshes, Part } from '@/types/engine';
+
+const DENSITY: Record<string, number> = { TPU: 1.21, PLA: 1.24, PETG: 1.27, ABS: 1.04, ASA: 1.07, PA: 1.14, CUSTOM: 1.2 };
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export async function getWasm(wasmUrl?: string): Promise<Wasm> {
+  return loadManifold(wasmUrl);
+}
+
+export function generate(wasm: Wasm, input: EngineInput): EngineResult {
+  const t0 = now();
+  const { design, phone, material, printer } = input;
+  const q = QUALITY[input.quality];
+  const { resolved, dims } = resolveConstruction(design, phone, material);
+
+  return scoped(() => {
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, input.quality);
+    const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
+    const combined = build.combined;
+    const status = combined.status();
+    const combinedMesh = toMeshData(combined, false);
+    const bodies = combined.decompose();
+    const bb = combined.boundingBox();
+    const volume = combined.volume();
+
+    // Minimum feature size: morphological opening with the extrusion width.
+    const line = (printer?.nozzle ?? 0.4) * 1.125;
+    const featureLoss: Record<string, number> = {};
+    for (const r of build.layerReports) {
+      if (!r.region || r.region.isEmpty()) continue;
+      const area = r.region.area();
+      const opened = r.region.offset(-line / 2, 'Round').offset(line / 2, 'Round').area();
+      featureLoss[r.id] = area > 0 ? Math.max(0, 1 - opened / area) : 0;
+    }
+
+    const parts: Part[] = build.parts
+      .filter((p) => !p.m.isEmpty())
+      .map((p) => ({ id: p.id, role: p.role, region: p.region, layerId: p.layerId, color: p.color, printable: p.printable, label: p.label, mesh: toMeshData(p.m, true) }));
+
+    const colorCount = new Set(printable.map((p) => p.color.toLowerCase())).size;
+    const stats = {
+      bbox: { min: bb.min as [number, number, number], max: bb.max as [number, number, number] },
+      volume,
+      surfaceArea: combined.surfaceArea(),
+      triangles: combined.numTri(),
+      bodies: bodies.length,
+      genus: bodies.length === 1 ? combined.genus() : -1,
+      timeMs: 0,
+      overhangArea: overhangArea(combinedMesh),
+      massGrams: (volume / 1000) * (DENSITY[material.family] ?? 1.2),
+    };
+    const watertight = checkWatertight(combinedMesh);
+    const mech = analyzeMechanics(design, phone, material, printer, dims, resolved);
+    const checks = [
+      ...validate({ design, phone, material, printer, dims, construction: resolved, build, stats, status, watertight, featureLoss, colorCount }),
+      ...mech.checks,
+    ];
+    stats.timeMs = now() - t0;
+    return { parts, construction: resolved, checks, stats, warnings: build.warnings };
+  });
+}
+
+/** Final-quality printable meshes: one combined solid (STL) and disjoint per-colour groups (3MF). */
+export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
+  const { design, phone, material } = input;
+  const q = QUALITY.final;
+  const { resolved, dims } = resolveConstruction(design, phone, material);
+  return scoped(() => {
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, 'final');
+    const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
+    const combined = toMeshData(build.combined, false);
+    // Parts of the same colour are spatially disjoint, so their union is a plain merge.
+    const byColor = new Map<string, typeof printable>();
+    for (const p of printable) {
+      const key = p.color.toLowerCase();
+      byColor.set(key, [...(byColor.get(key) ?? []), p]);
+    }
+    const groups = [...byColor.entries()].map(([color, ps]) => ({
+      color,
+      name: ps.slice(0, 3).map((p) => p.label).join(' + ') + (ps.length > 3 ? ` +${ps.length - 3}` : ''),
+      mesh: toMeshData(ps.length === 1 ? ps[0].m : wasm.Manifold.union(ps.map((p) => p.m)), false),
+    }));
+    return { combined, groups };
+  });
+}
