@@ -24,3 +24,9 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+# static export + Cloudflare
+out/
+.wrangler/
+.dev.vars
+.open-next/

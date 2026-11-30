@@ -1,0 +1,12 @@
+{
+  // CaseStudio is a fully static site (next.config.ts: output 'export' → ./out).
+  // Cloudflare Workers serves it as static assets — no server code, no OpenNext.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "case-mate",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

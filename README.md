@@ -16,7 +16,7 @@ npm run dev          # http://localhost:3000
 | Script | Purpose |
 | --- | --- |
 | `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / server |
+| `npm run build` / `npm start` | Static production build to `out/` / local preview of it |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest: geometry (every phone, flexible + rigid), construction, features, export, store, WASM memory, and a sweep proving every control changes the output (~2 min) |
 | `npm run check` | typecheck + tests + build |
@@ -25,6 +25,10 @@ npm run dev          # http://localhost:3000
 ### Local mode vs. cloud mode
 
 Out of the box everything runs in the browser: projects, autosave and custom profiles live in `localStorage`, and no account is needed. To enable accounts and cloud projects, copy `.env.example` to `.env.local`, create a Supabase project, run `supabase/migrations/001_projects.sql`, enable the email (magic-link) provider and fill in `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`. When signed in, Save writes to the `projects` table (row-level security restricts rows to their owner); otherwise it falls back to local storage.
+
+## Deploying (Cloudflare)
+
+The app is a fully static site (`output: 'export'`): all 3D rendering, geometry and file export happen in the browser. `npm run build` writes `out/`, and `wrangler.jsonc` tells Cloudflare Workers to serve that folder as static assets. In Cloudflare (Workers & Pages → your project → Settings → Build) use build command `npm run build` and deploy command `npx wrangler deploy`. Any static host (Cloudflare, Netlify, GitHub Pages, Vercel) can serve `out/`.
 
 ## What's in it
 
