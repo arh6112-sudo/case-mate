@@ -30,3 +30,8 @@ out/
 .wrangler/
 .dev.vars
 .open-next/
+
+# visual review output (regenerate with npm run visual)
+visual-review/
+test-results/
+playwright-report/

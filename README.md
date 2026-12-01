@@ -21,6 +21,7 @@ npm run dev          # http://localhost:3000
 | `npm test` | Vitest: geometry (every phone, flexible + rigid), construction, features, export, store, WASM memory, and a sweep proving every control changes the output (~2 min) |
 | `npm run check` | typecheck + tests + build |
 | `npm run assets` | Re-copy WASM/fonts into `public/` |
+| `npm run visual` | Visual review: Playwright screenshots of every page, panel, view, style and layout, interactive-control and console/asset/WebGL checks, an HTML review page and a ZIP in `visual-review/` (see [visual/README.md](visual/README.md)) |
 
 ### Local mode vs. cloud mode
 
@@ -57,7 +58,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
 - **Material and printer values are typical datasheet ranges**, not tied to a specific filament brand.
 - **Admin is local only.** Custom phones, printers and materials are validated with the engine schemas but stored per browser. There is no server-side admin role or shared database for profiles yet.
 - **OpenCascade.js is not used.** All solid modelling runs on Manifold (exact, robust booleans, guaranteed-manifold output), which covers the current feature set. B-rep/STEP workflows would need OpenCascade later.
-- **Tests:** unit and geometry tests run in Vitest (Node, the same engine code as the worker). There are no Playwright/browser end-to-end tests yet. The UI was checked by building and capturing headless Chrome screenshots at desktop, tablet and ~520 px widths. Real phones (360–430 px) have not been tested.
+- **Tests:** unit and geometry tests run in Vitest (Node, the same engine code as the worker). Browser-level checks run in the Playwright visual review (`npm run visual`). They use emulated desktop, tablet and phone viewports; physical devices have not been tested.
 - **Lens positions** for separate lens holes are estimated from each camera island's shape (profiles can specify exact lenses). Check them against your phone before printing.
 - **Background removal** is a border flood-fill, not ML segmentation. It works for logos and plain backgrounds, not for complex photos.
 - **Curved/vertical text in "visual" mode** is previewed approximately. Printed modes (engrave/emboss/inlay) use the exact engine geometry.
