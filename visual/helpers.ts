@@ -83,7 +83,7 @@ export function webglInfo(page: Page) {
  * largest canvas has real content and two consecutive samples are identical (camera animations, shadows
  * and lighting have settled).
  */
-export async function waitForScene(page: Page, opts: { studio?: boolean; timeout?: number; moving?: boolean } = {}) {
+export async function waitForScene(page: Page, opts: { studio?: boolean; timeout?: number; moving?: boolean; geometryOnly?: boolean } = {}) {
   const timeout = opts.timeout ?? 120_000;
   if (opts.studio) {
     await page.waitForFunction(() => {
@@ -92,6 +92,7 @@ export async function waitForScene(page: Page, opts: { studio?: boolean; timeout
       return !!st && (st.geometryStatus === 'error' || (!!st.geometry && st.geometryStatus === 'idle'));
     }, null, { timeout, polling: 200 });
   }
+  if (opts.geometryOnly) return; // state checks only need the engine result, not settled pixels
   const deadline = Date.now() + timeout;
   let previous = '';
   let stable = 0;

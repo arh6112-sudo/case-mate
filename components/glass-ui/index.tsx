@@ -2,7 +2,7 @@
 /**
  * Liquid-glass UI primitives. Small, accessible, theme-aware building blocks used everywhere.
  */
-import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -43,7 +43,7 @@ export function IconButton({ label, active, className, children, ...p }: ButtonH
       aria-pressed={active}
       {...p}
       className={cx(
-        'inline-flex h-9 w-9 items-center justify-center rounded-full transition-all active:scale-95 disabled:opacity-35',
+        'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-95 disabled:opacity-35',
         active ? 'bg-[var(--ink)] text-[var(--bg-1)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--field)]',
         className,
       )}
@@ -53,7 +53,21 @@ export function IconButton({ label, active, className, children, ...p }: ButtonH
   );
 }
 
-export function Section({ title, children, aside, className }: { title?: string; children: ReactNode; aside?: ReactNode; className?: string }) {
+export function Section({ title, children, aside, className, collapsible, defaultOpen = true }: { title?: string; children: ReactNode; aside?: ReactNode; className?: string; collapsible?: boolean; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  if (collapsible && title) {
+    return (
+      <section className={cx('space-y-3', className)}>
+        <div className="flex items-center justify-between">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] ink-3 hover:text-[var(--ink-2)]">
+            <span className={cx('inline-block transition-transform', open ? 'rotate-90' : '')}>›</span>{title}
+          </button>
+          {aside}
+        </div>
+        {open && children}
+      </section>
+    );
+  }
   return (
     <section className={cx('space-y-3', className)}>
       {title && (
@@ -67,17 +81,36 @@ export function Section({ title, children, aside, className }: { title?: string;
   );
 }
 
-export function Slider({ label, value, min, max, step = 0.1, unit = 'mm', onChange, hint, disabled }: {
+export function Slider({ label, value, min, max, step = 0.1, unit = 'mm', onChange, hint, disabled, reset }: {
   label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void; hint?: string; disabled?: boolean;
+  /** recommended / default value: shows a reset button when the value differs */
+  reset?: number;
 }) {
   const id = useId();
   const pct = ((value - min) / (max - min)) * 100;
   const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = (raw: string) => {
+    setDraft(null);
+    const v = parseFloat(raw.replace(',', '.'));
+    if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
+  };
   return (
     <div className={cx('space-y-1.5', disabled && 'opacity-40 pointer-events-none')}>
-      <div className="flex items-baseline justify-between text-[13px]">
+      <div className="flex items-center justify-between gap-2 text-[13px]">
         <label htmlFor={id} className="ink-2">{label}</label>
-        <span className="tabular-nums font-medium">{value.toFixed(decimals)}{unit && <span className="ink-3 ml-0.5">{unit}</span>}</span>
+        <span className="flex items-center gap-1">
+          {reset !== undefined && Math.abs(value - reset) > step / 2 && (
+            <button type="button" onClick={() => onChange(reset)} title={`Reset to ${reset.toFixed(decimals)}${unit}`} aria-label={`Reset ${label}`}
+              className="rounded-full px-1.5 text-[10.5px] font-medium text-[var(--color-accent)] hover:bg-[var(--field)]">reset</button>
+          )}
+          <input aria-label={`${label} value`} inputMode="decimal" className="num text-[12.5px] font-medium"
+            value={draft ?? value.toFixed(decimals)}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={(e) => commit(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') commit((e.target as HTMLInputElement).value); if (e.key === 'Escape') setDraft(null); }} />
+          {unit && <span className="ink-3 text-[12px]">{unit}</span>}
+        </span>
       </div>
       <input id={id} type="range" className="slider w-full" min={min} max={max} step={step} value={value}
         style={{ ['--pct' as string]: `${Math.max(0, Math.min(100, pct))}%` }}

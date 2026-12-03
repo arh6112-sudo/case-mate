@@ -7,11 +7,42 @@ import type { Design, Layer, Selection } from '@/types/design';
 import type { DesignPatch, EngineResult } from '@/types/engine';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
+import type { CalibrationKind, CalibrationResult } from '@/engine/calibration';
+
+const WORKSPACE_KEY = 'casestudio.workspace';
+export function readWorkspace(): Workspace {
+  try { return typeof window !== 'undefined' && window.localStorage.getItem(WORKSPACE_KEY) === 'advanced' ? 'advanced' : 'basic'; } catch { return 'basic'; }
+}
+
+/** Categories shown in Basic mode; Advanced Engineering mode shows all of them. */
+export const DEFAULT_VIEW: ViewState = {
+  showPhone: true, exploded: false, wireframe: false, autoRotate: false, printPreview: false, showHelpers: true, ghostPhone: false,
+  lighting: 'neutral', exposure: 1, ortho: false, grid: false, section: { enabled: false, axis: 'x', pos: 0, flip: false }, measure: false, heatmap: 'none',
+};
+
+export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'check', 'export'];
 
 const HISTORY_LIMIT = 120;
 const COALESCE_MS = 700;
 
-export type Category = 'phone' | 'style' | 'material' | 'construction' | 'appearance' | 'text' | 'images' | 'layers' | 'check' | 'export';
+export type Category =
+  | 'phone' | 'style' | 'camera' | 'material' | 'printer' | 'construction' | 'fit'
+  | 'appearance' | 'patterns' | 'text' | 'images' | 'shapes' | 'layers'
+  | 'engineering' | 'calibration' | 'check' | 'export';
+
+export type Workspace = 'basic' | 'advanced';
+export type LightingPreset = 'neutral' | 'bright' | 'cinematic' | 'daylight' | 'product' | 'inspection';
+export type Heatmap = 'none' | 'overhang' | 'clearance';
+
+export interface Measurement { id: string; a: [number, number, number]; b: [number, number, number] }
+
+export interface CalibrationPreview {
+  kind: CalibrationKind;
+  offsets: number[];
+  result: CalibrationResult | null;
+  status: 'idle' | 'working' | 'error';
+  error?: string;
+}
 
 export interface ViewState {
   showPhone: boolean;
@@ -20,6 +51,16 @@ export interface ViewState {
   autoRotate: boolean;
   printPreview: boolean;
   showHelpers: boolean;
+  /** semi-transparent phone (see the cavity through it) */
+  ghostPhone: boolean;
+  lighting: LightingPreset;
+  /** tone-mapping exposure multiplier */
+  exposure: number;
+  ortho: boolean;
+  grid: boolean;
+  section: { enabled: boolean; axis: 'x' | 'y' | 'z'; pos: number; flip: boolean };
+  measure: boolean;
+  heatmap: Heatmap;
 }
 
 interface EditorState {
@@ -36,6 +77,9 @@ interface EditorState {
   geometry: EngineResult | null;
   geometryStatus: 'idle' | 'working' | 'error';
   geometryError: string | null;
+  workspace: Workspace;
+  measurements: Measurement[];
+  calibration: CalibrationPreview | null;
   projectId: string | null;
   dirty: boolean;
   savedAt: number | null;
@@ -58,6 +102,11 @@ interface EditorState {
   presetCamera: (name: string) => void;
   setGeometry: (g: EngineResult | null, status: EditorState['geometryStatus'], error?: string | null) => void;
   markSaved: (projectId: string) => void;
+  setWorkspace: (w: Workspace) => void;
+  addMeasurement: (m: Omit<Measurement, 'id'>) => void;
+  removeMeasurement: (id: string) => void;
+  clearMeasurements: () => void;
+  setCalibration: (c: CalibrationPreview | null) => void;
 }
 
 export const useEditor = create<EditorState>((set, get) => ({
@@ -69,11 +118,14 @@ export const useEditor = create<EditorState>((set, get) => ({
   selection: null,
   hovered: null,
   category: 'phone',
-  view: { showPhone: true, exploded: false, wireframe: false, autoRotate: false, printPreview: false, showHelpers: true },
+  view: DEFAULT_VIEW,
   cameraPreset: null,
   geometry: null,
   geometryStatus: 'idle',
   geometryError: null,
+  workspace: 'basic', // restored from storage on mount (StudioShell) to keep SSR markup stable
+  measurements: [],
+  calibration: null,
   projectId: null,
   dirty: false,
   savedAt: null,
@@ -107,7 +159,7 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   addLayer: (layer) => {
     get().update((d) => ({ ...d, layers: [...d.layers, layer] }));
-    set({ selection: { kind: 'layer', id: layer.id }, category: layer.type === 'text' ? 'text' : 'images' });
+    set({ selection: { kind: 'layer', id: layer.id }, category: categoryForLayer(layer) });
   },
 
   removeLayer: (id) => {
@@ -158,4 +210,18 @@ export const useEditor = create<EditorState>((set, get) => ({
   setGeometry: (geometry, geometryStatus, geometryError = null) =>
     set(geometry ? { geometry, geometryStatus, geometryError } : { geometryStatus, geometryError }),
   markSaved: (projectId) => set({ projectId, dirty: false, savedAt: Date.now() }),
+  setWorkspace: (workspace) => {
+    try { window.localStorage.setItem(WORKSPACE_KEY, workspace); } catch { /* storage unavailable */ }
+    // switching modes never touches the design; only the visible tools change
+    const { category } = get();
+    set({ workspace, category: workspace === 'basic' && !BASIC_CATEGORIES.includes(category) ? 'phone' : category });
+  },
+  addMeasurement: (m) => set({ measurements: [...get().measurements, { ...m, id: Math.random().toString(36).slice(2, 9) }] }),
+  removeMeasurement: (id) => set({ measurements: get().measurements.filter((m) => m.id !== id) }),
+  clearMeasurements: () => set({ measurements: [] }),
+  setCalibration: (calibration) => set({ calibration }),
 }));
+
+export function categoryForLayer(l: Layer): Category {
+  return l.type === 'text' ? 'text' : l.type === 'image' ? 'images' : 'shapes';
+}

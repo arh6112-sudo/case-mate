@@ -3,6 +3,7 @@
  * (only the newest result is applied), so dragging sliders never queues stale work.
  */
 import type { Design } from '@/types/design';
+import type { PhoneProfile } from '@/types/profiles';
 import type { EngineResult, ExportMeshes } from '@/types/engine';
 import type { CalibrationRequest, CalibrationResult } from '@/engine/calibration';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
@@ -32,18 +33,18 @@ function getWorker() {
   return worker;
 }
 
-export function resolveInput(design: Design, quality: 'preview' | 'final') {
+export function resolveInput(design: Design, quality: 'preview' | 'final', phone?: PhoneProfile) {
   const fontKeys = [...new Set(design.layers.filter((l) => l.type === 'text').map((l) => fontKey(l.fontId, l.weight)))];
   return {
-    input: { design, phone: findPhone(design.phoneId), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), quality },
+    input: { design, phone: phone ?? findPhone(design.phoneId), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), quality },
     fontKeys,
   };
 }
 
 type CallType = 'generate' | 'export' | 'calibration' | 'calibration-export';
-function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', req?: CalibrationRequest): Promise<T> {
+function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', req?: CalibrationRequest, phone?: PhoneProfile): Promise<T> {
   const id = ++seq;
-  const { input, fontKeys } = resolveInput(design, quality);
+  const { input, fontKeys } = resolveInput(design, quality, phone);
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
     getWorker().postMessage({ id, type, input, fontKeys, req });
@@ -52,9 +53,10 @@ function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', r
 
 let latest = 0;
 /** Resolves with null if a newer generate request was issued meanwhile. */
-export async function generateGeometry(design: Design): Promise<EngineResult | null> {
+/** `phone` overrides the registry profile (custom phone editor preview of an unsaved profile). */
+export async function generateGeometry(design: Design, phone?: PhoneProfile): Promise<EngineResult | null> {
   const ticket = ++latest;
-  const r = await call<EngineResult>('generate', design, 'preview');
+  const r = await call<EngineResult>('generate', design, 'preview', undefined, phone);
   return ticket === latest ? r : null;
 }
 

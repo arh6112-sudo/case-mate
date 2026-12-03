@@ -3,33 +3,45 @@ import { useMemo, useRef, useState } from 'react';
 import {
   Smartphone, Shapes, FlaskConical, Wrench, Palette, Type, ImageIcon, Layers, ShieldCheck, Download,
   Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2, FileUp, CheckCircle2,
+  Camera, Printer, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
-import { getMaterials, getPhones, getPrinters, findPrinter, writeCustom } from '@/data/registry';
+import { getMaterials, getPhones, findPrinter } from '@/data/registry';
 import { caseStyles } from '@/data/case-styles';
-import { createTextLayer } from '@/data/defaults';
+import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
+import { SHAPES, type ShapeKind } from '@/types/design';
+import { CalibrationPanel, CameraPanel, CostSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
 import { exportDesign, saveBlob, slug, type ExportFormat } from '@/services/download';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
 import { parseProject } from '@/engine/export/project';
 import type { CaseStyleId } from '@/types/design';
 import type { Check, CheckStatus } from '@/types/engine';
-import type { PrinterProfile } from '@/types/profiles';
-import { Badge, Button, Card, ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, Select, Slider, StatusDot, Toggle, cx } from '@/components/glass-ui';
+import { Badge, Button, Card, ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, StatusDot, Toggle, VerificationBadge, cx } from '@/components/glass-ui';
+import { FINISHES } from '@/types/design';
+import { FINISH_PARAMS } from '@/engine/rendering/materials';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { ACCEPTED, importImage } from './imageImport';
 
-export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone }[] = [
-  { id: 'phone', label: 'Phone', icon: Smartphone },
-  { id: 'style', label: 'Style', icon: Shapes },
-  { id: 'material', label: 'Material', icon: FlaskConical },
-  { id: 'construction', label: 'Construction', icon: Wrench },
-  { id: 'appearance', label: 'Colours', icon: Palette },
-  { id: 'text', label: 'Text', icon: Type },
-  { id: 'images', label: 'Images', icon: ImageIcon },
-  { id: 'layers', label: 'Layers', icon: Layers },
-  { id: 'check', label: 'Checks', icon: ShieldCheck },
-  { id: 'export', label: 'Export', icon: Download },
+export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' }[] = [
+  { id: 'phone', label: 'Phone', icon: Smartphone, group: 'device' },
+  { id: 'style', label: 'Style', icon: Shapes, group: 'design' },
+  { id: 'camera', label: 'Camera', icon: Camera, group: 'design' },
+  { id: 'appearance', label: 'Colours', icon: Palette, group: 'design' },
+  { id: 'patterns', label: 'Patterns', icon: Grid2x2, group: 'design' },
+  { id: 'text', label: 'Text', icon: Type, group: 'content' },
+  { id: 'images', label: 'Images', icon: ImageIcon, group: 'content' },
+  { id: 'shapes', label: 'Shapes', icon: Star, group: 'content' },
+  { id: 'layers', label: 'Layers', icon: Layers, group: 'content' },
+  { id: 'material', label: 'Material', icon: FlaskConical, group: 'make' },
+  { id: 'printer', label: 'Printer', icon: Printer, group: 'make' },
+  { id: 'construction', label: 'Build', icon: Wrench, group: 'make' },
+  { id: 'fit', label: 'Fit', icon: Crosshair, group: 'make' },
+  { id: 'calibration', label: 'Calibrate', icon: FlaskRound, group: 'make' },
+  { id: 'engineering', label: 'Inspect', icon: Microscope, group: 'inspect' },
+  { id: 'check', label: 'Checks', icon: ShieldCheck, group: 'inspect' },
+  { id: 'export', label: 'Export', icon: Download, group: 'inspect' },
 ];
+export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes' };
 
 // ---------------------------------------------------------------- Phone
 function PhonePanel() {
@@ -68,13 +80,14 @@ function PhonePanel() {
                 <div className="truncate text-[13.5px] font-medium">{p.brand} {p.model}</div>
                 <div className="text-[11.5px] tabular-nums ink-3">{p.body.width} × {p.body.height} × {p.body.thickness} mm · {p.year}</div>
               </div>
-              {p.verification === 'verified' ? <Badge tone="ok">Verified</Badge> : <Badge tone="warn">Demo</Badge>}
+              <VerificationBadge level={p.verification} short />
             </div>
           </Card>
         ))}
         {!list.length && <p className="text-[12.5px] ink-3">No models match.</p>}
       </div>
-      {current && <Note tone={current.verification === 'verified' ? 'info' : 'warn'}>{current.verification === 'verified' ? 'Verified dimensional profile. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
+      {current && <Note tone={current.verification === 'demonstration' ? 'warn' : 'info'}>{current.verification === 'print-tested' ? 'Print-tested profile (for the documented configuration only). ' : current.verification === 'dimension-verified' ? 'Dimension-verified profile; not print-tested. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
+      <p className="text-[11.5px] ink-3">Phone not listed, or measured your own? Create a profile in the <a className="underline" href="/phones/new">custom phone editor</a>.</p>
     </div>
   );
 }
@@ -116,6 +129,7 @@ function StyleIcon({ id }: { id: CaseStyleId }) {
 
 function StylePanel() {
   const style = useEditor((s) => s.design.style);
+  const workspace = useEditor((s) => s.workspace);
   const setStyle = useEditor((s) => s.setStyle);
   return (
     <div className="space-y-6">
@@ -138,9 +152,7 @@ function StylePanel() {
       <Section title="Protection">
         <ParamSlider k="screenLip" label="Screen lip height" min={0} max={2.5} step={0.05} />
       </Section>
-      <Section title="Camera">
-        <CameraControls />
-      </Section>
+      {workspace === 'basic' && <Section title="Camera"><CameraControls /></Section>}
       {style === 'bumper' && <Section title="Bumper"><ParamSlider k="bumperRim" label="Back rim width" min={4} max={20} step={0.5} /></Section>}
       {style === 'magnetic' && (
         <Section title="Magnet insert">
@@ -157,9 +169,8 @@ function MaterialPanel() {
   const design = useEditor((s) => s.design);
   const update = useEditor((s) => s.update);
   const materials = useMemo(() => getMaterials(), []);
-  const [printers, setPrinters] = useState(() => getPrinters());
   const printer = findPrinter(design.printerId);
-  const [custom, setCustom] = useState(false);
+  const setCategory = useEditor((s) => s.setCategory);
   const flex = { flexible: 'ok', 'semi-rigid': 'warn', rigid: 'accent' } as const;
 
   return (
@@ -182,64 +193,10 @@ function MaterialPanel() {
         </div>
       </Section>
       <Section title="Construction from material"><ConstructionSummary /></Section>
-      <Section title="3D printer (optional)">
-        <Select label="Printer" value={design.printerId ?? ''} onChange={(v) => update((d) => ({ ...d, printerId: v || null }))}
-          options={[{ value: '', label: 'No printer / not sure' }, ...printers.map((p) => ({ value: p.id, label: `${p.brand} ${p.model}` }))]} />
-        {printer ? (
-          <div className="field grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-2xl p-3 text-[12px]">
-            <span className="ink-3">Build volume</span><span className="text-right tabular-nums">{printer.buildVolume.join(' × ')} mm</span>
-            <span className="ink-3">Nozzle</span><span className="text-right">{printer.nozzle} mm · {printer.extruder}</span>
-            <span className="ink-3">Layer height</span><span className="text-right">{printer.layerHeight.default} mm</span>
-            <span className="ink-3">Enclosure</span><span className="text-right">{printer.enclosed ? 'Yes' : 'No'}</span>
-            <span className="ink-3">Multicolour</span><span className="text-right">{printer.multicolor.supported ? `${printer.multicolor.maxColors} colours${printer.multicolor.system ? ` · ${printer.multicolor.system}` : ''}` : 'No'}</span>
-            <span className="ink-3">Materials</span><span className="text-right">{printer.materials.join(', ')}</span>
-            <span className="col-span-2 mt-1 ink-3">Slicers: {printer.slicers.join(', ')}</span>
-          </div>
-        ) : <Note>Without a printer, checks use a 0.4 mm nozzle and typical FDM limits. Material construction rules still apply.</Note>}
-        <Button size="sm" variant="ghost" onClick={() => setCustom(!custom)}><Plus size={14} />Custom printer</Button>
-        {custom && <CustomPrinterForm onCreated={(p) => { setPrinters(getPrinters()); update((d) => ({ ...d, printerId: p.id })); setCustom(false); }} />}
+      <Section title="3D printer">
+        <p className="text-[12px] ink-2">{printer ? `${printer.brand} ${printer.model} · ${printer.nozzle} mm nozzle` : 'No printer selected. Material rules still apply.'}</p>
+        <Button size="sm" variant="ghost" onClick={() => setCategory('printer')}>Choose printer</Button>
       </Section>
-    </div>
-  );
-}
-
-function CustomPrinterForm({ onCreated }: { onCreated: (p: PrinterProfile) => void }) {
-  const [name, setName] = useState('My printer');
-  const [vol, setVol] = useState<[number, number, number]>([220, 220, 250]);
-  const [nozzle, setNozzle] = useState(0.4);
-  const [colors, setColors] = useState(1);
-  const [enclosed, setEnclosed] = useState(false);
-  const [direct, setDirect] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const create = () => {
-    const p: PrinterProfile = {
-      id: `custom-${Date.now().toString(36)}`, brand: 'Custom', model: name.trim() || 'Printer', buildVolume: vol, nozzle,
-      extruder: direct ? 'direct' : 'bowden', maxNozzleTemp: enclosed ? 300 : 260, maxBedTemp: 100, enclosed,
-      materials: direct ? ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PA'] : ['PLA', 'PETG', 'ABS', 'ASA'],
-      multicolor: { supported: colors > 1, maxColors: colors }, layerHeight: { min: 0.08, max: nozzle * 0.75, default: 0.2 },
-      accuracy: 0.15, slicers: ['OrcaSlicer', 'PrusaSlicer', 'Cura'], verification: 'demonstration', sourceNote: 'User-defined profile.',
-    };
-    const existing = getPrinters().filter((x) => x.id.startsWith('custom-'));
-    const r = writeCustom('printers', [...existing, p]);
-    if (!r.ok) setError(r.error); else onCreated(p);
-  };
-  return (
-    <div className="field space-y-3 rounded-2xl p-3">
-      <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Printer name" className="h-9 w-full rounded-xl bg-[var(--field)] px-3 text-[13px] outline-none" />
-      <div className="grid grid-cols-3 gap-2">
-        {(['X', 'Y', 'Z'] as const).map((axis, i) => (
-          <label key={axis} className="text-[11px] ink-3">{axis} mm
-            <input type="number" min={50} max={1000} value={vol[i]} onChange={(e) => { const v = [...vol] as [number, number, number]; v[i] = Number(e.target.value) || 0; setVol(v); }}
-              className="mt-1 h-8 w-full rounded-lg bg-[var(--field)] px-2 text-[13px] text-[var(--ink)] outline-none" />
-          </label>
-        ))}
-      </div>
-      <Segmented label="Nozzle" value={String(nozzle)} onChange={(v) => setNozzle(Number(v))} options={['0.2', '0.4', '0.6', '0.8'].map((v) => ({ value: v, label: `${v}` }))} />
-      <Slider label="Filament colours" value={colors} min={1} max={16} step={1} unit="" onChange={setColors} />
-      <Toggle label="Direct-drive extruder" hint="Needed for reliable TPU printing." checked={direct} onChange={setDirect} />
-      <Toggle label="Enclosed" checked={enclosed} onChange={setEnclosed} />
-      {error && <p className="whitespace-pre-wrap text-[11px] text-[var(--color-bad)]">{error}</p>}
-      <Button size="sm" variant="primary" onClick={create}>Add printer</Button>
     </div>
   );
 }
@@ -259,6 +216,7 @@ function ConstructionPanel() {
 // ---------------------------------------------------------------- Appearance
 function AppearancePanel() {
   const a = useEditor((s) => s.design.appearance);
+  const setCategory = useEditor((s) => s.setCategory);
   const update = useEditor((s) => s.update);
   const setA = (v: Partial<typeof a>, key?: string) => update((d) => ({ ...d, appearance: { ...d.appearance, ...v } }), key);
   return (
@@ -275,19 +233,25 @@ function AppearancePanel() {
         <p className="text-[11.5px] ink-3">Accent parts are exported as separate objects in 3MF for multicolour printers.</p>
       </Section>
       <Section title="Visual finish" aside={<Badge>preview only</Badge>}>
-        <Segmented value={a.finish} onChange={(finish) => setA({ finish })} options={[{ value: 'matte', label: 'Matte' }, { value: 'satin', label: 'Satin' }, { value: 'glossy', label: 'Glossy' }]} />
+        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Visual finish">
+          {FINISHES.map((f) => (
+            <button key={f} role="radio" aria-checked={a.finish === f} onClick={() => setA({ finish: f })}
+              className={cx('field rounded-xl py-1.5 text-[11.5px]', a.finish === f ? 'ring-2 ring-inset ring-[var(--color-accent)] !bg-[var(--glass-strong)] text-[var(--ink)]' : 'ink-2')}>{FINISH_PARAMS[f].label}</button>
+          ))}
+        </div>
+        <p className="text-[11px] ink-3">Finishes only change how the preview looks. What you get depends on the filament you load.</p>
         <Toggle label="Simulated layer lines" hint="Shader effect showing the printed look." checked={a.layerLines} onChange={(layerLines) => setA({ layerLines })} />
       </Section>
       <Section title="Physical surface" aside={<Badge tone="accent">exported</Badge>}>
-        <SurfaceControls />
-        <p className="text-[11.5px] ink-3">Physical textures and patterns are real geometry and appear in STL and 3MF exports.</p>
+        <p className="text-[12px] ink-2">Patterns and textures are real geometry and appear in STL and 3MF exports.</p>
+        <Button size="sm" variant="ghost" onClick={() => setCategory('patterns')}>Edit patterns and textures</Button>
       </Section>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- Layers (shared list)
-function LayerList({ filter }: { filter?: 'text' | 'image' }) {
+function LayerList({ filter }: { filter?: 'text' | 'image' | 'shape' }) {
   const layers = useEditor((s) => s.design.layers);
   const selection = useEditor((s) => s.selection);
   const select = useEditor((s) => s.select);
@@ -295,8 +259,8 @@ function LayerList({ filter }: { filter?: 'text' | 'image' }) {
   const moveLayer = useEditor((s) => s.moveLayer);
   const duplicateLayer = useEditor((s) => s.duplicateLayer);
   const removeLayer = useEditor((s) => s.removeLayer);
-  const list = layers.map((l, i) => ({ l, i })).filter(({ l }) => !filter || l.type === filter).reverse();
-  if (!list.length) return <p className="text-[12.5px] ink-3">No {filter === 'text' ? 'text ' : filter === 'image' ? 'image ' : ''}layers yet.</p>;
+  const list = layers.map((l, i) => ({ l, i })).filter(({ l }) => !filter || l.type === filter || (filter === 'shape' && l.type === 'qr')).reverse();
+  if (!list.length) return <p className="text-[12.5px] ink-3">No {filter === 'text' ? 'text ' : filter === 'image' ? 'image ' : filter === 'shape' ? 'shape or QR ' : ''}layers yet.</p>;
   return (
     <ul className="space-y-1">
       {list.map(({ l, i }) => {
@@ -304,7 +268,7 @@ function LayerList({ filter }: { filter?: 'text' | 'image' }) {
         return (
           <li key={l.id} className={cx('field group flex items-center gap-1 rounded-xl py-1 pl-2.5 pr-1', sel && 'ring-2 ring-inset ring-[var(--color-accent)]')}>
             <button className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left" onClick={() => select({ kind: 'layer', id: l.id })}>
-              {l.type === 'text' ? <Type size={14} className="shrink-0 ink-3" /> : <ImageIcon size={14} className="shrink-0 ink-3" />}
+              {l.type === 'text' ? <Type size={14} className="shrink-0 ink-3" /> : l.type === 'image' ? <ImageIcon size={14} className="shrink-0 ink-3" /> : l.type === 'qr' ? <QrCode size={14} className="shrink-0 ink-3" /> : <Star size={14} className="shrink-0 ink-3" />}
               <span className={cx('truncate text-[13px]', !l.visible && 'ink-3 line-through')}>{l.type === 'text' ? l.text || l.name : l.name}</span>
               <span className="ml-auto shrink-0 text-[10.5px] ink-3">{l.mode}</span>
             </button>
@@ -371,6 +335,35 @@ function ImagesPanel() {
       {error && <Note tone="warn">{error}</Note>}
       <LayerList filter="image" />
       <Note>A photo cannot be printed with its colours on an FDM printer. Images are converted into a silhouette, a stepped relief, or separate colour regions for multicolour printing.</Note>
+    </div>
+  );
+}
+
+const SHAPE_ICON: Record<ShapeKind, React.ReactNode> = {
+  circle: <circle cx="12" cy="12" r="7" />, ellipse: <ellipse cx="12" cy="12" rx="8" ry="5" />, rect: <rect x="5" y="7" width="14" height="10" />,
+  'rounded-rect': <rect x="5" y="7" width="14" height="10" rx="3" />, triangle: <path d="M4.5 18h15L12 5z" />, star: <path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" />,
+  heart: <path d="M12 19s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 10c0 4.6-7 9-7 9z" />, polygon: <path d="M12 4l7 5-2.7 8.5H7.7L5 9z" />,
+  arrow: <path d="M4 12h12M12 7l5 5-5 5" />, line: <path d="M5 12h14" />,
+};
+
+function ShapesPanel() {
+  const addLayer = useEditor((s) => s.addLayer);
+  const n = useEditor((s) => s.design.layers.filter((l) => l.type === 'shape' || l.type === 'qr').length);
+  return (
+    <div className="space-y-5">
+      <Section title="Add shape">
+        <div className="grid grid-cols-5 gap-1.5">
+          {SHAPES.map((sh) => (
+            <button key={sh} title={sh} aria-label={`Add ${sh}`} onClick={() => addLayer(createShapeLayer({ shape: sh, name: sh[0].toUpperCase() + sh.slice(1).replace('-', ' '), position: [0, -20 - n * 6], stroke: sh === 'line' ? 1.2 : 0, height: sh === 'arrow' ? 10 : 18 }))}
+              className="field flex aspect-square items-center justify-center rounded-xl ink-2 hover:text-[var(--ink)]">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>{SHAPE_ICON[sh]}</svg>
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Button variant="primary" className="w-full" onClick={() => addLayer(createQRLayer({ position: [0, -25 - n * 6] }))}><QrCode size={15} />Add QR code</Button>
+      <LayerList filter="shape" />
+      <Note>Shapes and QR codes become real engraved, raised or inlaid geometry. QR codes keep their quiet zone free of patterns; test the printed code with your phone.</Note>
     </div>
   );
 }
@@ -448,10 +441,10 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   const file = (fmt: ExportFormat) => run(fmt, () => exportDesign(design, fmt));
   const items: { id: string; title: string; desc: string; action: () => void; primary?: boolean }[] = [
     { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => file('3mf'), primary: true },
-    { id: 'stl', title: 'STL', desc: 'Single-material, watertight solid in millimetres.', action: () => file('stl') },
-    { id: 'obj', title: 'OBJ + MTL', desc: 'Geometry with colour materials for design tools.', action: () => file('obj') },
+    { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => file('stl') },
+    { id: 'obj', title: 'OBJ + MTL', desc: 'Visualisation: geometry with colour materials for design tools.', action: () => file('obj') },
     { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${slug(design.name)}.glb`, 'model/gltf-binary'); return b.byteLength; }) },
-    { id: 'png', title: 'PNG render', desc: 'High-resolution product render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${slug(design.name)}.png`, 'image/png'); return b.size; }) },
+    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${slug(design.name)}.png`, 'image/png'); return b.size; }) },
     { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
   ];
   return (
@@ -471,6 +464,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       </div>
       {done && <p className="flex items-center gap-1.5 text-[12px] text-[var(--color-ok)]"><CheckCircle2 size={14} />{done}</p>}
       {error && <Note tone="warn">{error}</Note>}
+      {!compact && <CostSection />}
       {!compact && (
         <>
           <Section title="Slicers">
@@ -504,5 +498,12 @@ export function CategoryPanel({ category }: { category: Category }) {
     case 'layers': return <LayersPanel />;
     case 'check': return <ChecksPanel />;
     case 'export': return <ExportPanel />;
+    case 'camera': return <CameraPanel />;
+    case 'printer': return <PrinterPanel />;
+    case 'fit': return <FitPanel />;
+    case 'patterns': return <div className="space-y-4"><SurfaceControls accentToggle /></div>;
+    case 'shapes': return <ShapesPanel />;
+    case 'engineering': return <EngineeringPanel />;
+    case 'calibration': return <CalibrationPanel />;
   }
 }

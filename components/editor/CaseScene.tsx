@@ -2,31 +2,37 @@
 /**
  * Visual rendering of the engine output. This component never builds printable geometry itself:
  * every printable surface comes from the geometry engine (worker). The only things drawn here that
- * the engine does not produce are selection proxies and "visual" (non-printed) layer previews.
+ * the engine does not produce are selection proxies, "visual" (non-printed) layer previews, section
+ * caps, measurement annotations and heatmap colouring, all of which are view-only.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, Line, OrbitControls, Text } from '@react-three/drei';
+import { ContactShadows, Environment, Grid, Html, Lightformer, Line, OrbitControls, Text } from '@react-three/drei';
 import type { CaseRegion, Design, ImageLayer, Layer, Selection, TextLayer } from '@/types/design';
 import type { EngineResult, Part } from '@/types/engine';
 import type { PhoneProfile } from '@/types/profiles';
-import type { ViewState } from '@/store/editor';
+import { DEFAULT_VIEW, type LightingPreset, type Measurement, type ViewState } from '@/store/editor';
 import { makeCaseMaterial } from '@/engine/rendering/materials';
+import { LIGHTING } from '@/engine/rendering/lighting';
 import { registerRenderBridge } from '@/engine/rendering/bridge';
 import { fontKey, fontUrl } from '@/data/fonts';
 
 export interface CaseSceneProps {
   result: EngineResult | null;
+  /** render these parts instead of the case (e.g. calibration coupons) */
+  partsOverride?: Part[] | null;
   design: Design;
   phone: PhoneProfile;
-  view: ViewState;
+  view: Partial<ViewState>;
   layerHeight: number;
   flexible: boolean;
   interactive?: boolean;
   selection?: Selection;
   hovered?: string | null;
   cameraPreset?: { name: string; nonce: number } | null;
+  measurements?: Measurement[];
+  onMeasure?: (m: Omit<Measurement, 'id'>) => void;
   onSelect?: (s: Selection) => void;
   onHover?: (id: string | null) => void;
   onMoveLayer?: (id: string, pos: [number, number]) => void;
@@ -34,14 +40,20 @@ export interface CaseSceneProps {
   initialView?: 'three-quarter' | 'back';
 }
 
+type Props = Omit<CaseSceneProps, 'view'> & { view: ViewState };
+
 const ACCENT = new THREE.Color('#ff7a1a');
 const DIST = 440;
-const PRESETS: Record<string, [number, number, number]> = {
+export const VIEW_PRESETS: Record<string, [number, number, number]> = {
   back: [0, 0, -DIST],
   front: [0, 0, DIST],
+  left: [-DIST, 0, 0],
+  right: [DIST, 0, 0],
   side: [DIST, 0, 0],
-  'three-quarter': [-0.55 * DIST, 0.22 * DIST, -0.8 * DIST],
   top: [0, DIST, -1],
+  bottom: [0, -DIST, -1],
+  iso: [-0.58 * DIST, 0.58 * DIST, -0.58 * DIST],
+  'three-quarter': [-0.55 * DIST, 0.22 * DIST, -0.8 * DIST],
 };
 
 function toGeometry(part: Part) {
@@ -52,6 +64,43 @@ function toGeometry(part: Part) {
   if (!part.mesh.normals) g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
+}
+
+/** Signed distance from p to the phone body (rounded box; edge rounding included). Approximate, view-only. */
+function phoneSDF(phone: PhoneProfile, x: number, y: number, z: number) {
+  const { width: W, height: H, thickness: T, cornerRadius: R, edgeRadius: e } = phone.body;
+  const qx = Math.abs(x) - (W / 2 - R), qy = Math.abs(y) - (H / 2 - R);
+  const d2 = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R;
+  const dz = Math.abs(z - T / 2) - T / 2;
+  const a = d2 + e, b = dz + e;
+  return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - e;
+}
+
+const C_BAD = new THREE.Color('#e5484d'), C_WARN = new THREE.Color('#e8a317'), C_OK = new THREE.Color('#2fb36b'), C_NEUTRAL = new THREE.Color('#8a909c');
+
+/** Per-vertex heatmap colours (approximate indicators, not simulation). */
+function heatColors(g: THREE.BufferGeometry, mode: ViewState['heatmap'], phone: PhoneProfile, minZ: number) {
+  const pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+  const col = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    if (mode === 'overhang') {
+      // printed back-down: build direction +Z; faces steeper than 50° from vertical facing down overhang
+      const nz = nor ? nor.getZ(i) : 0;
+      const onBed = z < minZ + 0.3;
+      if (onBed || nz > -0.64) c.copy(C_NEUTRAL);
+      else c.copy(C_WARN).lerp(C_BAD, Math.min(1, (-nz - 0.64) / 0.3));
+    } else {
+      const d = phoneSDF(phone, x, y, z);
+      if (d < -0.02) c.copy(C_BAD);
+      else if (d < 0.15) c.copy(C_WARN);
+      else if (d < 0.8) c.copy(C_OK).lerp(C_NEUTRAL, (d - 0.15) / 0.65);
+      else c.copy(C_NEUTRAL);
+    }
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  return col;
 }
 
 /** Maps a hit on the case body to the sub-region the user most likely meant. */
@@ -70,7 +119,14 @@ function isPartSelected(part: Part, sel: Selection | undefined) {
   return part.role === 'body' && ['back', 'sidewall', 'lip', 'ports', 'case'].includes(sel.region);
 }
 
-function PartMesh({ part, props, explodeZ }: { part: Part; props: CaseSceneProps; explodeZ: number }) {
+function sectionPlanes(view: ViewState): THREE.Plane[] {
+  if (!view.section.enabled) return [];
+  const axis = new THREE.Vector3(view.section.axis === 'x' ? 1 : 0, view.section.axis === 'y' ? 1 : 0, view.section.axis === 'z' ? 1 : 0);
+  // keep the side where n·p + c >= 0
+  return view.section.flip ? [new THREE.Plane(axis, -view.section.pos)] : [new THREE.Plane(axis.negate(), view.section.pos)];
+}
+
+function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { part: Part; props: Props; explodeZ: number; planes: THREE.Plane[]; minZ: number; onMeasurePoint: (p: THREE.Vector3) => void }) {
   const { design, view, layerHeight, flexible, interactive, selection, hovered, onSelect, onHover } = props;
   const geometry = useMemo(() => toGeometry(part), [part]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -79,51 +135,71 @@ function PartMesh({ part, props, explodeZ }: { part: Part; props: CaseSceneProps
   const isHelper = part.role === 'helper';
   const layer = part.layerId ? design.layers.find((l) => l.id === part.layerId) : undefined;
   const opacity = layer?.type === 'image' ? layer.opacity : 1;
+  const heat = !isPhone && !isHelper && view.heatmap !== 'none';
+
+  useEffect(() => {
+    if (!heat) { geometry.deleteAttribute('color'); return; }
+    geometry.setAttribute('color', new THREE.BufferAttribute(heatColors(geometry, view.heatmap, props.phone, minZ), 3));
+  }, [geometry, heat, view.heatmap, props.phone, minZ]);
 
   const material = useMemo(() => {
+    let m: THREE.Material;
     if (isPhone) {
-      return new THREE.MeshPhysicalMaterial({ color: '#1a1b1f', roughness: 0.25, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.1, wireframe: view.wireframe });
+      m = new THREE.MeshPhysicalMaterial({ color: '#1a1b1f', roughness: 0.25, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.1, wireframe: view.wireframe,
+        transparent: view.ghostPhone, opacity: view.ghostPhone ? 0.28 : 1, depthWrite: !view.ghostPhone });
+    } else if (isHelper) {
+      m = new THREE.MeshStandardMaterial({ color: part.color, transparent: true, opacity: 0.32, depthWrite: false, emissive: part.color, emissiveIntensity: 0.35, wireframe: view.wireframe });
+    } else if (heat) {
+      m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, wireframe: view.wireframe });
+    } else {
+      const cm = makeCaseMaterial(part.color, design.appearance.finish, {
+        layerLines: view.printPreview || design.appearance.layerLines ? layerHeight : 0,
+        flexible,
+        wireframe: view.wireframe,
+      });
+      if (opacity < 1) { cm.transparent = true; cm.opacity = Math.max(0.15, opacity); }
+      m = cm;
     }
-    if (isHelper) {
-      return new THREE.MeshStandardMaterial({ color: part.color, transparent: true, opacity: 0.32, depthWrite: false, emissive: part.color, emissiveIntensity: 0.35, wireframe: view.wireframe });
-    }
-    const m = makeCaseMaterial(part.color, design.appearance.finish, {
-      layerLines: view.printPreview || design.appearance.layerLines ? layerHeight : 0,
-      flexible,
-      wireframe: view.wireframe,
-    });
-    if (opacity < 1) { m.transparent = true; m.opacity = Math.max(0.15, opacity); }
+    m.clippingPlanes = planes.length ? planes : null;
+    if (planes.length && !isHelper) m.side = THREE.FrontSide;
     return m;
-  }, [isPhone, isHelper, part.color, design.appearance.finish, design.appearance.layerLines, view.printPreview, view.wireframe, layerHeight, flexible, opacity]);
+  }, [isPhone, isHelper, heat, part.color, design.appearance.finish, design.appearance.layerLines, view.printPreview, view.wireframe, view.ghostPhone, layerHeight, flexible, opacity, planes]);
   useEffect(() => () => material.dispose(), [material]);
+
+  // cut caps: the inside of a sectioned solid is drawn in a flat colour, so the section reads as material
+  const capMaterial = useMemo(() => (planes.length && !isHelper ? new THREE.MeshBasicMaterial({ color: isPhone ? '#3a3d45' : '#ff9a4a', side: THREE.BackSide, clippingPlanes: planes }) : null), [planes, isHelper, isPhone]);
+  useEffect(() => () => capMaterial?.dispose(), [capMaterial]);
 
   const selected = isPartSelected(part, selection);
   const isHovered = hovered === part.id;
   useEffect(() => {
-    if (!(material instanceof THREE.MeshStandardMaterial) || isHelper) return;
+    if (!(material instanceof THREE.MeshStandardMaterial) || isHelper || heat) return;
     material.emissive.copy(selected || isHovered ? ACCENT : new THREE.Color(0, 0, 0));
     material.emissiveIntensity = selected ? 0.16 : isHovered ? 0.09 : 0;
-  }, [material, selected, isHovered, isHelper]);
+  }, [material, selected, isHovered, isHelper, heat]);
 
-  const pickable = interactive && !isPhone;
+  const pickable = interactive && (!isPhone || view.measure);
   return (
-    <mesh
-      geometry={geometry}
-      material={material}
-      position={[0, 0, isPhone ? explodeZ : 0]}
-      castShadow={!isHelper}
-      receiveShadow
-      renderOrder={isHelper ? 2 : 0}
-      onPointerOver={pickable ? (e) => { e.stopPropagation(); onHover?.(part.id); document.body.style.cursor = 'pointer'; } : undefined}
-      onPointerOut={pickable ? () => { onHover?.(null); document.body.style.cursor = ''; } : undefined}
-      onClick={pickable ? (e: ThreeEvent<MouseEvent>) => {
-        e.stopPropagation();
-        if (e.delta > 4) return; // was an orbit drag
-        if (part.layerId) onSelect?.({ kind: 'layer', id: part.layerId });
-        else if (part.role === 'body') onSelect?.({ kind: 'region', region: regionFromHit(e.point, e.face?.normal, props.phone) });
-        else if (part.region) onSelect?.({ kind: 'region', region: part.region });
-      } : undefined}
-    />
+    <group position={[0, 0, isPhone ? explodeZ : 0]}>
+      <mesh
+        geometry={geometry}
+        material={material}
+        castShadow={!isHelper}
+        receiveShadow
+        renderOrder={isHelper ? 2 : 0}
+        onPointerOver={pickable ? (e) => { e.stopPropagation(); if (!view.measure) onHover?.(part.id); document.body.style.cursor = view.measure ? 'crosshair' : 'pointer'; } : undefined}
+        onPointerOut={pickable ? () => { onHover?.(null); document.body.style.cursor = ''; } : undefined}
+        onClick={pickable ? (e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          if (e.delta > 4) return; // was an orbit drag
+          if (view.measure) { onMeasurePoint(e.point.clone()); return; }
+          if (part.layerId) onSelect?.({ kind: 'layer', id: part.layerId });
+          else if (part.role === 'body') onSelect?.({ kind: 'region', region: regionFromHit(e.point, e.face?.normal, props.phone) });
+          else if (part.region) onSelect?.({ kind: 'region', region: part.region });
+        } : undefined}
+      />
+      {capMaterial && <mesh geometry={geometry} material={capMaterial} renderOrder={1} />}
+    </group>
   );
 }
 
@@ -179,7 +255,7 @@ function TextVisual({ layer }: { layer: TextLayer }) {
   );
 }
 
-function LayerProxy({ layer, props, backZ }: { layer: Layer; props: CaseSceneProps; backZ: number }) {
+function LayerProxy({ layer, props, backZ }: { layer: Layer; props: Props; backZ: number }) {
   const { interactive, selection, hovered, onSelect, onHover, onMoveLayer } = props;
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   const drag = useRef<{ offset: [number, number]; plane: THREE.Plane } | null>(null);
@@ -195,7 +271,7 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: CaseScenePro
   return (
     <group position={[layer.position[0], layer.position[1], lift]} rotation={[0, 0, (layer.rotation * Math.PI) / 180]}>
       {layer.mode === 'visual' && (layer.type === 'image' ? <ImageVisual layer={layer} size={size} /> : layer.type === 'text' ? <TextVisual layer={layer} /> : null)}
-      {interactive && (
+      {interactive && !props.view.measure && (
         <mesh
           onPointerOver={(e) => { e.stopPropagation(); onHover?.(`proxy:${layer.id}`); document.body.style.cursor = layer.locked ? 'pointer' : 'grab'; }}
           onPointerOut={() => { onHover?.(null); document.body.style.cursor = ''; }}
@@ -207,7 +283,7 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: CaseScenePro
             if (!e.ray.intersectPlane(plane, hit)) return;
             drag.current = { plane, offset: [-hit.x - layer.position[0], hit.y - layer.position[1]] };
             (e.target as Element).setPointerCapture?.(e.pointerId);
-            if (controls) controls.enabled = false;
+            if (controls) controls.enabled = false; // dragging a layer never orbits the camera
             document.body.style.cursor = 'grabbing';
           }}
           onPointerMove={(e) => {
@@ -236,7 +312,32 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: CaseScenePro
   );
 }
 
+// ---------- Measurements ----------
+
+function MeasureAnnotations({ measurements, pending }: { measurements: Measurement[]; pending: THREE.Vector3 | null }) {
+  return (
+    <>
+      {measurements.map((m) => {
+        const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b);
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        return (
+          <group key={m.id}>
+            <Line points={[m.a, m.b]} color="#ff7a1a" lineWidth={2} depthTest={false} renderOrder={10} />
+            {[a, b].map((p, i) => <mesh key={i} position={p} renderOrder={10}><sphereGeometry args={[0.6, 12, 12]} /><meshBasicMaterial color="#ff7a1a" depthTest={false} /></mesh>)}
+            <Html position={mid} center zIndexRange={[20, 0]}>
+              <div className="glass-strong whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums">{a.distanceTo(b).toFixed(2)} mm</div>
+            </Html>
+          </group>
+        );
+      })}
+      {pending && <mesh position={pending} renderOrder={10}><sphereGeometry args={[0.7, 12, 12]} /><meshBasicMaterial color="#ffffff" depthTest={false} /></mesh>}
+    </>
+  );
+}
+
 // ---------- Camera, bridge, scene ----------
+
+const lastCamera = { pos: null as THREE.Vector3 | null };
 
 /**
  * Camera presets orbit around the case (spherical interpolation, so the path never cuts through the
@@ -247,14 +348,16 @@ function CameraRig({ preset, initial }: { preset?: { name: string; nonce: number
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
   const anim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; t: number } | null>(null);
   useEffect(() => {
-    camera.position.set(...PRESETS[initial]);
+    // switching perspective <-> orthographic keeps the current viewpoint
+    if (lastCamera.pos) camera.position.copy(lastCamera.pos);
+    else camera.position.set(...VIEW_PRESETS[initial]);
     camera.lookAt(0, 0, 0);
   }, [camera, initial]);
   useEffect(() => {
     if (!preset) return;
     const fromTarget = controls?.target.clone() ?? new THREE.Vector3();
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget));
-    const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(...(PRESETS[preset.name] ?? PRESETS['three-quarter'])));
+    const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(...(VIEW_PRESETS[preset.name] ?? VIEW_PRESETS['three-quarter'])));
     const dTheta = to.theta - from.theta;
     if (dTheta > Math.PI) to.theta -= 2 * Math.PI;
     else if (dTheta < -Math.PI) to.theta += 2 * Math.PI;
@@ -263,6 +366,7 @@ function CameraRig({ preset, initial }: { preset?: { name: string; nonce: number
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, camera]);
   useFrame((_, dt) => {
+    lastCamera.pos = camera.position.clone();
     const a = anim.current;
     if (!a) return;
     a.t = Math.min(1, a.t + Math.min(dt, 0.25) / 0.75);
@@ -287,29 +391,49 @@ function Bridge({ caseGroup }: { caseGroup: React.RefObject<THREE.Group | null> 
   return null;
 }
 
-function Studio() {
+function Exposure({ value, clipping }: { value: number; clipping: boolean }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => { gl.toneMappingExposure = value; gl.localClippingEnabled = clipping; }, [gl, value, clipping]);
+  return null;
+}
+
+function Studio({ preset }: { preset: LightingPreset }) {
+  const L = LIGHTING[preset];
   return (
-    <Environment resolution={256} frames={1}>
+    <Environment resolution={256} frames={1} environmentIntensity={L.env}>
       <color attach="background" args={['#0c0d10']} />
-      <Lightformer form="rect" intensity={3} position={[0, 6, 4]} scale={[10, 4, 1]} />
+      <Lightformer form="rect" intensity={3} color={L.tint} position={[0, 6, 4]} scale={[10, 4, 1]} />
       <Lightformer form="rect" intensity={2.2} position={[-6, 1, -2]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
       <Lightformer form="rect" intensity={1.6} position={[6, 1, 2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
       <Lightformer form="ring" color="#ffd2b0" intensity={1.2} position={[0, 2, -6]} scale={3} />
       <Lightformer form="rect" intensity={0.8} position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
+      {/* edge highlights for dark materials: long strip lights behind the model */}
+      <Lightformer form="rect" intensity={1.8 * L.rim} position={[-5, 0, -7]} rotation-y={Math.PI / 4} scale={[1.2, 9, 1]} />
+      <Lightformer form="rect" intensity={1.8 * L.rim} position={[5, 0, -7]} rotation-y={-Math.PI / 4} scale={[1.2, 9, 1]} />
     </Environment>
   );
 }
 
-function SceneContent(props: CaseSceneProps) {
-  const { result, design, phone, view } = props;
+function SceneContent(props: Props) {
+  const { result, design, phone, view, partsOverride } = props;
   const caseGroup = useRef<THREE.Group>(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => { if (result) setReady(true); }, [result]);
+  const [pending, setPending] = useState<THREE.Vector3 | null>(null);
+  useEffect(() => { if (result || partsOverride) setReady(true); }, [result, partsOverride]);
+  useEffect(() => { if (!view.measure) setPending(null); }, [view.measure]);
+  const L = LIGHTING[view.lighting] ?? LIGHTING.neutral;
 
+  const onMeasurePoint = (p: THREE.Vector3) => {
+    if (!pending) { setPending(p); return; }
+    props.onMeasure?.({ a: pending.toArray() as [number, number, number], b: p.toArray() as [number, number, number] });
+    setPending(null);
+  };
+
+  const planes = useMemo(() => sectionPlanes(view), [view]);
   const explodeZ = view.exploded ? phone.body.thickness + 26 : 0;
-  const parts = result?.parts ?? [];
+  const parts = partsOverride ?? result?.parts ?? [];
   const visible = parts.filter((p) => {
-    if (p.role === 'phone') return view.showPhone && !view.printPreview;
+    if (p.role === 'phone') return view.showPhone && !view.printPreview && view.heatmap === 'none';
     if (p.role === 'helper') return view.showHelpers && !view.printPreview;
     return true;
   });
@@ -317,40 +441,52 @@ function SceneContent(props: CaseSceneProps) {
   const others = visible.filter((p) => !p.printable);
   const backZ = -design.params.back;
   const floorY = -phone.body.height / 2 - 14;
+  const minZ = result?.stats.bbox.min[2] ?? -design.params.back;
 
   return (
     <>
-      <Studio />
-      <ambientLight intensity={0.25} />
+      <Studio preset={view.lighting} />
+      <Exposure value={view.exposure} clipping={planes.length > 0} />
+      <ambientLight intensity={L.ambient} />
       {/* shadow camera sized to the scene in mm: three's default ±5 box shadowed only a 10 mm patch at the centre */}
-      <directionalLight position={[120, 200, -160]} intensity={1.1} castShadow shadow-mapSize={[2048, 2048]}
+      <directionalLight position={[120, 200, -160]} intensity={L.key} color={L.tint} castShadow shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-130} shadow-camera-right={130} shadow-camera-top={130} shadow-camera-bottom={-130}
         shadow-camera-near={10} shadow-camera-far={700} shadow-bias={-0.0004} shadow-normalBias={0.4} />
-      <directionalLight position={[-160, 60, 180]} intensity={0.45} />
+      <directionalLight position={[-160, 60, 180]} intensity={L.fill} />
+      {/* rim lights: keep silhouettes of dark cases visible against dark backgrounds */}
+      <directionalLight position={[-180, 120, 220]} intensity={0.55 * L.rim} color="#cfe0ff" />
+      <directionalLight position={[200, -40, 200]} intensity={0.4 * L.rim} color="#ffe3cc" />
       <group>
         <group ref={caseGroup}>
-          {casePartsOnly.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} />)}
+          {casePartsOnly.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} />)}
         </group>
-        {others.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} />)}
-        {!view.printPreview && (
+        {others.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} />)}
+        {!view.printPreview && !partsOverride && (
           <group rotation={[0, Math.PI, 0]} position={[0, 0, backZ - 0.02]}>
             {design.layers.map((l) => <LayerProxy key={l.id} layer={l} props={props} backZ={backZ} />)}
           </group>
         )}
+        <MeasureAnnotations measurements={props.measurements ?? []} pending={pending} />
       </group>
+      {view.grid && <Grid position={[0, floorY + 0.05, 0]} args={[400, 400]} cellSize={5} sectionSize={50} cellColor="#6b7280" sectionColor="#ff7a1a" cellThickness={0.6} sectionThickness={1} fadeDistance={700} infiniteGrid />}
       {ready && <ContactShadows position={[0, floorY, 0]} opacity={0.38} scale={360} blur={2.6} far={120} resolution={512} frames={view.autoRotate ? Infinity : 40} />}
       {props.registerBridge && <Bridge caseGroup={caseGroup} />}
     </>
   );
 }
 
-export function CaseScene(props: CaseSceneProps) {
+export function CaseScene(input: CaseSceneProps) {
+  const props: Props = { ...input, view: { ...DEFAULT_VIEW, showHelpers: false, ...input.view } as ViewState };
+  const start = VIEW_PRESETS[props.initialView ?? 'three-quarter'];
   return (
     <Canvas
+      // switching projection remounts the canvas; CameraRig restores the previous viewpoint
+      key={props.view.ortho ? 'ortho' : 'persp'}
       shadows
       dpr={[1, 2]}
+      orthographic={props.view.ortho}
+      camera={props.view.ortho ? { position: lastCamera.pos?.toArray() ?? start, zoom: 2.6, near: -2000, far: 5000 } : { position: lastCamera.pos?.toArray() ?? start, fov: 32, near: 1, far: 5000 }}
       gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}
-      camera={{ fov: 32, near: 1, far: 5000, position: PRESETS[props.initialView ?? 'three-quarter'] }}
       onPointerMissed={() => props.onSelect?.(null)}
       style={{ touchAction: 'none' }}
     >
@@ -364,6 +500,8 @@ export function CaseScene(props: CaseSceneProps) {
         enableRotate
         minDistance={110}
         maxDistance={900}
+        minZoom={0.8}
+        maxZoom={14}
         autoRotate={props.view.autoRotate}
         autoRotateSpeed={1.2}
       />

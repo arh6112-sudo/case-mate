@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
-import { useEditor } from '@/store/editor';
+import { categoryForLayer, useEditor } from '@/store/editor';
 import type { Selection } from '@/types/design';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 
@@ -22,6 +22,11 @@ export function Viewport() {
   const setHovered = useEditor((s) => s.setHovered);
   const updateLayer = useEditor((s) => s.updateLayer);
   const setCategory = useEditor((s) => s.setCategory);
+  const category = useEditor((s) => s.category);
+  const measurements = useEditor((s) => s.measurements);
+  const addMeasurement = useEditor((s) => s.addMeasurement);
+  const calibration = useEditor((s) => s.calibration);
+  const showCalibration = category === 'calibration' && !!calibration?.result;
 
   const phone = findPhone(design.phoneId);
   const material = findMaterial(design.materialId);
@@ -31,15 +36,20 @@ export function Viewport() {
     select(s);
     if (s?.kind === 'layer') {
       const l = useEditor.getState().design.layers.find((x) => x.id === s.id);
-      if (l) setCategory(l.type === 'text' ? 'text' : 'images');
+      if (l) setCategory(categoryForLayer(l));
     }
   }, [select, setCategory]);
   const onMoveLayer = useCallback((id: string, pos: [number, number]) => updateLayer(id, { position: pos }, 'drag'), [updateLayer]);
 
   return (
     <div className="absolute inset-0">
+      {/* soft stage glow behind the model so dark filaments never disappear into a dark page */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 [background:radial-gradient(ellipse_42%_48%_at_50%_48%,var(--stage-glow),transparent_70%)]" />
       <CaseScene
         result={result}
+        partsOverride={showCalibration ? calibration!.result!.parts : null}
+        measurements={measurements}
+        onMeasure={addMeasurement}
         design={design}
         phone={phone}
         view={view}
@@ -55,7 +65,10 @@ export function Viewport() {
         registerBridge
       />
       <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2" aria-live="polite">
-        {status === 'working' && (
+        {showCalibration && (
+          <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">Calibration preview · {calibration!.result!.pieces.length} coupons</div>
+        )}
+        {!showCalibration && status === 'working' && (
           <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">
             <Loader2 size={13} className="animate-spin" /> {result ? 'Regenerating geometry' : 'Building case geometry'}
           </div>

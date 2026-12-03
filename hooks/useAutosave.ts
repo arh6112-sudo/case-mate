@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '@/store/editor';
 import { readAutosave, readAutosaveProjectId, writeAutosave } from '@/services/projects';
+import { snapshot } from '@/services/history';
 
 /** Restores the last session on mount and autosaves the working design locally (debounced). */
 export function useAutosave() {
@@ -26,7 +27,10 @@ export function useAutosave() {
   useEffect(() => {
     if (!restored) return;
     if (first.current) { first.current = false; return; }
-    const t = setTimeout(() => { if (writeAutosave(design, projectId)) setLastAutosave(Date.now()); }, 800);
+    const t = setTimeout(() => {
+      if (writeAutosave(design, projectId)) setLastAutosave(Date.now());
+      snapshot(projectId ?? 'draft', design, { auto: true }); // rate-limited: at most one automatic snapshot every 3 minutes
+    }, 800);
     return () => clearTimeout(t);
   }, [design, projectId, restored]);
 

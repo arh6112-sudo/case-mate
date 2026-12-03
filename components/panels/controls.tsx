@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useEditor } from '@/store/editor';
-import type { CameraShape, CaseParams, Construction } from '@/types/design';
+import { PATTERNS, type CameraShape, type CaseParams, type Construction } from '@/types/design';
+import { PATTERN_INFO } from '@/engine/geometry/patterns';
+import { defaultParams } from '@/data/case-styles';
 import { Segmented, Slider, Toggle, Select, cx } from '@/components/glass-ui';
 import { findMaterial } from '@/data/registry';
 
@@ -13,7 +15,7 @@ type StrKeys = { [K in keyof CaseParams]: CaseParams[K] extends string ? K : nev
 export function ParamSlider({ k, label, min, max, step = 0.1, unit = 'mm', hint }: { k: NumKeys; label: string; min: number; max: number; step?: number; unit?: string; hint?: string }) {
   const value = useEditor((s) => s.design.params[k]);
   const update = useEditor((s) => s.update);
-  return <Slider label={label} value={value} min={min} max={max} step={step} unit={unit} hint={hint}
+  return <Slider label={label} value={value} min={min} max={max} step={step} unit={unit} hint={hint} reset={defaultParams[k] as number}
     onChange={(v) => update((d) => ({ ...d, params: { ...d.params, [k]: v } }), `param:${k}`)} />;
 }
 
@@ -59,6 +61,27 @@ export function AccentTarget({ k, label }: { k: 'camera' | 'buttons' | 'bumpers'
     onChange={(v) => update((d) => ({ ...d, appearance: { ...d.appearance, accentTargets: { ...d.appearance.accentTargets, [k]: v } } }))} />;
 }
 
+/** Small SVG glyphs for the pattern picker (illustrative thumbnails; the real geometry comes from the engine). */
+const PATTERN_GLYPH: Record<string, ReactNode> = {
+  none: <rect x="5" y="5" width="14" height="14" rx="3" />,
+  hex: <path d="M8 5l4-2 4 2v5l-4 2-4-2zM4 12l4-2M16 10l4 2v5l-4 2M8 17l4 2 4-2" />,
+  hexagonal: <><path d="M5 6l3-2 3 2v4l-3 2-3-2z" /><path d="M13 6l3-2 3 2v4l-3 2-3-2z" /><path d="M9 14l3-2 3 2v4l-3 2-3-2z" /></>,
+  diamond: <path d="M4 4l16 16M4 12l8 8M12 4l8 8M20 4L4 20M12 4L4 12M20 12l-8 8" />,
+  waves: <path d="M3 8c3-3 6 3 9 0s6-3 9 0M3 14c3-3 6 3 9 0s6-3 9 0M3 20c3-3 6 3 9 0s6-3 9 0" />,
+  voronoi: <path d="M4 9l6-3 5 4-2 6-7 1zM15 10l5-2M13 16l3 4M10 6l-1-3M6 17l-2 3" />,
+  grid: <path d="M4 8h16M4 14h16M8 4v16M14 4v16" />,
+  ripple: <><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="9" /></>,
+  dots: <path d="M6 6h.01M12 6h.01M18 6h.01M9 11h.01M15 11h.01M6 16h.01M12 16h.01M18 16h.01" strokeWidth="2.6" strokeLinecap="round" />,
+  ribbed: <path d="M6 4v16M10 4v16M14 4v16M18 4v16" />,
+  striped: <path d="M3 12l9-9M3 20L20 3M11 20l9-9" />,
+  kumiko: <path d="M4 8h16M4 16h16M6 4l8 16M10 4l8 16M18 4l-8 16M14 4L6 20" />,
+  topographic: <path d="M4 12c2-6 8-6 10-2s6 4 6-1M6 17c3-2 6 1 9-1s5-3 5-3M8 7c2-2 5-1 7 0" />,
+  gyroid: <path d="M4 8c4 0 4 8 8 8s4-8 8-8M4 16c4 0 4-8 8-8s4 8 8 8" />,
+  carbon: <path d="M4 4h6v3H4zM10 7h3v6h-3zM13 4h7v3h-7zM4 10h6v3H4zM14 13h6v3h-6zM7 16h3v4H7z" />,
+  artdeco: <path d="M4 14a4 4 0 018 0M12 14a4 4 0 018 0M8 20a4 4 0 018 0M6 14a2 2 0 014 0M14 14a2 2 0 014 0" />,
+  geometric: <path d="M12 3l5 5-5 5-5-5zM12 6l2 2-2 2-2-2zM6 13l4 4-4 4-4-4M18 13l4 4-4 4-4-4" />,
+};
+
 /**
  * Back pattern + physical texture. Dependent settings appear only when they have an effect, and
  * recess depths are limited to what the back thickness allows (the engine keeps a 0.6 mm floor).
@@ -69,21 +92,43 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
   const patternMode = useEditor((s) => s.design.params.patternMode);
   const texture = useEditor((s) => s.design.params.texture);
   const back = useEditor((s) => s.design.params.back);
+  const update = useEditor((s) => s.update);
   const maxTex = Math.max(0.2, Math.min(1, +(back - 0.6).toFixed(2)));
+  const maxDepth = Math.max(0.2, Math.min(2, +(back - 0.6).toFixed(2)));
+  const network = pattern !== 'none' && PATTERN_INFO[pattern].network;
   return (
     <div className="space-y-4">
       {style === 'lattice' ? (
-        <>
-          <ParamSlider k="patternScale" label="Lattice cell size" min={3} max={14} step={0.5} hint="The open hexagon lattice is this style's back; other patterns are not added on top." />
-        </>
+        <ParamSlider k="patternScale" label="Lattice cell size" min={3} max={14} step={0.5} hint="The open hexagon lattice is this style's back; other patterns are not added on top." />
       ) : (
         <>
-          <ParamSelect k="pattern" label="Back pattern" options={[{ value: 'none', label: 'None' }, { value: 'hex', label: 'Hexagon' }, { value: 'diamond', label: 'Diamond' }, { value: 'waves', label: 'Waves' }]} />
+          <div className="space-y-1.5">
+            <div className="text-[13px] ink-2">Back pattern</div>
+            <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Back pattern">
+              {PATTERNS.map((id) => (
+                <button key={id} role="radio" aria-checked={pattern === id} title={id === 'none' ? 'None' : PATTERN_INFO[id].label}
+                  onClick={() => update((d) => ({ ...d, params: { ...d.params, pattern: id, patternMode: d.params.patternMode === 'perforate' && id !== 'none' && !PATTERN_INFO[id].network ? 'engrave' : d.params.patternMode } }))}
+                  className={cx('field flex flex-col items-center gap-0.5 rounded-xl px-0.5 py-2 text-[10px] leading-tight transition-colors',
+                    pattern === id ? 'ring-2 ring-inset ring-[var(--color-accent)] !bg-[var(--glass-strong)] text-[var(--ink)]' : 'ink-2')}>
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>{PATTERN_GLYPH[id]}</svg>
+                  <span className="w-full truncate text-center">{id === 'none' ? 'None' : PATTERN_INFO[id].label.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           {pattern !== 'none' && (
             <>
-              <ParamSlider k="patternScale" label="Pattern scale" min={3} max={14} step={0.5} />
-              <ParamSegmented k="patternMode" label="Pattern geometry" options={[{ value: 'inlay', label: 'Inlay' }, { value: 'engrave', label: 'Engrave' }, { value: 'emboss', label: 'Emboss' }]} />
+              <Segmented label="Pattern geometry" value={patternMode} onChange={(patternMode) => update((d) => ({ ...d, params: { ...d.params, patternMode } }))}
+                options={[{ value: 'engrave', label: 'Engrave' }, { value: 'emboss', label: 'Emboss' }, { value: 'inlay', label: 'Inlay' }, ...(network ? [{ value: 'perforate' as const, label: 'Perforate' }] : [])]} />
               {patternMode === 'inlay' && <p className="text-[11.5px] ink-3">Inlays need a second filament colour; they are flush and exported as their own 3MF object.</p>}
+              {patternMode === 'perforate' && <p className="text-[11.5px] ink-3">Cells between the lines are cut through the back. The web and the solid border keep the back in one piece; tiny cells are dropped.</p>}
+              <ParamSlider k="patternScale" label="Scale" min={3} max={14} step={0.5} />
+              <ParamSlider k="patternLine" label="Line width" min={0.4} max={3} step={0.05} hint="Keep at least 2 extrusion widths (about 0.9 mm with a 0.4 mm nozzle)." />
+              <ParamSlider k="patternRotation" label="Rotation" min={-180} max={180} step={1} unit="°" />
+              {patternMode !== 'perforate' && <ParamSlider k="patternDepth" label={patternMode === 'emboss' ? 'Height' : 'Depth'} min={0.2} max={patternMode === 'emboss' ? 1.5 : maxDepth} step={0.05} hint={patternMode !== 'emboss' ? `Up to ${maxDepth.toFixed(2)} mm with a ${back.toFixed(1)} mm back.` : undefined} />}
+              <ParamSlider k="patternBorder" label="Border clearance" min={1} max={12} step={0.5} />
+              {(pattern === 'voronoi' || pattern === 'topographic' || pattern === 'ripple' || pattern === 'gyroid') && <ParamSlider k="patternSeed" label="Random seed" min={0} max={999} step={1} unit="" />}
+              {(pattern === 'topographic' || pattern === 'artdeco') && <p className="text-[11.5px] ink-3">Sampled pattern: regenerating takes a few seconds.</p>}
               {accentToggle && <AccentTarget k="pattern" label="Pattern in accent colour" />}
             </>
           )}

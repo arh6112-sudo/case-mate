@@ -40,7 +40,8 @@ export function variantLabel(kind: CalibrationKind, offset: number, i: number) {
 
 function withOffset(design: Design, off: number): Design {
   const f = design.fit ?? DEFAULT_FIT;
-  return { ...design, layers: [], fit: { ...f, clearanceX: f.clearanceX + off, clearanceY: f.clearanceY + off, clearanceZ: f.clearanceZ + off } };
+  // coupons test fit only: decorative layers, patterns and textures are left out (faster to print, nothing to confuse the fit)
+  return { ...design, layers: [], params: { ...design.params, pattern: 'none', texture: 'none' }, fit: { ...f, clearanceX: f.clearanceX + off, clearanceY: f.clearanceY + off, clearanceZ: f.clearanceZ + off } };
 }
 
 interface Region { min: [number, number]; max: [number, number]; dots: [number, number]; dotDir: [number, number] }

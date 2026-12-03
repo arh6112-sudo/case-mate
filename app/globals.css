@@ -27,6 +27,7 @@
   --field: rgba(15, 23, 42, 0.05);
   --field-hover: rgba(15, 23, 42, 0.08);
   --shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.08), 0 24px 60px rgba(15, 23, 42, 0.08);
+  --stage-glow: rgba(255, 255, 255, 0.55);
   color-scheme: light;
 }
 
@@ -45,6 +46,7 @@
   --field: rgba(255, 255, 255, 0.06);
   --field-hover: rgba(255, 255, 255, 0.1);
   --shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35), 0 30px 80px rgba(0, 0, 0, 0.35);
+  --stage-glow: rgba(120, 132, 160, 0.22);
   color-scheme: dark;
 }
 
@@ -65,9 +67,9 @@ body {
 }
 
 .glass {
-  background: var(--glass);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%), var(--glass);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(28px) saturate(170%);
   -webkit-backdrop-filter: blur(28px) saturate(170%);
 }
@@ -120,3 +122,19 @@ input[type='range'].slider::-moz-range-thumb {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* numeric field next to sliders */
+.num {
+  width: 4.2rem;
+  border-radius: 8px;
+  background: var(--field);
+  padding: 1px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.num:focus { background: var(--field-hover); }

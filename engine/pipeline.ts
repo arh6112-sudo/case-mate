@@ -10,8 +10,8 @@ import { checkWatertight, overhangArea, toMeshData } from './geometry/mesh';
 import { analyzeMechanics } from './validation/mechanics';
 import { validate } from './validation/validate';
 import type { EngineInput, EngineResult, ExportMeshes, Part } from '@/types/engine';
+import { DENSITY } from './cost';
 
-const DENSITY: Record<string, number> = { TPU: 1.21, PLA: 1.24, PETG: 1.27, ABS: 1.04, ASA: 1.07, PA: 1.14, CUSTOM: 1.2 };
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 

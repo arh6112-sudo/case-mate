@@ -316,7 +316,7 @@ test.describe('interactive controls', () => {
         if (r.how.startsWith('skip') || r.how === 'gone') { results.push({ context, label: r.label, result: r.how }); continue; }
         await page.waitForTimeout(150);
         const after = await store<string>(page, 's => JSON.stringify([s.design, s.view])');
-        try { await waitForScene(page, { studio: true, timeout: 45_000 }); } catch { /* reported below as GEOMETRY <status> */ }
+        try { await waitForScene(page, { studio: true, geometryOnly: true, timeout: 45_000 }); } catch { /* reported below as GEOMETRY <status> */ }
         const status = await store<string>(page, 's => s.geometryStatus + (s.geometryError ? ": " + s.geometryError : "")');
         results.push({ context, label: r.label, result: before === after ? 'NO EFFECT' : status === 'idle' ? 'ok' : `GEOMETRY ${status}` });
       }

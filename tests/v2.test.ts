@@ -14,6 +14,7 @@ import { phoneProfileSchema } from '@/types/profiles';
 import { builtinPhones } from '@/data/phones';
 import { parseProject } from '@/engine/export/project';
 import { input, wasmP } from './helpers';
+import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 
 const check = (r: ReturnType<typeof generate>, id: string) => r.checks.find((c) => c.id === id);
 const size = (r: ReturnType<typeof generate>) => r.stats.bbox.max.map((v, i) => v - r.stats.bbox.min[i]);
@@ -181,5 +182,38 @@ describe('calibration coupons', () => {
     expect(ex.groups[0].name).toContain('+0.00');
     expect(checkWatertight(ex.combined).ok).toBe(true);
     for (const g of ex.groups) expect(checkWatertight(g.mesh).ok).toBe(true);
+  });
+});
+
+describe('custom phone profile validation', () => {
+
+  it('accepts every built-in profile without errors', () => {
+    for (const p of builtinPhones) expect(validatePhoneProfile(p).errors, p.id).toEqual([]);
+  });
+  it('rejects impossible dimensions and features', () => {
+    const base = builtinPhones[0];
+    expect(validatePhoneProfile({ ...base, body: { ...base.body, width: 200 } }).errors.length).toBeGreaterThan(0);
+    expect(validatePhoneProfile({ ...base, body: { ...base.body, cornerRadius: 60 } }).errors.length).toBeGreaterThan(0);
+    expect(validatePhoneProfile({ ...base, camera: { ...base.camera, u: 60 } }).errors.length).toBeGreaterThan(0);
+    expect(validatePhoneProfile({ ...base, buttons: [{ ...base.buttons[0], fromTop: 1 }] }).errors.length).toBeGreaterThan(0);
+    expect(validatePhoneProfile({ ...base, custom: true, verification: 'print-tested' }).errors).toContain('Custom profiles cannot mark themselves as verified.');
+    expect(validatePhoneProfile({ id: 'x' }).profile).toBeNull();
+  });
+});
+
+describe('manufacturing cost', () => {
+  it('uses solid-model mass unless a slicer weight is given and never invents time-based costs', async () => {
+    const { estimateCost, DEFAULT_COST } = await import('@/engine/cost');
+    const c = estimateCost(20000, 'PLA', DEFAULT_COST);
+    expect(c.massSource).toBe('solid-model');
+    expect(c.grams).toBeCloseTo(24.8, 1);
+    expect(c.electricity).toBeNull();
+    expect(c.timeUnknown).toBe(true);
+    expect(c.filamentMeters).toBeCloseTo(24.8 / 1.24 / (Math.PI * 0.875 ** 2), 1);
+    const s = estimateCost(20000, 'PLA', { ...DEFAULT_COST, slicerGrams: 12, printHours: 2 });
+    expect(s.massSource).toBe('slicer');
+    expect(s.material).toBeCloseTo(12 / 1000 * 22, 3);
+    expect(s.electricity).toBeCloseTo(0.12 * 2 * 0.35, 3);
+    expect(s.total).toBeCloseTo((s.material + s.electricity!) * 1.1, 3);
   });
 });
