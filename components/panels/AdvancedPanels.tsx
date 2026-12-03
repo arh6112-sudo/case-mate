@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Plus, Ruler, Trash2, CheckCircle2, Scissors, Eye } from 'lucide-react';
 import { useEditor } from '@/store/editor';
-import { DEFAULT_FIT, type Fit } from '@/types/design';
+import { DEFAULT_FIT, type Accessory, type Fit } from '@/types/design';
 import type { PrinterProfile } from '@/types/profiles';
 import { findMaterial, findPhone, findPrinter, getPrinters, writeCustom } from '@/data/registry';
 import { CALIBRATION_INFO, CALIBRATION_KINDS, type CalibrationKind } from '@/engine/calibration';
@@ -409,6 +409,52 @@ export function CalibrationPanel() {
           </ul>
         </Section>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Accessories
+export function AccessoriesPanel() {
+  const accessories = useEditor((s) => s.design.accessories ?? []);
+  const update = useEditor((s) => s.update);
+  const warnings = useEditor((s) => s.geometry?.warnings ?? []);
+  const setAcc = (id: string, v: Partial<Accessory>, key?: string) =>
+    update((d) => ({ ...d, accessories: (d.accessories ?? []).map((a) => (a.id === id ? ({ ...a, ...v } as Accessory) : a)) }), key ? `acc:${id}:${key}` : undefined);
+  const add = (a: Accessory) => update((d) => ({ ...d, accessories: [...(d.accessories ?? []), a] }));
+  const remove = (id: string) => update((d) => ({ ...d, accessories: (d.accessories ?? []).filter((a) => a.id !== id) }));
+  const uid = () => Math.random().toString(36).slice(2, 8);
+  const has = (k: Accessory['kind']) => accessories.some((a) => a.kind === k);
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-2">
+        <Button size="sm" disabled={has('lanyard-tab')} onClick={() => add({ id: uid(), kind: 'lanyard-tab', visible: true, anchor: 'left', hole: 3.5, length: 9, thickness: 2.4 })}><Plus size={14} />Lanyard tab</Button>
+        <Button size="sm" disabled={has('strap-slots')} onClick={() => add({ id: uid(), kind: 'strap-slots', visible: true, v: -45, strapWidth: 20, slotWidth: 3, bridge: 12 })}><Plus size={14} />Wrist-strap slots</Button>
+      </div>
+      {!accessories.length && <p className="text-[12.5px] ink-3">No accessories. They become part of the printed case geometry.</p>}
+      {accessories.map((a) => (
+        <Section key={a.id} title={a.kind === 'lanyard-tab' ? 'Lanyard tab' : 'Wrist-strap slots'} aside={<button aria-label="Remove accessory" onClick={() => remove(a.id)} className="ink-3 hover:text-[var(--ink)]"><Trash2 size={14} /></button>}>
+          <Toggle label="Enabled" checked={a.visible} onChange={(visible) => setAcc(a.id, { visible })} />
+          {a.kind === 'lanyard-tab' ? (
+            <>
+              <Segmented label="Corner (seen from the back)" value={a.anchor} onChange={(anchor) => setAcc(a.id, { anchor })} options={[{ value: 'left', label: 'Bottom left' }, { value: 'right', label: 'Bottom right' }]} />
+              <Slider label="Hole diameter" value={a.hole} min={2} max={6} step={0.1} reset={3.5} onChange={(hole) => setAcc(a.id, { hole }, 'hole')} />
+              <Slider label="Tab length" value={a.length} min={6} max={14} step={0.5} reset={9} onChange={(length) => setAcc(a.id, { length }, 'len')} />
+              <Slider label="Tab thickness" value={a.thickness} min={1.6} max={4} step={0.1} reset={2.4} onChange={(thickness) => setAcc(a.id, { thickness }, 'th')} />
+              <p className="text-[11.5px] ink-3">A flat loop on the bed plane, so it prints without supports. Load strength is not tested: do not rely on it to hold the phone's weight in a fall.</p>
+            </>
+          ) : (
+            <>
+              <Slider label="Vertical position" value={a.v} min={-75} max={40} step={0.5} onChange={(v) => setAcc(a.id, { v }, 'v')} />
+              <Slider label="Strap width" value={a.strapWidth} min={8} max={30} step={0.5} reset={20} onChange={(strapWidth) => setAcc(a.id, { strapWidth }, 'sw')} />
+              <Slider label="Slot width" value={a.slotWidth} min={2} max={5} step={0.1} reset={3} onChange={(slotWidth) => setAcc(a.id, { slotWidth }, 'slot')} />
+              <Slider label="Bridge" value={a.bridge} min={6} max={30} step={0.5} reset={12} onChange={(bridge) => setAcc(a.id, { bridge }, 'bridge')} />
+              <p className="text-[11.5px] ink-3">Two slots through the back; the strap wraps around the bridge between them, inside the case. Keep them clear of the camera and magnet area.</p>
+            </>
+          )}
+        </Section>
+      ))}
+      {warnings.filter((w) => w.includes('Strap slots')).map((w, i) => <Note key={i} tone="warn">{w}</Note>)}
+      <Note>Not yet available: kickstands, card holders, finger grips, sliding camera covers, decorative inserts and 3D model import.</Note>
     </div>
   );
 }

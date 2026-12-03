@@ -20,14 +20,14 @@ export const DEFAULT_VIEW: ViewState = {
   lighting: 'neutral', exposure: 1, ortho: false, grid: false, section: { enabled: false, axis: 'x', pos: 0, flip: false }, measure: false, heatmap: 'none',
 };
 
-export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'check', 'export'];
+export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'accessories', 'check', 'export'];
 
 const HISTORY_LIMIT = 120;
 const COALESCE_MS = 700;
 
 export type Category =
   | 'phone' | 'style' | 'camera' | 'material' | 'printer' | 'construction' | 'fit'
-  | 'appearance' | 'patterns' | 'text' | 'images' | 'shapes' | 'layers'
+  | 'appearance' | 'patterns' | 'text' | 'images' | 'shapes' | 'accessories' | 'layers'
   | 'engineering' | 'calibration' | 'check' | 'export';
 
 export type Workspace = 'basic' | 'advanced';

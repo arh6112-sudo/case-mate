@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { BASIC_CATEGORIES, readWorkspace, useEditor } from '@/store/editor';
 import { snapshot } from '@/services/history';
 import { HistoryDialog } from './HistoryDialog';
+import { Onboarding } from './Onboarding';
 import { useGeometry } from '@/hooks/useGeometry';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -204,6 +205,7 @@ export function StudioShell() {
       )}
 
       {history && <HistoryDialog onClose={() => setHistory(false)} onToast={setToast} />}
+      {!focus && <Onboarding />}
       <AnimatePresence>
         {toast && (
           <motion.div key="toast" role="status" initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={spring}

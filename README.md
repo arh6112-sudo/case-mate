@@ -60,6 +60,7 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **Finishes (preview only):** matte, satin, glossy, silk, metallic, marble, translucent.
 - **Phones:** three verification levels (demonstration / dimension-verified / print-tested), a phone library page and a custom phone editor (`/phones/new`) with a measuring guide, plausibility checks, live drawings, a live 3D preview and JSON import/export.
 - **Cost:** filament grams and length, material, electricity, machine, labour and failure allowance. The figure is a solid-model upper bound unless you enter the slicer's weight; there are no time-based costs unless you enter a print time.
+- **Accessories:** lanyard tab (flat loop that prints without supports) and wrist-strap slots, both as real geometry. Slots that would collide with the camera or other openings are refused with a warning.
 - **Project files:** schema v2 with automatic migration of v1 projects.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [docs/CASESTUDIO-2.0-REPORT.md](docs/CASESTUDIO-2.0-REPORT.md) for the status of every requirement in the 2.0 specification.

@@ -215,6 +215,31 @@ export type QRLayer = z.infer<typeof qrLayerSchema>;
 export const layerSchema = z.discriminatedUnion('type', [textLayerSchema, imageLayerSchema, shapeLayerSchema, qrLayerSchema]);
 export type Layer = z.infer<typeof layerSchema>;
 
+/**
+ * Modular accessories that are built into the case geometry. Positions are in the back frame (mm).
+ * No strength claims: they are geometry only and need physical testing like the rest of the case.
+ */
+export const accessorySchema = z.discriminatedUnion('kind', [
+  z.object({
+    id: z.string(), kind: z.literal('lanyard-tab'), visible: z.boolean(),
+    /** corner seen from the back */
+    anchor: z.enum(['left', 'right']),
+    hole: z.number().min(2).max(6),
+    length: z.number().min(6).max(14),
+    thickness: z.number().min(1.6).max(4),
+  }),
+  z.object({
+    id: z.string(), kind: z.literal('strap-slots'), visible: z.boolean(),
+    /** vertical centre of the slot pair (back frame) */
+    v: z.number(),
+    strapWidth: z.number().min(8).max(30),
+    slotWidth: z.number().min(2).max(5),
+    /** material bridge between the two slots that the strap wraps around */
+    bridge: z.number().min(6).max(30),
+  }),
+]);
+export type Accessory = z.infer<typeof accessorySchema>;
+
 /** Current design schema version. v1 documents are migrated on parse: new fields take neutral defaults. */
 export const DESIGN_VERSION = 2 as const;
 
@@ -229,6 +254,7 @@ export const designSchema = z.object({
   construction: constructionSchema,
   appearance: appearanceSchema,
   fit: fitSchema.default(DEFAULT_FIT),
+  accessories: z.array(accessorySchema).default([]),
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;

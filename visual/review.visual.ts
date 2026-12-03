@@ -286,7 +286,7 @@ test.describe('construction and styles', () => {
   test('camera opening options', async ({ page }, testInfo) => {
     const d = monitor(page);
     await openStudio(page);
-    await openCategory(page, 'Style');
+    await openCategory(page, 'Camera');
     const OPTIONS: [string, string, 'One opening' | 'Separate lenses'][] = [
       ['Fit', 'Opening fitted to the camera island.', 'One opening'], ['Circle', 'Circular opening enclosing the whole island.', 'One opening'],
       ['Hexagon', 'Hexagonal opening with rounded corners.', 'One opening'], ['Pill', 'Pill-shaped opening.', 'One opening'],

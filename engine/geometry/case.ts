@@ -232,6 +232,20 @@ export function buildCase(
     }
   }
 
+  // ---------- Accessories: strap slots (through the back) ----------
+  const accessories = (design.accessories ?? []).filter((x) => x.visible);
+  for (const acc of accessories) {
+    if (acc.kind !== 'strap-slots') continue;
+    const len = acc.strapWidth + 1;
+    const off = acc.bridge / 2 + acc.slotWidth / 2;
+    const slots = rrect(wasm, len, acc.slotWidth, acc.slotWidth / 2, q, 0, acc.v + off).add(rrect(wasm, len, acc.slotWidth, acc.slotWidth / 2, q, 0, acc.v - off));
+    const safe = flatBack(c, ebOuter).offset(-3, 'Round');
+    const fits = slots.subtract(safe).isEmpty() && slots.intersect(backOpenings.offset(2, 'Round')).isEmpty();
+    if (!fits) { warnings.push('Strap slots overlap the camera, another opening or the edge of the back; move them or make them smaller.'); continue; }
+    cuts.push(prism(slots, -B - 1, 0.5));
+    backOpenings = backOpenings.add(slots);
+  }
+
   // ---------- Buttons ----------
   const reliefCovers = (side: 'left' | 'right', y: number) => k.reliefSpans.some((s) => s.side === side && y >= s.y0 && y <= s.y1);
   const buttonCuts: M[] = [];
@@ -479,6 +493,24 @@ export function buildCase(
   }
 
   // ---------- Assemble ----------
+  // ---------- Accessories: lanyard tab (flat loop on the bed plane, so it prints without supports) ----------
+  for (const acc of accessories) {
+    if (acc.kind !== 'lanyard-tab') continue;
+    const sx = acc.anchor === 'left' ? 1 : -1; // back-frame left = front-frame +x
+    const w = acc.hole + 6;
+    const x = sx * (Wo / 2 - Math.max(Ro, w / 2 + 2));
+    // The tab must not share the shell's flat bottom face (coplanar overlap -> non-manifold edges): with a rounded
+    // bottom edge it ends inside the rounding; with a flat edge it is lifted by a negligible 0.014 mm instead.
+    const rounded = ebOuter > 1;
+    const overlap = rounded ? ebOuter * 0.7 + 0.0137 : 4;
+    const z0 = rounded ? -B : -B + 0.0137;
+    const th = Math.min(acc.thickness, B + zTop - 0.5);
+    const tab = rrect(wasm, w, acc.length + overlap, Math.min(w / 2, 3), q, x, -Ho / 2 - acc.length / 2 + overlap / 2);
+    const hole = wasm.CrossSection.circle(acc.hole / 2, q.circle).translate([x, -Ho / 2 - acc.length + acc.hole / 2 + 2]);
+    adds.push(prism(tab.subtract(hole), z0, -B + th));
+    helpers.push({ id: `acc-${acc.id}`, role: 'helper', region: 'case', color: '#3a6df0', printable: false, label: 'Lanyard hole', m: prism(hole, -B - 0.2, -B + th + 0.2) });
+  }
+
   const bodyPos: M[] = [outer, ...adds];
   const separate: Positive[] = [];
   for (const pos of positives) {

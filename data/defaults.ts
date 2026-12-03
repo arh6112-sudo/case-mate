@@ -28,6 +28,7 @@ export function createDefaultDesign(overrides: Partial<Design> = {}): Design {
       layerLines: false,
     },
     fit: { ...DEFAULT_FIT },
+    accessories: [],
     layers: [],
     ...overrides,
   };

@@ -3,14 +3,14 @@ import { useMemo, useRef, useState } from 'react';
 import {
   Smartphone, Shapes, FlaskConical, Wrench, Palette, Type, ImageIcon, Layers, ShieldCheck, Download,
   Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2, FileUp, CheckCircle2,
-  Camera, Printer, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
+  Camera, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
 import { getMaterials, getPhones, findPrinter } from '@/data/registry';
 import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
-import { CalibrationPanel, CameraPanel, CostSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
+import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
 import { exportDesign, saveBlob, slug, type ExportFormat } from '@/services/download';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
 import { parseProject } from '@/engine/export/project';
@@ -31,6 +31,7 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone;
   { id: 'text', label: 'Text', icon: Type, group: 'content' },
   { id: 'images', label: 'Images', icon: ImageIcon, group: 'content' },
   { id: 'shapes', label: 'Shapes', icon: Star, group: 'content' },
+  { id: 'accessories', label: 'Add-ons', icon: Paperclip, group: 'content' },
   { id: 'layers', label: 'Layers', icon: Layers, group: 'content' },
   { id: 'material', label: 'Material', icon: FlaskConical, group: 'make' },
   { id: 'printer', label: 'Printer', icon: Printer, group: 'make' },
@@ -41,7 +42,7 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone;
   { id: 'check', label: 'Checks', icon: ShieldCheck, group: 'inspect' },
   { id: 'export', label: 'Export', icon: Download, group: 'inspect' },
 ];
-export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes' };
+export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes', accessories: 'Accessories' };
 
 // ---------------------------------------------------------------- Phone
 function PhonePanel() {
@@ -505,5 +506,6 @@ export function CategoryPanel({ category }: { category: Category }) {
     case 'shapes': return <ShapesPanel />;
     case 'engineering': return <EngineeringPanel />;
     case 'calibration': return <CalibrationPanel />;
+    case 'accessories': return <AccessoriesPanel />;
   }
 }

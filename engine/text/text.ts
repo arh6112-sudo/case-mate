@@ -2,7 +2,7 @@
  * Text → printable 2D outlines (mm, FRONT frame), using real font outlines via opentype.js.
  * Works in the browser worker and in Node tests (pure computation on an ArrayBuffer).
  */
-import opentype from 'opentype.js';
+import * as opentype from 'opentype.js';
 import type { TextLayer } from '@/types/design';
 
 export type Poly = [number, number][];
@@ -12,7 +12,11 @@ const fontCache = new Map<string, opentype.Font>();
 export function getFont(key: string, buffer: ArrayBuffer): opentype.Font {
   let f = fontCache.get(key);
   if (!f) {
-    f = opentype.parse(buffer);
+    // namespace import + fallback: the worker bundle exposes parse() on the namespace, Node/Vitest on default
+    const ns = opentype as unknown as { parse?: typeof opentype.parse; default?: { parse: typeof opentype.parse } };
+    const parse = ns.parse ?? ns.default?.parse;
+    if (!parse) throw new Error('Font parser (opentype.js) failed to load');
+    f = parse(buffer);
     fontCache.set(key, f);
   }
   return f;

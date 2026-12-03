@@ -217,3 +217,26 @@ describe('manufacturing cost', () => {
     expect(s.total).toBeCloseTo((s.material + s.electricity!) * 1.1, 3);
   });
 });
+
+describe('accessories', () => {
+  it('lanyard tab adds a printable loop below the case and keeps it one watertight body', async () => {
+    const wasm = await wasmP;
+    const base = generate(wasm, input());
+    const r = generate(wasm, input({ accessories: [{ id: 'a1', kind: 'lanyard-tab', visible: true, anchor: 'left', hole: 3.5, length: 9, thickness: 2.4 }] }));
+    expect(check(r, 'watertight')?.status).toBe('pass');
+    expect(r.stats.bodies).toBe(1);
+    expect(size(r)[1] - size(base)[1]).toBeCloseTo(9, 0);
+    expect(r.stats.bbox.min[2]).toBeCloseTo(base.stats.bbox.min[2], 2); // flat on the bed
+    expect(r.stats.genus).toBeGreaterThan(base.stats.genus); // the hole is a real through-hole
+  });
+
+  it('strap slots cut through the back; overlapping slots are refused with a warning', async () => {
+    const wasm = await wasmP;
+    const base = generate(wasm, input());
+    const r = generate(wasm, input({ accessories: [{ id: 'a2', kind: 'strap-slots', visible: true, v: -45, strapWidth: 20, slotWidth: 3, bridge: 12 }] }));
+    expect(check(r, 'watertight')?.status).toBe('pass');
+    expect(r.stats.genus).toBe(base.stats.genus + 2);
+    const bad = generate(wasm, input({ accessories: [{ id: 'a3', kind: 'strap-slots', visible: true, v: 55, strapWidth: 20, slotWidth: 3, bridge: 12 }] }));
+    expect(bad.warnings.some((w) => w.includes('Strap slots'))).toBe(true);
+  });
+});

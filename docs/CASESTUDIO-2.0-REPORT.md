@@ -31,7 +31,7 @@ Test results: see [Test and build results](#test-and-build-results) at the end.
 | 22 | Professional object editing | Partially implemented | Existing duplicate/order/lock/visibility/undo. No multi-select, grouping, align/distribute or booleans between layers. |
 | 23 | QR codes | Implemented and automatically tested | Link/text/contact/Wi-Fi, ECC, quiet zone, invert, module-size check with fixes, digital decode test (jsQR). Physical scanning untested. |
 | 24 | 3D model import | Not implemented | |
-| 25 | Modular accessories | Not implemented | Magnet ring recess exists (pre-existing). |
+| 25 | Modular accessories | Partially implemented, automatically tested | Lanyard tab (flat, support-free loop) and wrist-strap slots with collision check against camera/openings (`case.ts`, Accessories panel). No kickstand, card holder, finger grip, sliding cover or inserts; no strength claims. Magnet ring recess pre-existing. |
 | 26 | Engineering inspection | Partially implemented | Section planes with caps, point-to-point measurement, overall dimensions, overhang and phone-gap heatmaps (labelled approximate). No surface-to-surface/wall-thickness measurement or wall-thickness heatmap; annotations are per session. |
 | 27 | Printer database | Partially implemented (pre-existing) | 9 printers kept; no new printers added (no specs invented). |
 | 28 | Personal printer management | Partially implemented (pre-existing) | Custom printers; no multiple configurations per printer. |
@@ -48,7 +48,7 @@ Test results: see [Test and build results](#test-and-build-results) at the end.
 | 41 | Account / cloud sync | Implemented but requires external configuration (pre-existing) | Supabase projects table only; history and calibration records stay local. |
 | 42 | Admin | Partially implemented (pre-existing) | Local only; no server-side authorisation. |
 | 43 | Pages | Partially implemented | Added Phone Library and Custom Phone pages. |
-| 44 | Help and onboarding | Not implemented (beyond existing help page) | |
+| 44 | Help and onboarding | Implemented but requires manual testing | Skippable 7-step first-run guide that opens each panel (reopen via Help → Restart the guided tour), 8 new help topics. Help is not full-text searchable. |
 | 45–47 | Architecture, geometry, performance | Implemented | Modular engine; Manifold kept (no second kernel); worker + stale-result dropping; calibration also in the worker. Topographic/Art Deco take 4–7 s. |
 | 48 | Security | Partially implemented | Zod validation of profiles/records/projects, size limit on profile import; no new server surface. No dependency audit run. |
 | 49 | Accessibility | Partially implemented | Labels on new controls, keyboard-resizable panel, dialog with Escape, reduced motion. No audit. |
