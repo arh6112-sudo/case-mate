@@ -135,7 +135,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     const next = fn(design);
     if (next === design) return;
     const now = Date.now();
-    const coalesce = coalesceKey && coalesceKey === lastKey && now - lastAt < COALESCE_MS;
+    // slider edits coalesce while they keep coming; a drag gesture is always one undo step, however slow
+    const coalesce = coalesceKey && coalesceKey === lastKey && (now - lastAt < COALESCE_MS || coalesceKey.includes(':drag-'));
     set({
       design: next,
       past: coalesce ? past : [...past, design].slice(-HISTORY_LIMIT),

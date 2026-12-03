@@ -311,6 +311,7 @@ test.describe('interactive controls', () => {
   test.use({ viewport: { width: 1440, height: 1500 }, deviceScaleFactor: 1 });
 
   test('every panel control changes the design or view, and geometry stays valid', async ({ page }, testInfo) => {
+    test.setTimeout(30 * 60_000); // ~200 controls incl. sampled patterns that take seconds each on software WebGL
     const d = monitor(page);
     await openStudio(page);
     await page.addScriptTag({ path: require.resolve('./controls-sweep.js') });

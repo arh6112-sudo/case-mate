@@ -76,3 +76,19 @@ describe('templates and project files', () => {
     expect(parseProject('not json').ok).toBe(false);
   });
 });
+
+describe('drag gestures', () => {
+  it('a slow drag is still a single undo step', () => {
+    const s = useEditor.getState();
+    s.load(createDefaultDesign({ layers: [createTextLayer({ id: 'drag-t', position: [0, -30] })] }));
+    const realNow = Date.now;
+    let t = realNow();
+    Date.now = () => (t += 2000); // 2 s between pointer moves: far beyond slider coalescing
+    try {
+      for (const v of [-28, -25, -21]) useEditor.getState().updateLayer('drag-t', { position: [0, v] }, 'drag-g1');
+    } finally { Date.now = realNow; }
+    expect(useEditor.getState().design.layers[0].position).toEqual([0, -21]);
+    useEditor.getState().undo();
+    expect(useEditor.getState().design.layers[0].position).toEqual([0, -30]);
+  });
+});

@@ -60,6 +60,14 @@ export const cameraSchema = z.object({
   bump: z.number().nonnegative(),
   /** individual lenses (back frame centre + diameter). Estimated from the island when omitted. */
   lenses: z.array(z.object({ u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  /**
+   * island: lenses sit on a raised plate (island / plateau / visor) of the given size.
+   * rings: no plate; each lens ring protrudes on its own (e.g. Galaxy S Ultra). width/height then describe
+   * the bounding box of the lens cluster, and `lenses` should be given explicitly.
+   */
+  layout: z.enum(['island', 'rings']).optional(),
+  /** height of the island plate when the lens rings stand higher (defaults to bump - 0.6) */
+  plateau: z.number().nonnegative().optional(),
 });
 
 export const phoneProfileSchema = z.object({

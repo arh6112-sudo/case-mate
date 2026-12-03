@@ -39,7 +39,7 @@ export function Viewport() {
       if (l) setCategory(categoryForLayer(l));
     }
   }, [select, setCategory]);
-  const onMoveLayer = useCallback((id: string, pos: [number, number]) => updateLayer(id, { position: pos }, 'drag'), [updateLayer]);
+  const onMoveLayer = useCallback((id: string, pos: [number, number], gesture: string) => updateLayer(id, { position: pos }, `drag-${gesture}`), [updateLayer]);
 
   return (
     <div className="absolute inset-0">

@@ -35,7 +35,8 @@ export interface CaseSceneProps {
   onMeasure?: (m: Omit<Measurement, 'id'>) => void;
   onSelect?: (s: Selection) => void;
   onHover?: (id: string | null) => void;
-  onMoveLayer?: (id: string, pos: [number, number]) => void;
+  /** `gesture` identifies one drag, so the whole drag becomes a single undo step */
+  onMoveLayer?: (id: string, pos: [number, number], gesture: string) => void;
   registerBridge?: boolean;
   initialView?: 'three-quarter' | 'back';
 }
@@ -258,7 +259,7 @@ function TextVisual({ layer }: { layer: TextLayer }) {
 function LayerProxy({ layer, props, backZ }: { layer: Layer; props: Props; backZ: number }) {
   const { interactive, selection, hovered, onSelect, onHover, onMoveLayer } = props;
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
-  const drag = useRef<{ offset: [number, number]; plane: THREE.Plane } | null>(null);
+  const drag = useRef<{ offset: [number, number]; plane: THREE.Plane; gesture: string } | null>(null);
   const size = layerSize(layer);
   const selected = selection?.kind === 'layer' && selection.id === layer.id;
   const isHovered = hovered === `proxy:${layer.id}`;
@@ -281,7 +282,7 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: Props; backZ
             if (layer.locked || !onMoveLayer) return;
             const plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), backZ);
             if (!e.ray.intersectPlane(plane, hit)) return;
-            drag.current = { plane, offset: [-hit.x - layer.position[0], hit.y - layer.position[1]] };
+            drag.current = { plane, offset: [-hit.x - layer.position[0], hit.y - layer.position[1]], gesture: Math.random().toString(36).slice(2, 9) };
             (e.target as Element).setPointerCapture?.(e.pointerId);
             if (controls) controls.enabled = false; // dragging a layer never orbits the camera
             document.body.style.cursor = 'grabbing';
@@ -291,7 +292,7 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: Props; backZ
             if (!d || !e.ray.intersectPlane(d.plane, hit)) return;
             const u = Math.round((-hit.x - d.offset[0]) * 10) / 10;
             const v = Math.round((hit.y - d.offset[1]) * 10) / 10;
-            onMoveLayer?.(layer.id, [u, v]);
+            onMoveLayer?.(layer.id, [u, v], d.gesture);
           }}
           onPointerUp={(e) => {
             if (!drag.current) return;

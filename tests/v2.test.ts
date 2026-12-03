@@ -38,7 +38,9 @@ describe('schema v2 and migration', () => {
   it('reads the legacy "verified" level as dimension-verified and never upgrades demonstration', () => {
     const p = { ...builtinPhones[0], verification: 'verified' };
     expect(phoneProfileSchema.parse(p).verification).toBe('dimension-verified');
-    expect(builtinPhones.every((ph) => ph.verification === 'demonstration')).toBe(true);
+    // nothing is print-tested; dimension-verified only where backed by an official dimensional drawing
+    expect(builtinPhones.some((ph) => ph.verification === 'print-tested')).toBe(false);
+    for (const ph of builtinPhones.filter((x) => x.verification === 'dimension-verified')) expect(ph.sources?.length, ph.id).toBeGreaterThan(0);
   });
 
   it('a migrated v1 design produces the same geometry as before (neutral defaults)', async () => {

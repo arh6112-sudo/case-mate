@@ -206,7 +206,10 @@ export function buildCase(
     cameraInner = camHoleCS;
     cameraLipHeight = Math.max(0, cam.bump + camProt - B + p.cameraProtection);
   } else {
-    const pocket = cameraCS(c, Math.min(p.cameraClearance, 0.6));
+    // island phones: the whole plate sits in one pocket; ring phones: one round pocket per lens
+    const pocket = cam.layout === 'rings'
+      ? lensHolesCS(wasm, q, lensLayout(cam), Math.min(p.cameraClearance, 0.6) + camProt)
+      : cameraCS(c, Math.min(p.cameraClearance, 0.6));
     pocketDepth = cam.bump + camProt + 0.2;
     cuts.push(prism(pocket, -pocketDepth, 0.5));
     camHoleCS = lensHolesCS(wasm, q, lensLayout(cam), camProt > 0 ? 1.0 : 0.6);
@@ -215,6 +218,19 @@ export function buildCase(
     // plate thick enough to leave 0.8 mm over the pocket, plus the user's lens protection
     cameraLipHeight = Math.max(0, pocketDepth + 0.8 - B) + p.cameraProtection;
     if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline.intersect(lipClip)).area();
+  }
+
+  // ---------- Flash / sensor / rear-mic openings ----------
+  // Features outside the camera opening get their own round hole, so the case never covers a flash or sensor.
+  const feats = phone.backFeatures ?? [];
+  if (feats.length) {
+    const featCS = wasm.CrossSection.union(feats.map((f) => wasm.CrossSection.circle(f.d / 2 + (f.kind === 'microphone' ? 0.6 : 0.5), q.circle).translate([-f.u, f.v])));
+    const outside = featCS.subtract(camHoleCS.offset(0.05, 'Round'));
+    if (outside.area() > 0.5) {
+      cuts.push(prism(featCS, -B - 20, 0.5));
+      camHoleCS = camHoleCS.add(featCS);
+      cameraInner = cameraInner.add(featCS);
+    }
   }
 
   // ---------- Back openings (bumper / lattice) ----------
@@ -537,11 +553,12 @@ export function buildCase(
   // ---------- Phone (visual reference only) ----------
   const phoneBody = roundedSlab(wasm, q, { w: W, h: H, r: R, z0: 0, z1: T, eb: e, et: e, profile: 'rounded' });
   // camera island plateau + individual lens rings reaching the full bump height (visual)
-  const plateau = cam.bump > 1 ? cam.bump - 0.6 : cam.bump;
+  const rings = cam.layout === 'rings';
+  const plateau = rings ? 0 : cam.plateau ?? (cam.bump > 1 ? cam.bump - 0.6 : cam.bump);
   const bump = cam.bump > 0.05
     ? wasm.Manifold.union([
-      prism(rrect(wasm, cam.width, cam.height, cam.cornerRadius, q, -cam.u, cam.v), -plateau, 0.01),
-      ...lensLayout(cam).map((l) => prism(wasm.CrossSection.circle(l.d / 2, q.circle).translate([-l.u, l.v]), -cam.bump, -plateau + 0.01)),
+      ...(plateau > 0.01 ? [prism(rrect(wasm, cam.width, cam.height, cam.cornerRadius, q, -cam.u, cam.v), -plateau, 0.01)] : []),
+      ...lensLayout(cam).map((l) => prism(wasm.CrossSection.circle(l.d / 2, q.circle).translate([-l.u, l.v]), -cam.bump, plateau > 0.01 ? -plateau + 0.01 : 0.01)),
     ])
     : null;
   // the phone's own side buttons (visual), so cutouts and covers line up with something real
