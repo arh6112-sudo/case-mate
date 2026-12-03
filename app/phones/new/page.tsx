@@ -42,7 +42,7 @@ function Num({ label, value, onChange, step = 0.1, unit = 'mm', min }: { label: 
   return (
     <label className="flex flex-col gap-1 text-[11.5px] ink-3">{label}
       <span className="flex items-center gap-1">
-        <input type="number" step={step} min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
+        <input type="number" step={step} min={min} value={Number.isFinite(value) ? +value.toFixed(3) : ''} onChange={(e) => onChange(e.target.value === '' ? NaN : Number(e.target.value))}
           className="field h-8 w-full min-w-0 rounded-lg px-2 text-[13px] tabular-nums text-[var(--ink)] outline-none" />
         {unit && <span className="shrink-0">{unit}</span>}
       </span>

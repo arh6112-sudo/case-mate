@@ -128,6 +128,9 @@ export async function waitForScene(page: Page, opts: { studio?: boolean; timeout
 export async function openStudio(page: Page) {
   await page.goto('/studio?debug');
   await waitForScene(page, { studio: true });
+  // the review covers every tool, so it runs in Advanced Engineering mode (Basic hides some categories)
+  await page.evaluate(() => (window as unknown as { __casestudio: { getState(): { setWorkspace(w: string): void } } }).__casestudio.getState().setWorkspace('advanced'));
+  await page.waitForTimeout(200);
 }
 
 export function store<T>(page: Page, fn: string): Promise<T> {

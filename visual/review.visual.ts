@@ -111,9 +111,16 @@ test.describe('panels', () => {
     const PANELS: [string, string][] = [
       ['Phone', 'Phone picker: brand filters with model counts, search, verification badges and the profile source note.'],
       ['Style', 'Case styles with pictograms, shell parameters, screen protection and camera opening settings.'],
-      ['Material', 'Material cards (flexibility, compatibility with the chosen printer), resolved construction and optional printer selection.'],
-      ['Construction', 'Material-aware construction: mode, button handling, retaining lip and removal relief parameters.'],
-      ['Colours', 'Filament colours, accent targets, visual finish (preview only) and physical surface textures (exported).'],
+      ['Camera', 'Camera opening shape, single or separate lens holes, clearance, surround and lens-protector allowance.'],
+      ['Colours', 'Filament colours, accent targets and visual finishes (preview only).'],
+      ['Patterns', 'Procedural back patterns (16) with geometry mode, scale, line width, rotation, depth, border and seed; physical textures.'],
+      ['Shapes', 'Shape library (10 types) and QR code generator.'],
+      ['Material', 'Material cards (flexibility, compatibility with the chosen printer) and resolved construction.'],
+      ['Printer', 'Optional printer selection, specifications and custom printer form.'],
+      ['Build', 'Material-aware construction: mode, button handling, retaining lip and removal relief parameters.'],
+      ['Fit', 'Precision Fit: per-side X/Y/Z clearance, printer compensation, shrinkage, protector allowances.'],
+      ['Calibrate', 'Calibration coupons (preview in the viewport), export and test-result records.'],
+      ['Inspect', 'Engineering inspection: cross-section, measurement, heatmaps, lighting, orthographic camera, grid.'],
       ['Text', 'Text layers: add and list; editing happens in the properties panel.'],
       ['Images', 'Artwork upload (drag and drop) and image layers.'],
       ['Layers', 'All layers with visibility, lock, order, duplicate and delete.'],
@@ -244,7 +251,7 @@ test.describe('construction and styles', () => {
       await openCategory(page, 'Material');
       await page.getByRole('button', { name: card }).click();
       await settle(page);
-      await openCategory(page, 'Construction');
+      await openCategory(page, 'Build');
       await capture(page, testInfo, { group: 'construction', id: `${id}-panel`, title: `${id.toUpperCase()} · construction panel`, description: text }, { target: page.locator('[data-panel=category]').locator('xpath=..') });
       await focusMode(page);
       await preset(page, '3/4');
@@ -321,7 +328,7 @@ test.describe('interactive controls', () => {
         results.push({ context, label: r.label, result: before === after ? 'NO EFFECT' : status === 'idle' ? 'ok' : `GEOMETRY ${status}` });
       }
     };
-    for (const cat of ['Style', 'Material', 'Construction', 'Colours']) { await openCategory(page, cat); await sweep('[data-panel=category]', cat); }
+    for (const cat of ['Style', 'Material', 'Build', 'Fit', 'Patterns', 'Colours']) { await openCategory(page, cat); await sweep('[data-panel=category]', cat); }
     await openCategory(page, 'Text'); await page.getByRole('button', { name: 'Add text' }).click(); await settle(page);
     await sweep('[data-panel=properties]', 'Text layer');
     for (const region of ['back', 'sidewall', 'lip', 'camera', 'buttons', 'relief']) {

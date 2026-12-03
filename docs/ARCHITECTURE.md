@@ -35,3 +35,23 @@ All Manifold work happens in `workers/geometry.worker.ts`. `services/geometryCli
 - **Material / printer:** `data/materials`, `data/printers`, or Admin.
 - **Case style:** extend `CASE_STYLES` in `types/design.ts`, add defaults in `data/case-styles`, and handle it in `engine/geometry/case.ts`. The parametric sweep test in `tests/geometry.test.ts` checks every style for watertightness.
 - **Check:** add to `engine/validation/validate.ts` (geometry/manufacturing) or `mechanics.ts` (fit), optionally with `fixes` patches.
+
+## CaseStudio 2.0 additions
+
+| Module | Role |
+| --- | --- |
+| `types/design.ts` | Design schema **v2**. `version: 1` documents are migrated on parse: new fields (`fit`, pattern parameters, new layer types) take neutral defaults, so old projects regenerate identical geometry (tested). |
+| `types/profiles.ts` | Verification levels `demonstration` / `dimension-verified` / `print-tested`; legacy `verified` reads as `dimension-verified`. Optional `variant`, `uncertainty`, `sources`, `backFeatures`, `custom`. |
+| `engine/geometry/construction.ts` | Precision Fit: per-side X/Y/Z clearance, printer XY compensation, shrinkage override, screen-protector allowance (`Dimensions.cx/cy/cz/zCav`). |
+| `engine/geometry/patterns.ts` | 16 procedural patterns as exact 2D regions; `network` patterns can be perforated. Field patterns (topographic, gyroid, Art Deco) are sampled on a grid, then traced; `cleanRegion` removes pinch points and slivers so the extruded result stays 2-manifold. |
+| `engine/geometry/vector.ts` | Shape layers (10 kinds, filled or outlined) and QR codes (`qrcode-generator`, byte mode, quiet zone reserved). |
+| `engine/calibration.ts` | Calibration coupons: the real case built at clearance variants, intersected with a region box, marked with engraved dots, laid out for printing. |
+| `engine/cost.ts` | Material and cost estimate from solid volume × density; time-based costs only when the user enters a print time. |
+| `engine/validation/phoneProfile.ts` | Plausibility checks for custom/imported phone profiles + measuring guide. |
+| `engine/rendering/lighting.ts` | Lighting presets (all keep rim lights so dark cases stay visible). |
+| `services/history.ts` | Persistent version history per project (auto snapshots, named versions, restore, duplicate, compare). |
+| `services/calibrationLog.ts` | Calibration test records (local). |
+| `components/panels/AdvancedPanels.tsx` | Camera, Printer, Precision Fit, Engineering inspection, Calibration and Cost panels. |
+| `app/phones`, `app/phones/new` | Phone library and custom phone editor. |
+
+View-only features (section planes and caps, measurements, heatmaps, lighting, orthographic camera) live entirely in `components/editor/CaseScene.tsx` and never touch the design or the exported mesh. Workspace mode (Basic / Engineering) only filters the visible categories; switching never changes the design.

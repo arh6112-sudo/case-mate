@@ -8,6 +8,7 @@ import { Button, cx, spring } from '@/components/glass-ui';
 
 const LINKS = [
   { href: '/templates', label: 'Templates' },
+  { href: '/phones', label: 'Phones' },
   { href: '/projects', label: 'Projects' },
   { href: '/printers', label: 'Printers' },
   { href: '/materials', label: 'Materials' },

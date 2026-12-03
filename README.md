@@ -49,7 +49,20 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **Export:** 3MF (one object per filament colour), binary STL, OBJ+MTL, GLB (visual only), PNG render, and a project file (`.casestudio.json`) that can be re-imported. Final-quality geometry is regenerated at export time in millimetres. There is no G-code generation by design.
 - **Engineering:** undo/redo with slider coalescing, debounced autosave and session restore, keyboard shortcuts (see Help), light/dark/system themes.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
+### New in 2.0
+
+- **Workspace:** Basic and Advanced Engineering modes, grouped and scrollable category rail, resizable panel, numeric entry and reset next to every slider, collapsible sections, a status bar that collapses by priority instead of overflowing, and a version history dialog.
+- **Precision Fit:** per-side X / Y / Z clearance on top of the material recommendation, printer XY compensation, shrinkage override, screen and lens protector allowances, and per-side vs total clearance shown side by side.
+- **Calibration prints:** corner, buttons/relief, port, camera and lip coupons cut from the real case at several clearances. Export as 3MF or STL, record test results and apply the best offset. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
+- **Patterns:** 16 procedural patterns (honeycomb, hexagonal, diamond, wave, Voronoi, grid, ripple, dot matrix, ribbed, striped, Kumiko, topographic, gyroid-inspired, carbon-fibre-inspired, Art Deco fan, geometric) with scale, line width, rotation, depth, border and seed. They can be engraved, embossed or inlaid, and web patterns can also be perforated.
+- **Shapes and QR codes:** 10 shape types (filled or outline) and QR codes (link, text, contact, Wi-Fi) as real geometry. QR codes get a module-size check, a reserved quiet zone, and a digital decode test of the generated code.
+- **Inspection:** cross-section planes with cut caps, point-to-point measurement, approximate overhang and phone-gap heatmaps, a transparent phone, an orthographic camera, more view presets, a reference grid, six lighting environments with exposure, and rim lighting so dark cases stay visible.
+- **Finishes (preview only):** matte, satin, glossy, silk, metallic, marble, translucent.
+- **Phones:** three verification levels (demonstration / dimension-verified / print-tested), a phone library page and a custom phone editor (`/phones/new`) with a measuring guide, plausibility checks, live drawings, a live 3D preview and JSON import/export.
+- **Cost:** filament grams and length, material, electricity, machine, labour and failure allowance. The figure is a solid-model upper bound unless you enter the slicer's weight; there are no time-based costs unless you enter a print time.
+- **Project files:** schema v2 with automatic migration of v1 projects.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [docs/CASESTUDIO-2.0-REPORT.md](docs/CASESTUDIO-2.0-REPORT.md) for the status of every requirement in the 2.0 specification.
 
 ## Honest status: unfinished and unverified
 
@@ -59,6 +72,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together.
 - **Admin is local only.** Custom phones, printers and materials are validated with the engine schemas but stored per browser. There is no server-side admin role or shared database for profiles yet.
 - **OpenCascade.js is not used.** All solid modelling runs on Manifold (exact, robust booleans, guaranteed-manifold output), which covers the current feature set. B-rep/STEP workflows would need OpenCascade later.
 - **Tests:** unit and geometry tests run in Vitest (Node, the same engine code as the worker). Browser-level checks run in the Playwright visual review (`npm run visual`). They use emulated desktop, tablet and phone viewports; physical devices have not been tested.
+- **Not physically tested in 2.0 either.** Calibration coupons, Precision Fit and QR codes are implemented and tested in software only. See [docs/PHYSICAL-VALIDATION.md](docs/PHYSICAL-VALIDATION.md).
+- **Heatmaps are indicators**, not simulations: overhang uses face normals, and the phone gap uses a rounded-box model of the phone without camera bump or buttons. There is no wall-thickness heatmap or FEA.
+- **Topographic and Art Deco patterns** are sampled and take about 4–7 s to regenerate.
+- **Version history and calibration records** are stored in this browser only.
 - **Lens positions** for separate lens holes are estimated from each camera island's shape (profiles can specify exact lenses). Check them against your phone before printing.
 - **Background removal** is a border flood-fill, not ML segmentation. It works for logos and plain backgrounds, not for complex photos.
 - **Curved/vertical text in "visual" mode** is previewed approximately. Printed modes (engrave/emboss/inlay) use the exact engine geometry.
