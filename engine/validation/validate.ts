@@ -33,8 +33,12 @@ export function validate(v: ValidationInput): Check[] {
   checks.push({
     id: 'profile', group: 'geometry', basis: 'profile',
     label: 'Phone dimensional profile',
-    status: phone.verification === 'verified' ? 'pass' : 'info',
-    detail: phone.verification === 'verified' ? 'Measured and fit-tested profile.' : 'Demonstration profile: overall size from published specs, feature positions estimated. Print a test fit before relying on it.',
+    status: phone.verification === 'demonstration' ? 'info' : 'pass',
+    detail: phone.verification === 'print-tested'
+      ? 'Print-tested profile: documented fit tests exist for a specific printer/material/style configuration. Other configurations are not covered by those tests.'
+      : phone.verification === 'dimension-verified'
+        ? 'Dimension-verified profile (measurements or mechanical documentation). It has not been print-tested for this configuration.'
+        : `${phone.custom ? 'Custom profile entered by a user' : 'Demonstration profile: overall size from published specs, feature positions estimated'}. Print a calibration piece or test fit before relying on it.`,
   });
 
   checks.push({
@@ -167,6 +171,21 @@ export function validate(v: ValidationInput): Check[] {
       detail: status === 'pass' ? `Features survive a ${line.toFixed(2)} mm extrusion width.` : `${(loss * 100).toFixed(0)}% of "${r.name}" is thinner than the ${line.toFixed(2)} mm extrusion width of a ${nozzle} mm nozzle.`,
       fixes: sizeFix,
     });
+    if (r.kind === 'qr' && r.moduleMm) {
+      const m = r.moduleMm;
+      const qs = m >= 2 * line ? 'pass' : m >= line * 1.2 ? 'review' : 'fail';
+      const qrLayer = layer?.type === 'qr' ? layer : null;
+      checks.push({
+        id: `qr-${r.id}`, group: 'manufacturing', basis: 'geometry',
+        label: `QR module size · ${r.name}`,
+        status: qs,
+        detail: `Modules are ${m.toFixed(2)} mm (${(m / line).toFixed(1)}× the ${line.toFixed(2)} mm extrusion width). ${qs === 'pass' ? 'Large enough to print cleanly.' : 'Small modules print blurred and may not scan.'} The quiet zone is kept clear of patterns and textures. A printed code has not been scan-tested: test it with your phone before relying on it.`,
+        fixes: qrLayer && qs !== 'pass' ? [
+          { label: `Enlarge to ${Math.min(80, Math.ceil((qrLayer.size * 2 * line) / m))} mm`, patch: { kind: 'layer', id: qrLayer.id, values: { size: Math.min(80, Math.ceil((qrLayer.size * 2 * line) / m)) } } },
+          ...(qrLayer.ecc !== 'L' ? [{ label: 'Lower error correction (fewer modules)', patch: { kind: 'layer' as const, id: qrLayer.id, values: { ecc: 'L' } } }] : []),
+        ] : undefined,
+      });
+    }
     if (r.conflictArea > 0.5 || r.clippedArea > 0.5) {
       checks.push({
         id: `conflict-${r.id}`, group: 'manufacturing', basis: 'geometry',

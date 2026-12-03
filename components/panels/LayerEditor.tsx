@@ -1,8 +1,11 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import jsQR from 'jsqr';
 import { Copy, Eye, EyeOff, Lock, Trash2, Unlock, Search, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import { useEditor } from '@/store/editor';
-import type { ImageLayer, Layer, TextLayer } from '@/types/design';
+import { SHAPES, type ImageLayer, type Layer, type QRLayer, type ShapeLayer, type TextLayer } from '@/types/design';
+import { encodeQR } from '@/engine/geometry/vector';
+import { Select } from '@/components/glass-ui';
 import { fonts } from '@/data/fonts';
 import { findPhone, findPrinter } from '@/data/registry';
 import { ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, Slider, Toggle, StatusDot, cx } from '@/components/glass-ui';
@@ -208,6 +211,114 @@ export function ImageEditor({ layer }: { layer: ImageLayer }) {
   );
 }
 
+const SHAPE_LABEL: Record<ShapeLayer['shape'], string> = {
+  circle: 'Circle', ellipse: 'Ellipse', rect: 'Rectangle', 'rounded-rect': 'Rounded rectangle', triangle: 'Triangle', star: 'Star',
+  heart: 'Heart', polygon: 'Polygon', arrow: 'Arrow', line: 'Line',
+};
+
+export function ShapeEditor({ layer }: { layer: ShapeLayer }) {
+  const updateLayer = useEditor((s) => s.updateLayer);
+  const set = (v: Partial<ShapeLayer>, key?: string) => updateLayer(layer.id, v, key);
+  const fixedAspect = layer.shape === 'circle';
+  return (
+    <div className="space-y-6">
+      <LayerHeader layer={layer} />
+      <Section title="Shape">
+        <Select label="Type" value={layer.shape} onChange={(shape) => set({ shape })} options={SHAPES.map((v) => ({ value: v, label: SHAPE_LABEL[v] }))} />
+        <Slider label={fixedAspect ? 'Diameter' : 'Width'} value={layer.width} min={1} max={120} step={0.5} onChange={(width) => set({ width }, 'w')} />
+        {!fixedAspect && layer.shape !== 'line' && <Slider label="Height" value={layer.height} min={1} max={160} step={0.5} onChange={(height) => set({ height }, 'h')} />}
+        {(layer.shape === 'polygon' || layer.shape === 'star') && <Slider label={layer.shape === 'star' ? 'Points' : 'Sides'} value={layer.sides} min={3} max={16} step={1} unit="" onChange={(sides) => set({ sides }, 'sides')} />}
+        {layer.shape === 'star' && <Slider label="Inner radius" value={layer.innerRatio * 100} min={20} max={90} step={1} unit="%" onChange={(v) => set({ innerRatio: v / 100 }, 'inner')} />}
+        {layer.shape === 'rounded-rect' && <Slider label="Corner radius" value={layer.cornerRadius} min={0} max={30} step={0.5} onChange={(cornerRadius) => set({ cornerRadius }, 'cr')} />}
+        <Slider label={layer.shape === 'line' ? 'Line width' : 'Outline width'} value={layer.stroke} min={0} max={10} step={0.1}
+          hint={layer.shape === 'line' ? undefined : layer.stroke === 0 ? 'Filled. Increase for an outline only.' : 'Outline only (centred on the shape edge).'} onChange={(stroke) => set({ stroke }, 'stroke')} />
+      </Section>
+      <TransformControls layer={layer} />
+      <ModeControls layer={layer} />
+      {layer.mode !== 'engrave' && <Section title="Filament colour"><ColorField label="Shape colour" value={layer.color} swatches={FILAMENT_SWATCHES} onChange={(color) => set({ color }, 'color')} /></Section>}
+      <LayerChecks id={layer.id} />
+    </div>
+  );
+}
+
+const QR_PRESETS: { id: string; label: string; build: (v: string) => string; placeholder: string }[] = [
+  { id: 'url', label: 'Link', build: (v) => v, placeholder: 'https://...' },
+  { id: 'text', label: 'Text', build: (v) => v, placeholder: 'Any text' },
+  { id: 'contact', label: 'Contact', build: (v) => `BEGIN:VCARD\nVERSION:3.0\nFN:${v}\nEND:VCARD`, placeholder: 'Full name' },
+  { id: 'wifi', label: 'Wi-Fi', build: (v) => { const [ssid, pass] = v.split('/'); return `WIFI:T:WPA;S:${ssid ?? ''};P:${pass ?? ''};;`; }, placeholder: 'network/password' },
+];
+
+/** Digital preview of the exact module matrix the engine prints, decoded again with jsQR as a scan check. */
+function QRPreview({ layer }: { layer: QRLayer }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [scan, setScan] = useState<{ ok: boolean; text?: string; error?: string } | null>(null);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    try {
+      const { n, bits } = encodeQR(layer.content || ' ', layer.ecc);
+      const px = 4, total = n + 2 * layer.quietZone;
+      c.width = c.height = total * px;
+      const g = c.getContext('2d')!;
+      g.fillStyle = layer.invert ? '#111' : '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = layer.invert ? '#fff' : '#111';
+      for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (bits[r * n + col]) g.fillRect((col + layer.quietZone) * px, (r + layer.quietZone) * px, px, px);
+      const img = g.getImageData(0, 0, c.width, c.height);
+      const res = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+      setScan(res ? { ok: res.data === layer.content, text: res.data } : { ok: false });
+    } catch (e) {
+      setScan({ ok: false, error: (e as Error).message || 'Content too long for a QR code.' });
+    }
+  }, [layer.content, layer.ecc, layer.quietZone, layer.invert]);
+  return (
+    <div className="flex items-start gap-3">
+      <canvas ref={canvas} className="h-24 w-24 shrink-0 rounded-lg [image-rendering:pixelated]" aria-label="QR code preview" />
+      <p className="text-[11.5px] leading-relaxed ink-2">
+        {scan?.error ? <span className="text-[var(--color-bad)]">{scan.error}</span>
+          : scan?.ok ? <>Digital scan test passed: the module pattern decodes back to the content.</>
+            : scan ? <span className="text-[var(--color-warn)]">The digital preview did not decode{scan.text ? ` (read "${scan.text}")` : ''}.</span> : null}
+        <span className="mt-1 block ink-3">The printed code still has to be tested with a phone. Print contrast (inlay colour, engraving depth, lighting) decides whether it scans.</span>
+      </p>
+    </div>
+  );
+}
+
+export function QREditor({ layer }: { layer: QRLayer }) {
+  const updateLayer = useEditor((s) => s.updateLayer);
+  const set = (v: Partial<QRLayer>, key?: string) => updateLayer(layer.id, v, key);
+  const [preset, setPreset] = useState('url');
+  const [raw, setRaw] = useState(layer.content);
+  const p = QR_PRESETS.find((x) => x.id === preset)!;
+  return (
+    <div className="space-y-6">
+      <LayerHeader layer={layer} />
+      <Section title="Content">
+        <Segmented value={preset} onChange={(v) => setPreset(v)} options={QR_PRESETS.map((x) => ({ value: x.id, label: x.label }))} />
+        <input value={raw} placeholder={p.placeholder} aria-label="QR content" maxLength={400}
+          onChange={(e) => { setRaw(e.target.value); set({ content: p.build(e.target.value) }, 'content'); }}
+          className="field h-9 w-full rounded-xl px-3 text-[13px] outline-none" />
+        <QRPreview layer={layer} />
+      </Section>
+      <Section title="Code">
+        <Slider label="Size incl. quiet zone" value={layer.size} min={12} max={80} step={0.5} onChange={(size) => set({ size }, 'size')} />
+        <Segmented label="Error correction" value={layer.ecc} onChange={(ecc) => set({ ecc })} options={[{ value: 'L', label: 'L 7%' }, { value: 'M', label: 'M 15%' }, { value: 'Q', label: 'Q 25%' }, { value: 'H', label: 'H 30%' }]} />
+        <Slider label="Quiet zone" value={layer.quietZone} min={1} max={6} step={1} unit=" mod" hint={layer.quietZone < 4 ? 'The QR standard asks for 4 modules; smaller zones may not scan.' : 'Kept free of patterns and textures.'} onChange={(quietZone) => set({ quietZone })} />
+        <Toggle label="Invert" hint="Print the light modules instead of the dark ones (for a light inlay on a dark case)." checked={layer.invert} onChange={(invert) => set({ invert })} />
+      </Section>
+      <TransformControls layer={layer} />
+      <ModeControls layer={layer} />
+      {layer.mode !== 'engrave' && <Section title="Filament colour"><ColorField label="Module colour" value={layer.color} swatches={FILAMENT_SWATCHES} onChange={(color) => set({ color }, 'color')} /></Section>}
+      <LayerChecks id={layer.id} />
+    </div>
+  );
+}
+
 export function LayerEditor({ layer }: { layer: Layer }) {
-  return layer.type === 'text' ? <TextEditor layer={layer} /> : <ImageEditor layer={layer} />;
+  switch (layer.type) {
+    case 'text': return <TextEditor layer={layer} />;
+    case 'image': return <ImageEditor layer={layer} />;
+    case 'shape': return <ShapeEditor layer={layer} />;
+    case 'qr': return <QREditor layer={layer} />;
+  }
 }

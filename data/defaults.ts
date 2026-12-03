@@ -1,4 +1,4 @@
-import type { Design, TextLayer } from '@/types/design';
+import { DEFAULT_FIT, DESIGN_VERSION, type Design, type QRLayer, type ShapeLayer, type TextLayer } from '@/types/design';
 import { defaultParams } from './case-styles';
 
 export function uid(prefix = 'l') {
@@ -7,7 +7,7 @@ export function uid(prefix = 'l') {
 
 export function createDefaultDesign(overrides: Partial<Design> = {}): Design {
   return {
-    version: 1,
+    version: DESIGN_VERSION,
     name: 'Untitled case',
     phoneId: 'apple-iphone-15',
     materialId: 'tpu-95a',
@@ -27,6 +27,7 @@ export function createDefaultDesign(overrides: Partial<Design> = {}): Design {
       accentTargets: { camera: true, buttons: true, bumpers: true, pattern: true },
       layerLines: false,
     },
+    fit: { ...DEFAULT_FIT },
     layers: [],
     ...overrides,
   };
@@ -53,6 +54,22 @@ export function createTextLayer(partial: Partial<TextLayer> = {}): TextLayer {
     curveRadius: 40,
     color: '#ffffff',
     mode: 'engrave',
+    ...partial,
+  };
+}
+
+export function createShapeLayer(partial: Partial<ShapeLayer> = {}): ShapeLayer {
+  return {
+    id: uid('s'), type: 'shape', name: 'Shape', visible: true, locked: false, position: [0, -20], rotation: 0, depth: 0.6,
+    shape: 'star', width: 18, height: 18, sides: 5, innerRatio: 0.45, cornerRadius: 2, stroke: 0, color: '#ffffff', mode: 'engrave',
+    ...partial,
+  };
+}
+
+export function createQRLayer(partial: Partial<QRLayer> = {}): QRLayer {
+  return {
+    id: uid('q'), type: 'qr', name: 'QR code', visible: true, locked: false, position: [0, -25], rotation: 0, depth: 0.6,
+    content: 'https://example.com', size: 30, ecc: 'M', quietZone: 4, invert: false, color: '#ffffff', mode: 'engrave',
     ...partial,
   };
 }

@@ -52,3 +52,5 @@ VISUAL_BROWSER=chromium npm run visual
 ```
 
 Ignored console noise: `GPU stall due to ReadPixels` (a performance notice caused by reading the canvas for screenshots).
+
+Recorded as a note, not a failure: the occasional SwiftShader `glBlitFramebuffer: Blit feedback loop` warning. The app issues no blits; it comes from Chrome resolving the antialiased canvas inside the software renderer.

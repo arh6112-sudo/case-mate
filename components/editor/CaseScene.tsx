@@ -130,6 +130,8 @@ function PartMesh({ part, props, explodeZ }: { part: Part; props: CaseSceneProps
 // ---------- Layer proxies: selection, dragging and visual-only previews on the back surface ----------
 
 function layerSize(layer: Layer): [number, number] {
+  if (layer.type === 'shape') return layer.shape === 'circle' ? [layer.width, layer.width] : [layer.width, layer.shape === 'line' ? Math.max(1, layer.stroke) : layer.height];
+  if (layer.type === 'qr') return [layer.size, layer.size];
   if (layer.type === 'image') {
     const c = layer.crop;
     const w = layer.raster.w * (1 - c.left - c.right);
@@ -192,7 +194,7 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: CaseScenePro
   const hit = new THREE.Vector3();
   return (
     <group position={[layer.position[0], layer.position[1], lift]} rotation={[0, 0, (layer.rotation * Math.PI) / 180]}>
-      {layer.mode === 'visual' && (layer.type === 'image' ? <ImageVisual layer={layer} size={size} /> : <TextVisual layer={layer} />)}
+      {layer.mode === 'visual' && (layer.type === 'image' ? <ImageVisual layer={layer} size={size} /> : layer.type === 'text' ? <TextVisual layer={layer} /> : null)}
       {interactive && (
         <mesh
           onPointerOver={(e) => { e.stopPropagation(); onHover?.(`proxy:${layer.id}`); document.body.style.cursor = layer.locked ? 'pointer' : 'grab'; }}

@@ -184,7 +184,8 @@ test.describe('panels', () => {
 
 // ------------------------------------------------------------------ 3D views and view modes
 async function focusMode(page: Page) {
-  await page.getByRole('button', { name: /Focus mode/ }).click();
+  // label toggles between "Focus mode (F)" and "Exit focus mode (F)"
+  await page.getByRole('toolbar', { name: 'View controls' }).getByRole('button', { name: /focus mode \(F\)/i }).click();
   await page.waitForTimeout(900);
 }
 async function preset(page: Page, label: 'Back' | 'Front' | 'Side' | '3/4') {
@@ -315,7 +316,7 @@ test.describe('interactive controls', () => {
         if (r.how.startsWith('skip') || r.how === 'gone') { results.push({ context, label: r.label, result: r.how }); continue; }
         await page.waitForTimeout(150);
         const after = await store<string>(page, 's => JSON.stringify([s.design, s.view])');
-        await waitForScene(page, { studio: true });
+        try { await waitForScene(page, { studio: true, timeout: 45_000 }); } catch { /* reported below as GEOMETRY <status> */ }
         const status = await store<string>(page, 's => s.geometryStatus + (s.geometryError ? ": " + s.geometryError : "")');
         results.push({ context, label: r.label, result: before === after ? 'NO EFFECT' : status === 'idle' ? 'ok' : `GEOMETRY ${status}` });
       }

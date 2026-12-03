@@ -6,12 +6,14 @@ import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
 import { cameraOutline, lensHolesCS, lensLayout } from './camera';
 import type { Dimensions } from './construction';
-import type { Design, ImageLayer, Layer, TextLayer } from '@/types/design';
+import type { Design, ImageLayer, Layer, QRLayer, ShapeLayer, TextLayer } from '@/types/design';
+import { localToFront, qrPolygons, shapeOutline } from './vector';
 import type { PhoneProfile } from '@/types/profiles';
 import type { ResolvedConstruction } from '@/types/engine';
 import { textToPolygons, getFont, type Poly } from '@/engine/text/text';
 import { imageToRegions } from '@/engine/images/raster';
 import { fontKey } from '@/data/fonts';
+import { FIELD_PATTERNS, PATTERN_INFO, cleanRegion, dropSlivers, dotGrid, hexCells, patternRegion as makePattern, stripes } from './patterns';
 
 export interface BuiltPart {
   id: string;
@@ -35,6 +37,10 @@ export interface LayerReport {
   conflictArea: number;
   effectiveDepth: number;
   heightMm?: number;
+  /** text | relief | silhouette | multicolor | shape | qr */
+  kind?: string;
+  /** QR module size (mm) */
+  moduleMm?: number;
 }
 
 export interface CaseBuild {
@@ -89,52 +95,29 @@ function flatBack(c: Ctx, eb: number): CS {
   return rrect(c.wasm, Wo - 2 * eb - 0.4, Ho - 2 * eb - 0.4, Math.max(1, Ro - eb), c.q);
 }
 
-function stripes(wasm: Wasm, angleDeg: number, pitch: number, width: number, extent: number): CS {
-  const bars: CS[] = [];
-  for (let y = -extent; y <= extent; y += pitch) bars.push(wasm.CrossSection.square([extent * 2, width], true).translate([0, y]));
-  return wasm.CrossSection.union(bars).rotate(angleDeg);
-}
+interface LayerRegions { regions: { cs: CS; color: string; level: number }[]; heightMm?: number; kind: string; reserve?: CS; moduleMm?: number }
 
-function dotGrid(wasm: Wasm, pitch: number, dia: number, extent: number, segs: number): CS {
-  const dots: CS[] = [];
-  let row = 0;
-  for (let y = -extent; y <= extent; y += pitch * 0.866, row++) {
-    for (let x = -extent + (row % 2 ? pitch / 2 : 0); x <= extent; x += pitch) dots.push(wasm.CrossSection.circle(dia / 2, segs).translate([x, y]));
-  }
-  return wasm.CrossSection.union(dots);
-}
-
-function hexCells(wasm: Wasm, rho: number, holeRho: number, extent: number, ring?: number): CS {
-  const cells: CS[] = [];
-  const dx = 1.5 * rho, dy = Math.sqrt(3) * rho;
-  let col = 0;
-  for (let x = -extent; x <= extent; x += dx, col++) {
-    for (let y = -extent + (col % 2 ? dy / 2 : 0); y <= extent; y += dy) {
-      let cell = wasm.CrossSection.circle(holeRho, 6);
-      if (ring) cell = cell.subtract(wasm.CrossSection.circle(Math.max(0.2, holeRho - ring), 6));
-      cells.push(cell.translate([x, y]));
-    }
-  }
-  return wasm.CrossSection.union(cells);
-}
-
-function waves(wasm: Wasm, pitch: number, extent: number): CS {
-  const bands: CS[] = [];
-  const amp = pitch * 0.35, lw = 0.6;
-  for (let y0 = -extent; y0 <= extent; y0 += pitch) {
-    const top: [number, number][] = [], bot: [number, number][] = [];
-    for (let x = -extent; x <= extent; x += 1.5) {
-      const y = y0 + amp * Math.sin((x / pitch) * Math.PI);
-      top.push([x, y + lw]);
-      bot.push([x, y - lw]);
-    }
-    bands.push(wasm.CrossSection.ofPolygons([[...top, ...bot.reverse()]], 'NonZero'));
-  }
-  return wasm.CrossSection.union(bands);
-}
-
-function buildLayerRegions(c: Ctx, layer: Layer, fonts: Record<string, ArrayBuffer>, quality: 'preview' | 'final', warnings: string[]): { regions: { cs: CS; color: string; level: number }[]; heightMm?: number; kind: string } {
+function buildLayerRegions(c: Ctx, layer: Layer, fonts: Record<string, ArrayBuffer>, quality: 'preview' | 'final', warnings: string[]): LayerRegions {
   const { wasm } = c;
+  if (layer.type === 'shape') {
+    const sh = layer as ShapeLayer;
+    let local = csFromPolys(wasm, shapeOutline(sh));
+    if (sh.stroke > 0 && sh.shape !== 'line') local = local.offset(sh.stroke / 2, 'Round', 2, c.q.circle).subtract(local.offset(-sh.stroke / 2, 'Round', 2, c.q.circle));
+    const polys = localToFront(local.toPolygons() as unknown as Poly[], sh.position, sh.rotation);
+    return { kind: 'shape', heightMm: sh.height, regions: [{ cs: csFromPolys(wasm, polys), color: sh.color, level: 1 }] };
+  }
+  if (layer.type === 'qr') {
+    const qr = layer as QRLayer;
+    try {
+      const g = qrPolygons(qr);
+      const feature = cleanRegion(wasm, csFromPolys(wasm, localToFront(g.feature, qr.position, qr.rotation)), 0.03, 0.01);
+      const reserve = csFromPolys(wasm, localToFront([g.reserve], qr.position, qr.rotation));
+      return { kind: 'qr', heightMm: qr.size, moduleMm: g.moduleMm, reserve, regions: [{ cs: feature, color: qr.color, level: 1 }] };
+    } catch (e) {
+      warnings.push(`QR code "${qr.name}" could not be encoded (${(e as Error).message || 'content too long for a QR code'}).`);
+      return { regions: [], kind: 'qr' };
+    }
+  }
   if (layer.type === 'text') {
     const t = layer as TextLayer;
     if (!t.text.trim()) return { regions: [], kind: 'text' };
@@ -176,7 +159,7 @@ export function buildCase(
 
   // ---------- Shell ----------
   const outer = roundedSlab(wasm, q, { w: Wo, h: Ho, r: Ro, z0: -B, z1: zTop, eb: ebOuter, et: etOuter, profile: p.edgeShape });
-  const cavity = roundedSlab(wasm, q, { w: Wc, h: Hc, r: R + clr, z0: 0, z1: T + clr, eb: Math.min(e + clr, 3), et: Math.min(e + clr, 3), profile: 'rounded' });
+  const cavity = roundedSlab(wasm, q, { w: Wc, h: Hc, r: R + clr, z0: 0, z1: d.zCav, eb: Math.min(e + clr, 3), et: Math.min(e + clr, 3), profile: 'rounded' });
   const ov = d.lipOverhang;
   // Corner radius deliberately NOT concentric with the cavity's hull slices (R - ov would share arc
   // centres and vertex rays with them, making the boolean cut exactly along hull edges → pinches).
@@ -194,6 +177,8 @@ export function buildCase(
   const cam = phone.camera;
   const shape = p.cameraShape ?? 'match';
   const separateLenses = p.cameraOpening === 'separate';
+  /** camera lens protector allowance (Precision Fit): raises the lip / pocket and widens lens holes */
+  const camProt = design.fit?.cameraProtector ?? 0;
   const flatSafe = flatBack(c, ebOuter).offset(-0.3137, 'Round');
   // the raised lip/plate is clipped to a DIFFERENT boundary than the opening, so their trimmed walls never
   // coincide (coincident walls produce non-manifold edges in the exported mesh)
@@ -219,12 +204,12 @@ export function buildCase(
     cameraClippedArea = Math.max(0, openingOutline.area() - camHoleCS.area());
     cuts.push(prism(camHoleCS, -B - 20, 0.5));
     cameraInner = camHoleCS;
-    cameraLipHeight = Math.max(0, cam.bump - B + p.cameraProtection);
+    cameraLipHeight = Math.max(0, cam.bump + camProt - B + p.cameraProtection);
   } else {
     const pocket = cameraCS(c, Math.min(p.cameraClearance, 0.6));
-    pocketDepth = cam.bump + 0.2;
+    pocketDepth = cam.bump + camProt + 0.2;
     cuts.push(prism(pocket, -pocketDepth, 0.5));
-    camHoleCS = lensHolesCS(wasm, q, lensLayout(cam), 0.6);
+    camHoleCS = lensHolesCS(wasm, q, lensLayout(cam), camProt > 0 ? 1.0 : 0.6);
     cuts.push(prism(camHoleCS, -B - 20, 0.5));
     cameraInner = pocket.add(camHoleCS);
     // plate thick enough to leave 0.8 mm over the pocket, plus the user's lens protection
@@ -419,30 +404,50 @@ export function buildCase(
     });
     const usedArea = used.area();
     occupied = occupied.add(used.offset(0.01, 'Miter'));
-    layerReports.push({ id: layer.id, name: layer.name, mode: layer.mode, region: used, requestedArea, clippedArea: Math.max(0, requestedArea - usedArea), conflictArea, effectiveDepth: maxDepth, heightMm: built.heightMm });
+    // QR codes also keep their quiet zone free of patterns and textures
+    if (built.reserve) occupied = occupied.add(built.reserve.intersect(usable));
+    const reserveClipped = built.reserve ? Math.max(0, built.reserve.area() - built.reserve.intersect(usable).area()) : 0;
+    layerReports.push({ id: layer.id, name: layer.name, mode: layer.mode, kind: built.kind, region: used, requestedArea, clippedArea: Math.max(0, requestedArea - usedArea) + reserveClipped, conflictArea, effectiveDepth: maxDepth, heightMm: built.heightMm, moduleMm: built.moduleMm });
   }
 
   // ---------- Decorative pattern & physical texture (back) ----------
-  const decoRegion = flat.offset(-3, 'Round').subtract(surroundOutline.offset(2.5, 'Round')).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
+  const decoRegion = flat.offset(-(p.patternBorder ?? 3), 'Round').subtract(surroundOutline.offset(2.5, 'Round')).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
   const extent = Math.max(Wo, Ho) / 2 + 10;
   let patternRegion: CS | null = null;
   if (p.pattern !== 'none' && design.style !== 'lattice') {
-    const pat =
-      p.pattern === 'hex' ? hexCells(wasm, p.patternScale / 2, p.patternScale / 2 - 0.3, extent, 0.9)
-        : p.pattern === 'diamond' ? stripes(wasm, 45, p.patternScale, 0.9, extent).add(stripes(wasm, -45, p.patternScale, 0.9, extent))
-          : waves(wasm, p.patternScale, extent);
-    patternRegion = pat.intersect(decoRegion);
-    const depth = Math.min(0.6, B - MIN_FLOOR);
+    const info = PATTERN_INFO[p.pattern];
+    const pat = makePattern(wasm, q, p.pattern, { scale: p.patternScale, line: p.patternLine ?? 0.9, rotation: p.patternRotation ?? 0, seed: p.patternSeed ?? 7, extent });
+    let mode = p.patternMode;
+    if (mode === 'perforate' && !info.network) {
+      warnings.push(`${info.label} is not a connected web, so it cannot be perforated without loose pieces; it is engraved instead.`);
+      mode = 'engrave';
+    }
+    patternRegion = cleanRegion(wasm, pat.intersect(decoRegion), 0.05, 0.4, FIELD_PATTERNS.has(p.pattern) ? 4 : 12);
+    const wanted = p.patternDepth ?? 0.6;
+    const depth = Math.min(wanted, B - MIN_FLOOR);
+    if (mode !== 'emboss' && mode !== 'perforate' && depth < wanted - 1e-6) warnings.push(`Pattern depth limited to ${depth.toFixed(2)} mm to keep a ${MIN_FLOOR} mm floor.`);
     const color = a.accentTargets.pattern ? a.accent : a.primary;
-    if (p.patternMode === 'engrave' || (p.patternMode === 'inlay' && color.toLowerCase() === primary)) {
+    if (mode === 'perforate') {
+      // holes are the cells between the web lines, kept off the cavity's floor fillet; slivers are dropped
+      const fil = Math.min(e + clr, 3) + 1.2;
+      const safe = rrect(wasm, Wc - 2 * fil, Hc - 2 * fil, Math.max(1, R + clr - fil) + 0.613, q);
+      const cells = cleanRegion(wasm, decoRegion.subtract(pat).intersect(safe)).decompose().filter((h) => h.area() >= 3);
+      if (cells.length) {
+        const holes = wasm.CrossSection.union(cells);
+        cuts.push(prism(holes, -B - 1, 0.5));
+        backOpenings = backOpenings.add(holes);
+        patternRegion = holes;
+      }
+    } else if (mode === 'engrave' || (mode === 'inlay' && color.toLowerCase() === primary)) {
       cuts.push(prism(patternRegion, -B - 1, -B + depth));
       maxFloorRecess = Math.max(maxFloorRecess, depth);
-    } else if (p.patternMode === 'inlay') {
+    } else if (mode === 'inlay') {
       inlayCuts.push(prism(patternRegion, -B - 1, -B + depth));
       positives.push({ id: 'pattern', role: 'inlay', region: 'back', label: 'Pattern', color, exact: prism(patternRegion, -B, -B + depth), overlap: prism(patternRegion, -B, -B + depth), inlay: true });
       maxFloorRecess = Math.max(maxFloorRecess, depth);
     } else {
-      positives.push({ id: 'pattern', role: 'accent', region: 'back', label: 'Pattern', color, exact: prism(patternRegion, -B - 0.5, -B), overlap: prism(patternRegion, -B - 0.5, -B + 0.3) });
+      const h = Math.min(wanted, 1.5);
+      positives.push({ id: 'pattern', role: 'accent', region: 'back', label: 'Pattern', color, exact: prism(patternRegion, -B - h, -B), overlap: prism(patternRegion, -B - h, -B + 0.3) });
     }
   }
   if (p.texture !== 'none') {

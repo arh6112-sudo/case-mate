@@ -11,7 +11,16 @@ export type CaseStyleId = z.infer<typeof caseStyleSchema>;
 export const CAMERA_SHAPES = ['match', 'rectangle', 'square', 'circle', 'pill', 'triangle', 'hexagon'] as const;
 export type CameraShape = (typeof CAMERA_SHAPES)[number];
 
-export const finishSchema = z.enum(['matte', 'satin', 'glossy']);
+/** Procedural back patterns. Network patterns form a connected web and can also be perforated. */
+export const PATTERNS = [
+  'none', 'hex', 'hexagonal', 'diamond', 'waves', 'voronoi', 'grid', 'ripple', 'dots', 'ribbed', 'striped',
+  'kumiko', 'topographic', 'gyroid', 'carbon', 'artdeco', 'geometric',
+] as const;
+export type PatternId = (typeof PATTERNS)[number];
+
+/** Visual finish (rendering only; never changes printed geometry). */
+export const FINISHES = ['matte', 'satin', 'glossy', 'silk', 'metallic', 'marble', 'translucent'] as const;
+export const finishSchema = z.enum(FINISHES);
 export type Finish = z.infer<typeof finishSchema>;
 
 const vec2 = z.tuple([z.number(), z.number()]);
@@ -39,9 +48,19 @@ export const caseParamsSchema = z.object({
   cameraCornerRadius: z.number().min(0).max(12).default(3),
   edgeShape: z.enum(['rounded', 'chamfer', 'flat']),
   grip: z.enum(['none', 'ribs']),
-  pattern: z.enum(['none', 'hex', 'diamond', 'waves']),
+  pattern: z.enum(PATTERNS),
   patternScale: z.number().min(3).max(14),
-  patternMode: z.enum(['inlay', 'engrave', 'emboss']),
+  patternMode: z.enum(['inlay', 'engrave', 'emboss', 'perforate']),
+  /** rotation of the pattern on the back (degrees) */
+  patternRotation: z.number().min(-180).max(180).default(0),
+  /** line / web thickness of the pattern (mm) */
+  patternLine: z.number().min(0.4).max(3).default(0.9),
+  /** relief depth of engraved / embossed / inlaid patterns (mm); limited by the back thickness */
+  patternDepth: z.number().min(0.2).max(2).default(0.6),
+  /** random seed for the procedural patterns (Voronoi, topographic) */
+  patternSeed: z.number().int().min(0).max(9999).default(7),
+  /** clear border kept between the pattern and the edge of the back (mm) */
+  patternBorder: z.number().min(1).max(12).default(3),
   texture: z.enum(['none', 'ribs', 'dots', 'knurl']),
   textureDepth: z.number().min(0.2).max(1),
   magnetRecessDepth: z.number().min(0).max(1.5),
@@ -67,6 +86,29 @@ export const constructionSchema = z.object({
   }),
 });
 export type Construction = z.infer<typeof constructionSchema>;
+
+/**
+ * Precision Fit (mm, PER SIDE unless stated). Added on top of the material's recommended clearance and the
+ * global clearance adjustment. Defaults are neutral, so migrated v1 projects keep their exact geometry.
+ */
+export const fitSchema = z.object({
+  /** extra clearance across the width (left and right walls, each) */
+  clearanceX: z.number().min(-0.3).max(0.8).default(0),
+  /** extra clearance along the length (top and bottom walls, each) */
+  clearanceY: z.number().min(-0.3).max(0.8).default(0),
+  /** extra clearance over the phone thickness (phone to retaining lip) */
+  clearanceZ: z.number().min(-0.3).max(0.8).default(0),
+  /** replaces the material's shrinkage compensation (%); null = use the material profile */
+  shrinkageOverride: z.number().min(0).max(2).nullable().default(null),
+  /** printer dimensional compensation (mm per side), e.g. from a calibration print; positive opens the cavity */
+  printerCompensation: z.number().min(-0.4).max(0.4).default(0),
+  /** screen protector thickness to leave room for under the lip (mm) */
+  screenProtector: z.number().min(0).max(1).default(0),
+  /** camera lens protector thickness (mm), added to the camera height */
+  cameraProtector: z.number().min(0).max(1.5).default(0),
+});
+export type Fit = z.infer<typeof fitSchema>;
+export const DEFAULT_FIT: Fit = { clearanceX: 0, clearanceY: 0, clearanceZ: 0, shrinkageOverride: null, printerCompensation: 0, screenProtector: 0, cameraProtector: 0 };
 
 export const appearanceSchema = z.object({
   primary: hex,
@@ -132,11 +174,52 @@ export const imageLayerSchema = z.object({
 });
 export type ImageLayer = z.infer<typeof imageLayerSchema>;
 
-export const layerSchema = z.discriminatedUnion('type', [textLayerSchema, imageLayerSchema]);
+export const SHAPES = ['circle', 'ellipse', 'rect', 'rounded-rect', 'triangle', 'star', 'heart', 'polygon', 'arrow', 'line'] as const;
+export type ShapeKind = (typeof SHAPES)[number];
+
+export const shapeLayerSchema = z.object({
+  ...layerBase,
+  type: z.literal('shape'),
+  shape: z.enum(SHAPES),
+  width: z.number().min(1).max(120),
+  height: z.number().min(1).max(160),
+  /** polygon sides / star points */
+  sides: z.number().int().min(3).max(16),
+  /** star inner radius as a fraction of the outer radius */
+  innerRatio: z.number().min(0.2).max(0.9),
+  cornerRadius: z.number().min(0).max(30),
+  /** 0 = filled; otherwise outline stroke width (mm) */
+  stroke: z.number().min(0).max(10),
+  color: hex,
+  mode: featureModeSchema,
+});
+export type ShapeLayer = z.infer<typeof shapeLayerSchema>;
+
+export const qrLayerSchema = z.object({
+  ...layerBase,
+  type: z.literal('qr'),
+  /** encoded content (text, URL, vCard, Wi-Fi string, ...) */
+  content: z.string().max(600),
+  /** side length of the code INCLUDING the quiet zone (mm) */
+  size: z.number().min(12).max(80),
+  ecc: z.enum(['L', 'M', 'Q', 'H']),
+  /** quiet zone width in modules (the QR standard asks for 4) */
+  quietZone: z.number().int().min(1).max(6),
+  /** false: dark modules are the feature; true: light modules (and the quiet zone) are the feature */
+  invert: z.boolean(),
+  color: hex,
+  mode: featureModeSchema,
+});
+export type QRLayer = z.infer<typeof qrLayerSchema>;
+
+export const layerSchema = z.discriminatedUnion('type', [textLayerSchema, imageLayerSchema, shapeLayerSchema, qrLayerSchema]);
 export type Layer = z.infer<typeof layerSchema>;
 
+/** Current design schema version. v1 documents are migrated on parse: new fields take neutral defaults. */
+export const DESIGN_VERSION = 2 as const;
+
 export const designSchema = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]).transform((): typeof DESIGN_VERSION => DESIGN_VERSION),
   name: z.string(),
   phoneId: z.string(),
   materialId: z.string(),
@@ -145,6 +228,7 @@ export const designSchema = z.object({
   params: caseParamsSchema,
   construction: constructionSchema,
   appearance: appearanceSchema,
+  fit: fitSchema.default(DEFAULT_FIT),
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;

@@ -7,14 +7,18 @@
  * This module turns (design, phone, material) into a ResolvedConstruction. It is pure logic,
  * so the same rules drive geometry generation, validation and the UI explanations.
  */
-import type { Design } from '@/types/design';
+import { DEFAULT_FIT, type Design } from '@/types/design';
 import type { MaterialProfile, PhoneProfile } from '@/types/profiles';
 import type { ResolvedConstruction } from '@/types/engine';
 
 export interface Dimensions {
   W: number; H: number; T: number; R: number; e: number;
-  /** radial clearance */
+  /** smallest radial clearance per side (used for fit checks) */
   c: number;
+  /** per-side clearance across the width / along the length / over the thickness */
+  cx: number; cy: number; cz: number;
+  /** height of the cavity (phone thickness + Z clearance + screen protector allowance) */
+  zCav: number;
   /** cavity outer size (incl. clearance + shrink compensation) */
   Wc: number; Hc: number;
   Wo: number; Ho: number; Ro: number;
@@ -29,19 +33,26 @@ export interface Dimensions {
 export function computeDimensions(design: Design, phone: PhoneProfile, material: MaterialProfile, rigid: boolean): Dimensions {
   const { width: W, height: H, thickness: T, cornerRadius: R, edgeRadius: e } = phone.body;
   const p = design.params;
-  const c = Math.max(0, material.fitClearance + p.clearanceAdjust);
-  const shrink = material.shrinkage / 100;
-  const Wc = (W + 2 * c) * (1 + shrink);
-  const Hc = (H + 2 * c) * (1 + shrink);
+  const f = design.fit ?? DEFAULT_FIT;
+  const base = material.fitClearance + p.clearanceAdjust;
+  // Precision Fit: independent per-side clearances plus the printer's dimensional compensation (XY only).
+  const cx = Math.max(0, base + f.clearanceX + f.printerCompensation);
+  const cy = Math.max(0, base + f.clearanceY + f.printerCompensation);
+  const cz = Math.max(0, base + f.clearanceZ);
+  const c = Math.min(cx, cy);
+  const shrink = (f.shrinkageOverride ?? material.shrinkage) / 100;
+  const Wc = (W + 2 * cx) * (1 + shrink);
+  const Hc = (H + 2 * cy) * (1 + shrink);
+  const zCav = T + cz + f.screenProtector;
   const t = p.wall;
   const B = p.back;
   const lipAuto = design.construction.lip === 'auto';
   const lipOverhang = rigid && lipAuto ? Math.min(p.lipOverhang, material.maxLipOverhang) : p.lipOverhang;
   return {
-    W, H, T, R, e, c, Wc, Hc,
+    W, H, T, R, e, c, cx, cy, cz, zCav, Wc, Hc,
     Wo: Wc + 2 * t, Ho: Hc + 2 * t, Ro: R + c + t,
     B, t,
-    zTop: T + c + p.screenLip,
+    zTop: zCav + p.screenLip,
     lipOverhang,
     shrink,
   };
@@ -83,6 +94,9 @@ export function resolveConstruction(design: Design, phone: PhoneProfile, materia
   if (rigid && k.lip === 'auto' && dims.lipOverhang < design.params.lipOverhang) {
     notes.push(`Lip overhang limited to ${dims.lipOverhang.toFixed(2)} mm for ${material.name}.`);
   }
+  const fit = design.fit ?? DEFAULT_FIT;
+  if (fit.clearanceX || fit.clearanceY || fit.clearanceZ || fit.printerCompensation) notes.push(`Precision fit: ${dims.cx.toFixed(2)} / ${dims.cy.toFixed(2)} / ${dims.cz.toFixed(2)} mm per side (X / Y / Z).`);
+  if (fit.screenProtector > 0) notes.push(`${fit.screenProtector.toFixed(2)} mm allowed for a screen protector under the lip.`);
   if (dims.shrink > 0) notes.push(`Cavity scaled by +${(dims.shrink * 100).toFixed(1)}% to compensate ${material.name} shrinkage.`);
 
   const buttons: 'covers' | 'cutouts' = k.buttons === 'auto' ? (rigid ? 'cutouts' : 'covers') : k.buttons;

@@ -66,7 +66,7 @@ export default function AdminPage() {
             {BUILTIN[kind].map((b) => (
               <li key={b.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-[var(--field)]">
                 <span className="truncate">{b.label}</span>
-                <Badge tone={b.verification === 'verified' ? 'ok' : 'warn'}>{b.verification}</Badge>
+                <Badge tone={b.verification === 'demonstration' ? 'warn' : 'ok'}>{b.verification}</Badge>
               </li>
             ))}
           </ul>

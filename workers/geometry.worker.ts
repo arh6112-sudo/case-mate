@@ -1,12 +1,13 @@
 /// <reference lib="webworker" />
 /**
  * Geometry worker: all Manifold work runs here so the UI never blocks.
- * Messages: { id, type: 'generate' | 'export', input } → { id, ok, result | error }
+ * Messages: { id, type, input, req? } -> { id, ok, result | error }
  */
 import { exportMeshes, generate, getWasm } from '@/engine/pipeline';
+import { exportCalibration, generateCalibration, type CalibrationRequest, type CalibrationResult } from '@/engine/calibration';
 import type { EngineInput, EngineResult, ExportMeshes } from '@/types/engine';
 
-type Req = { id: number; type: 'generate' | 'export'; input: Omit<EngineInput, 'fonts'>; fontKeys: string[] };
+type Req = { id: number; type: 'generate' | 'export' | 'calibration' | 'calibration-export'; input: Omit<EngineInput, 'fonts'>; fontKeys: string[]; req?: CalibrationRequest };
 
 const fontBuffers: Record<string, ArrayBuffer> = {};
 async function loadFonts(keys: string[]) {
@@ -20,7 +21,7 @@ async function loadFonts(keys: string[]) {
   return fontBuffers;
 }
 
-function transferables(r: EngineResult | ExportMeshes): Transferable[] {
+function transferables(r: EngineResult | ExportMeshes | CalibrationResult): Transferable[] {
   const out: Transferable[] = [];
   const add = (m: { positions: Float32Array; normals?: Float32Array; indices: Uint32Array }) => {
     out.push(m.positions.buffer, m.indices.buffer);
@@ -33,12 +34,17 @@ function transferables(r: EngineResult | ExportMeshes): Transferable[] {
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 ctx.onmessage = async (e: MessageEvent<Req>) => {
-  const { id, type, input, fontKeys } = e.data;
+  const { id, type, input, fontKeys, req } = e.data;
   try {
     const wasm = await getWasm('/wasm/manifold.wasm');
     const fonts = await loadFonts(fontKeys);
     const full: EngineInput = { ...input, fonts };
-    const result = type === 'generate' ? generate(wasm, full) : exportMeshes(wasm, full);
+    let result: EngineResult | ExportMeshes | CalibrationResult;
+    if (type === 'generate') result = generate(wasm, full);
+    else if (type === 'export') result = exportMeshes(wasm, full);
+    else if (!req) throw new Error('Missing calibration request');
+    else if (type === 'calibration') result = generateCalibration(wasm, full, req);
+    else result = exportCalibration(wasm, full, req);
     ctx.postMessage({ id, ok: true, result }, transferables(result));
   } catch (err) {
     ctx.postMessage({ id, ok: false, error: err instanceof Error ? err.message : String(err) });

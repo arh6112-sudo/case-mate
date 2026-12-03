@@ -30,7 +30,7 @@ export default function PrintersPage() {
                 <motion.div key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: i * 0.03 }} className="glass flex flex-col rounded-[24px] p-5">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-[17px] font-semibold">{p.model}</h3>
-                    {p.verification === 'verified' ? <Badge tone="ok">verified</Badge> : <Badge>spec sheet</Badge>}
+                    {p.verification === 'demonstration' ? <Badge>spec sheet</Badge> : <Badge tone="ok">verified</Badge>}
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-y-1.5 text-[12.5px]">
                     <dt className="ink-3">Build volume</dt><dd className="text-right tabular-nums">{p.buildVolume.join(' × ')}</dd>

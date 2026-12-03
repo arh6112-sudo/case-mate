@@ -32,12 +32,20 @@ const IGNORED = [
   /Automatic fallback to software WebGL has been deprecated/i,
 ];
 
+/**
+ * Driver-level notices from the SwiftShader software renderer that the page itself cannot cause
+ * (the app issues no blits; Chrome resolves the antialiased canvas internally). Recorded as notes,
+ * shown in the review, but not counted as failures.
+ */
+const DRIVER_NOTICES = [/glBlitFramebuffer: Blit feedback loop/i];
+
 /** Collect console errors, uncaught exceptions, failed / 4xx-5xx assets and WebGL problems for a page. */
 export function monitor(page: Page, opts: { allow404?: RegExp } = {}): Diagnostics {
   const d: Diagnostics = { consoleErrors: [], pageErrors: [], failedRequests: [], webglErrors: [], notes: [] };
   page.on('console', (m) => {
     const text = m.text();
     if (IGNORED.some((r) => r.test(text))) return;
+    if (DRIVER_NOTICES.some((r) => r.test(text))) { d.notes.push(`SwiftShader driver notice: ${text}`.slice(0, 300)); return; }
     const gl = /webgl|GL_INVALID|CONTEXT_LOST|THREE\.WebGLRenderer/i.test(text);
     if (gl && (m.type() === 'error' || m.type() === 'warning')) d.webglErrors.push(`${m.type()}: ${text}`.slice(0, 500));
     else if (m.type() === 'error') d.consoleErrors.push(text.slice(0, 500));
@@ -80,7 +88,8 @@ export async function waitForScene(page: Page, opts: { studio?: boolean; timeout
   if (opts.studio) {
     await page.waitForFunction(() => {
       const st = (window as unknown as { __casestudio?: { getState(): { geometry: unknown; geometryStatus: string } } }).__casestudio?.getState();
-      return !!st && !!st.geometry && st.geometryStatus === 'idle';
+      // an engine error ends the wait; callers check geometryStatus and report it
+      return !!st && (st.geometryStatus === 'error' || (!!st.geometry && st.geometryStatus === 'idle'));
     }, null, { timeout, polling: 200 });
   }
   const deadline = Date.now() + timeout;

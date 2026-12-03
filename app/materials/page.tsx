@@ -51,7 +51,7 @@ export default function MaterialsPage() {
               <dt className="ink-3">Max lip</dt><dd>{m.maxLipOverhang} mm</dd>
               <dt className="ink-3">Enclosure</dt><dd>{m.requiresEnclosure ? 'Required' : 'No'}</dd>
             </dl>
-            <p className="mt-3 text-[11.5px] ink-3">Values are indicative ({m.verification === 'verified' ? 'verified' : 'typical datasheet ranges'}). Check your filament brand's datasheet.</p>
+            <p className="mt-3 text-[11.5px] ink-3">Values are indicative ({m.verification === 'demonstration' ? 'generic datasheet ranges, not a specific brand' : 'verified'}). Check your filament brand's datasheet.</p>
             <Button className="mt-4 self-start" onClick={() => { modifyAndOpen((d) => ({ ...d, materialId: m.id })); router.push('/studio'); }}>Design with {m.name}</Button>
           </motion.div>
         ))}

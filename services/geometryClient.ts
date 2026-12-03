@@ -4,6 +4,7 @@
  */
 import type { Design } from '@/types/design';
 import type { EngineResult, ExportMeshes } from '@/types/engine';
+import type { CalibrationRequest, CalibrationResult } from '@/engine/calibration';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { fontKey } from '@/data/fonts';
 
@@ -39,12 +40,13 @@ export function resolveInput(design: Design, quality: 'preview' | 'final') {
   };
 }
 
-function call<T>(type: 'generate' | 'export', design: Design, quality: 'preview' | 'final'): Promise<T> {
+type CallType = 'generate' | 'export' | 'calibration' | 'calibration-export';
+function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', req?: CalibrationRequest): Promise<T> {
   const id = ++seq;
   const { input, fontKeys } = resolveInput(design, quality);
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
-    getWorker().postMessage({ id, type, input, fontKeys });
+    getWorker().postMessage({ id, type, input, fontKeys, req });
   });
 }
 
@@ -58,4 +60,16 @@ export async function generateGeometry(design: Design): Promise<EngineResult | n
 
 export function exportGeometry(design: Design): Promise<ExportMeshes> {
   return call<ExportMeshes>('export', design, 'final');
+}
+
+let latestCal = 0;
+/** Calibration coupons for preview; resolves with null if superseded. */
+export async function generateCalibrationGeometry(design: Design, req: CalibrationRequest): Promise<CalibrationResult | null> {
+  const ticket = ++latestCal;
+  const r = await call<CalibrationResult>('calibration', design, 'preview', req);
+  return ticket === latestCal ? r : null;
+}
+
+export function exportCalibrationGeometry(design: Design, req: CalibrationRequest): Promise<ExportMeshes> {
+  return call<ExportMeshes>('calibration-export', design, 'final', req);
 }

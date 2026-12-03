@@ -2,7 +2,7 @@
 import { Ruler, Weight, Triangle, ShieldCheck, Cpu } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
-import { Badge, StatusDot, cx } from '@/components/glass-ui';
+import { StatusDot, VerificationBadge, cx } from '@/components/glass-ui';
 
 export function StatusBar({ className }: { className?: string }) {
   const g = useEditor((s) => s.geometry);
@@ -29,7 +29,7 @@ export function StatusBar({ className }: { className?: string }) {
       {g && <span className="hidden items-center gap-1.5 md:flex"><Triangle size={12} />{g.stats.triangles.toLocaleString()} tris</span>}
       <span className="flex items-center gap-1.5"><ShieldCheck size={12} />{material.name} · {g?.construction.mode ?? (material.flexibility === 'flexible' ? 'flexible' : 'rigid')} construction</span>
       <span className="hidden items-center gap-1.5 lg:flex"><Cpu size={12} />{printer ? `${printer.brand} ${printer.model} · ${printer.nozzle} mm nozzle` : 'No printer selected'}</span>
-      <span className="ml-auto hidden lg:flex">{phone.verification === 'verified' ? <Badge tone="ok">Verified profile</Badge> : <Badge tone="warn">Demonstration profile</Badge>}</span>
+      <span className="ml-auto hidden lg:flex">{<VerificationBadge level={phone.verification} />}</span>
       {g && <span className="hidden ink-3 xl:inline">{g.stats.timeMs.toFixed(0)} ms</span>}
     </footer>
   );

@@ -183,3 +183,10 @@ export function Card({ selected, onClick, children, className }: { selected?: bo
 }
 
 export const FILAMENT_SWATCHES = ['#1b1d22', '#f4f1ea', '#2b2f36', '#c9ccd3', '#ff7a1a', '#e5484d', '#d4af37', '#2fb36b', '#3b4a3f', '#3a6df0', '#7c5cff', '#f2b134', '#ff9ec7', '#101820'];
+
+/** Phone/printer/material profile verification level (never upgraded automatically). */
+export function VerificationBadge({ level, short }: { level: 'demonstration' | 'dimension-verified' | 'print-tested'; short?: boolean }) {
+  if (level === 'print-tested') return <Badge tone="ok">{short ? 'Print-tested' : 'Print-tested profile'}</Badge>;
+  if (level === 'dimension-verified') return <Badge tone="ok">{short ? 'Dimensions verified' : 'Dimension-verified profile'}</Badge>;
+  return <Badge tone="warn">{short ? 'Demo' : 'Demonstration profile'}</Badge>;
+}

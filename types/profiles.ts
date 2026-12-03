@@ -11,7 +11,20 @@
  */
 import { z } from 'zod';
 
-export const verificationSchema = z.enum(['verified', 'demonstration']);
+/**
+ * Verification levels. Never upgraded automatically:
+ *  - demonstration: estimated or incomplete mechanical dimensions
+ *  - dimension-verified: backed by reliable measurements or mechanical documentation
+ *  - print-tested: documented print, installation, removal and retention tests for a stated configuration
+ * The legacy v1 value 'verified' is read as 'dimension-verified'.
+ */
+export const VERIFICATION_LEVELS = ['demonstration', 'dimension-verified', 'print-tested'] as const;
+export const verificationSchema = z.preprocess((v) => (v === 'verified' ? 'dimension-verified' : v), z.enum(VERIFICATION_LEVELS));
+export const VERIFICATION_LABEL: Record<(typeof VERIFICATION_LEVELS)[number], string> = {
+  demonstration: 'Demonstration',
+  'dimension-verified': 'Dimension-verified',
+  'print-tested': 'Print-tested',
+};
 export type Verification = z.infer<typeof verificationSchema>;
 
 export const buttonSchema = z.object({
@@ -72,6 +85,16 @@ export const phoneProfileSchema = z.object({
   magnetCenter: z.tuple([z.number(), z.number()]).optional(),
   /** published manufacturing / measurement tolerance used to size openings */
   tolerance: z.number().nonnegative().default(0.15),
+  /** optional variant / regional model designation */
+  variant: z.string().optional(),
+  /** stated measurement uncertainty of the profile's mechanical dimensions (± mm) */
+  uncertainty: z.number().nonnegative().optional(),
+  /** references (datasheets, drawings, measurement reports) backing the dimensions */
+  sources: z.array(z.string()).optional(),
+  /** flash / sensor openings in the back frame that must stay unobstructed */
+  backFeatures: z.array(z.object({ kind: z.enum(['flash', 'sensor', 'microphone']), u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  /** user-created profile (custom phone editor); never verified automatically */
+  custom: z.boolean().optional(),
 });
 export type PhoneProfile = z.infer<typeof phoneProfileSchema>;
 

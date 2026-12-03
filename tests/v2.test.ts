@@ -1,0 +1,185 @@
+/**
+ * CaseStudio 2.0 engine features: schema migration, Precision Fit, procedural patterns (incl. perforation),
+ * shape and QR layers, calibration coupons. Everything is checked on the generated geometry.
+ */
+import { describe, expect, it } from 'vitest';
+import { generate } from '@/engine/pipeline';
+import { exportCalibration, generateCalibration, CALIBRATION_KINDS } from '@/engine/calibration';
+import { checkWatertight } from '@/engine/geometry/mesh';
+import { PATTERN_INFO } from '@/engine/geometry/patterns';
+import { encodeQR } from '@/engine/geometry/vector';
+import { createDefaultDesign, createQRLayer, createShapeLayer } from '@/data/defaults';
+import { designSchema, DEFAULT_FIT, SHAPES, type PatternId } from '@/types/design';
+import { phoneProfileSchema } from '@/types/profiles';
+import { builtinPhones } from '@/data/phones';
+import { parseProject } from '@/engine/export/project';
+import { input, wasmP } from './helpers';
+
+const check = (r: ReturnType<typeof generate>, id: string) => r.checks.find((c) => c.id === id);
+const size = (r: ReturnType<typeof generate>) => r.stats.bbox.max.map((v, i) => v - r.stats.bbox.min[i]);
+
+describe('schema v2 and migration', () => {
+  it('migrates a v1 project: version 2, neutral fit, pattern defaults', () => {
+    const v1 = JSON.parse(JSON.stringify(createDefaultDesign()));
+    v1.version = 1;
+    delete v1.fit;
+    for (const k of ['patternRotation', 'patternLine', 'patternDepth', 'patternSeed', 'patternBorder']) delete v1.params[k];
+    const r = designSchema.safeParse(v1);
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect(r.data.version).toBe(2);
+    expect(r.data.fit).toEqual(DEFAULT_FIT);
+    expect(r.data.params.patternDepth).toBe(0.6);
+    const file = parseProject(JSON.stringify({ format: 'casestudio.project', version: 1, design: v1 }));
+    expect(file.ok).toBe(true);
+  });
+
+  it('reads the legacy "verified" level as dimension-verified and never upgrades demonstration', () => {
+    const p = { ...builtinPhones[0], verification: 'verified' };
+    expect(phoneProfileSchema.parse(p).verification).toBe('dimension-verified');
+    expect(builtinPhones.every((ph) => ph.verification === 'demonstration')).toBe(true);
+  });
+
+  it('a migrated v1 design produces the same geometry as before (neutral defaults)', async () => {
+    const wasm = await wasmP;
+    const a = generate(wasm, input());
+    const v1 = JSON.parse(JSON.stringify(createDefaultDesign()));
+    v1.version = 1; delete v1.fit;
+    const b = generate(wasm, input(designSchema.parse(v1)));
+    expect(b.stats.volume).toBeCloseTo(a.stats.volume, 3);
+  });
+});
+
+describe('Precision Fit', () => {
+  it('X / Y / Z clearances change only their own axis', async () => {
+    const wasm = await wasmP;
+    const base = size(generate(wasm, input()));
+    const x = size(generate(wasm, input({ fit: { ...DEFAULT_FIT, clearanceX: 0.3 } })));
+    const y = size(generate(wasm, input({ fit: { ...DEFAULT_FIT, clearanceY: 0.3 } })));
+    const z = size(generate(wasm, input({ fit: { ...DEFAULT_FIT, clearanceZ: 0.3 } })));
+    expect(x[0] - base[0]).toBeCloseTo(0.6, 1);
+    expect(x[1] - base[1]).toBeCloseTo(0, 2);
+    expect(y[1] - base[1]).toBeCloseTo(0.6, 1);
+    expect(y[0] - base[0]).toBeCloseTo(0, 2);
+    expect(z[2] - base[2]).toBeCloseTo(0.3, 2);
+    expect(z[0] - base[0]).toBeCloseTo(0, 2);
+  });
+
+  it('printer compensation opens X and Y, screen protector raises the lip, shrinkage override replaces the material value', async () => {
+    const wasm = await wasmP;
+    const base = size(generate(wasm, input({ materialId: 'pla' })));
+    const comp = size(generate(wasm, input({ materialId: 'pla', fit: { ...DEFAULT_FIT, printerCompensation: 0.1 } })));
+    expect(comp[0] - base[0]).toBeGreaterThan(0.18);
+    expect(comp[1] - base[1]).toBeGreaterThan(0.18);
+    const prot = size(generate(wasm, input({ fit: { ...DEFAULT_FIT, screenProtector: 0.4 } })));
+    const b2 = size(generate(wasm, input()));
+    expect(prot[2] - b2[2]).toBeCloseTo(0.4, 2);
+    const noShrink = size(generate(wasm, input({ materialId: 'pla', fit: { ...DEFAULT_FIT, shrinkageOverride: 0 } })));
+    expect(base[1] - noShrink[1]).toBeGreaterThan(0.2); // PLA profile compensates 0.2 %
+  });
+
+  it('camera protector allowance raises the camera lip', async () => {
+    const wasm = await wasmP;
+    const a = generate(wasm, input());
+    const b = generate(wasm, input({ fit: { ...DEFAULT_FIT, cameraProtector: 0.5 } }));
+    expect(b.stats.bbox.min[2]).toBeLessThan(a.stats.bbox.min[2] - 0.4);
+  });
+});
+
+describe('procedural patterns', () => {
+  const ids = Object.keys(PATTERN_INFO) as Exclude<PatternId, 'none'>[];
+  it.each(ids)('%s engraves real, watertight geometry', async (id) => {
+    const wasm = await wasmP;
+    const d = createDefaultDesign();
+    const plain = generate(wasm, input({ params: { ...d.params, back: 1.6 } }));
+    const r = generate(wasm, input({ params: { ...d.params, pattern: id, patternMode: 'engrave', back: 1.6 } }));
+    expect(check(r, 'watertight')?.status).toBe('pass');
+    expect(r.stats.bodies).toBe(1);
+    expect(r.stats.volume).toBeLessThan(plain.stats.volume - 20);
+  });
+
+  it.each(ids.filter((id) => PATTERN_INFO[id].network))('%s perforates the back and stays one piece', async (id) => {
+    const wasm = await wasmP;
+    const d = createDefaultDesign();
+    const eng = generate(wasm, input({ params: { ...d.params, pattern: id, patternMode: 'engrave' } }));
+    const per = generate(wasm, input({ params: { ...d.params, pattern: id, patternMode: 'perforate' } }));
+    expect(check(per, 'watertight')?.status).toBe('pass');
+    expect(per.stats.bodies).toBe(1);
+    expect(per.stats.volume).toBeLessThan(eng.stats.volume);
+  });
+
+  it('non-network patterns refuse perforation and engrave instead', async () => {
+    const wasm = await wasmP;
+    const d = createDefaultDesign();
+    const r = generate(wasm, input({ params: { ...d.params, pattern: 'dots', patternMode: 'perforate' } }));
+    expect(r.warnings.some((w) => w.includes('cannot be perforated'))).toBe(true);
+    expect(r.stats.bodies).toBe(1);
+  });
+
+  it('rotation, seed and line width change the geometry', async () => {
+    const wasm = await wasmP;
+    const d = createDefaultDesign();
+    const p = { ...d.params, pattern: 'voronoi' as const, patternMode: 'engrave' as const };
+    const a = generate(wasm, input({ params: p })).stats.volume;
+    expect(generate(wasm, input({ params: { ...p, patternSeed: 42 } })).stats.volume).not.toBeCloseTo(a, 1);
+    expect(generate(wasm, input({ params: { ...p, patternRotation: 30 } })).stats.volume).not.toBeCloseTo(a, 1);
+    expect(generate(wasm, input({ params: { ...p, patternLine: 1.6 } })).stats.volume).toBeLessThan(a - 5);
+  });
+});
+
+describe('shape and QR layers', () => {
+  it.each(SHAPES)('%s shape engraves watertight geometry', async (shape) => {
+    const wasm = await wasmP;
+    const plain = generate(wasm, input());
+    const r = generate(wasm, input({ layers: [createShapeLayer({ shape, width: 20, height: 16, stroke: shape === 'line' ? 1.5 : 0 })] }));
+    expect(check(r, 'watertight')?.status).toBe('pass');
+    expect(r.stats.volume).toBeLessThan(plain.stats.volume - 1);
+  });
+
+  it('outline strokes remove less material than filled shapes', async () => {
+    const wasm = await wasmP;
+    const filled = generate(wasm, input({ layers: [createShapeLayer({ shape: 'circle', width: 24 })] })).stats.volume;
+    const ring = generate(wasm, input({ layers: [createShapeLayer({ shape: 'circle', width: 24, stroke: 1.5 })] })).stats.volume;
+    expect(ring).toBeGreaterThan(filled);
+  });
+
+  it('QR layer: exact module grid, module-size check, quiet zone kept clear of patterns', async () => {
+    const wasm = await wasmP;
+    const { n } = encodeQR('https://example.com', 'M');
+    expect(n).toBe(25); // version 2
+    const qr = createQRLayer({ size: 33, quietZone: 4, position: [0, -20] });
+    const d = createDefaultDesign();
+    const r = generate(wasm, input({ layers: [qr], params: { ...d.params, pattern: 'grid', patternMode: 'engrave' } }));
+    expect(check(r, 'watertight')?.status).toBe('pass');
+    const c = check(r, `qr-${qr.id}`);
+    expect(c).toBeDefined();
+    expect(c!.detail).toContain('1.00 mm'); // 33 / (25 + 8) modules
+    expect(c!.status).toBe('pass');
+    const tiny = generate(wasm, input({ layers: [createQRLayer({ size: 12, ecc: 'H' })] }));
+    expect(tiny.checks.find((x) => x.id.startsWith('qr-'))?.status).not.toBe('pass');
+  });
+});
+
+describe('calibration coupons', () => {
+  it.each(CALIBRATION_KINDS)('%s: one connected coupon per variant, cut from the real case', async (kind) => {
+    const wasm = await wasmP;
+    const r = generateCalibration(wasm, input({ materialId: 'pla' }), { kind, offsets: [-0.1, 0, 0.1, 0.2] });
+    expect(r.pieces).toHaveLength(4);
+    for (const p of r.pieces) {
+      expect(p.volume).toBeGreaterThan(100);
+      expect(p.bodies).toBe(1);
+    }
+  });
+
+  it('variants differ in fit and export as watertight separate objects', async () => {
+    const wasm = await wasmP;
+    const inp = input({ materialId: 'pla' }, 'final');
+    const r = generateCalibration(wasm, input({ materialId: 'pla' }), { kind: 'corner', offsets: [0, 0.3] });
+    expect(r.pieces[1].volume).not.toBeCloseTo(r.pieces[0].volume, 1);
+    const ex = exportCalibration(wasm, inp, { kind: 'corner', offsets: [0, 0.15, 0.3] });
+    expect(ex.groups).toHaveLength(3);
+    expect(ex.groups[0].name).toContain('+0.00');
+    expect(checkWatertight(ex.combined).ok).toBe(true);
+    for (const g of ex.groups) expect(checkWatertight(g.mesh).ok).toBe(true);
+  });
+});
