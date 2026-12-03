@@ -200,7 +200,9 @@ export function buildCase(
     // are also not concentric with the shell's (shared arc centres cut along existing hull edges).
     const fil = Math.min(e + clr, 3) + 0.4;
     const holeClip = rrect(wasm, Wc - 2 * fil, Hc - 2 * fil, Math.max(1, R + clr - fil) + 0.613, q);
-    camHoleCS = shape === 'match' ? islandClear : openingOutline.intersect(holeClip.add(islandClear));
+    // the island is kept fully open even past the trim line; its outline is grown by an off-grid epsilon so the
+    // seam between trim line and island never coincides with existing hull edges (non-manifold slivers)
+    camHoleCS = shape === 'match' ? islandClear : openingOutline.intersect(holeClip).add(islandClear.offset(0.0173, 'Round', 2, q.circle));
     cameraClippedArea = Math.max(0, openingOutline.area() - camHoleCS.area());
     cuts.push(prism(camHoleCS, -B - 20, 0.5));
     cameraInner = camHoleCS;
@@ -441,7 +443,7 @@ export function buildCase(
   }
 
   // ---------- Decorative pattern & physical texture (back) ----------
-  const decoRegion = flat.offset(-(p.patternBorder ?? 3), 'Round').subtract(surroundOutline.offset(2.5, 'Round')).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
+  const decoRegion = flat.offset(-(p.patternBorder ?? 3) - 0.0113, 'Round').subtract(surroundOutline.offset(2.5, 'Round')).subtract(backOpenings.offset(2, 'Round')).subtract(occupied.offset(1.2, 'Round'));
   const extent = Math.max(Wo, Ho) / 2 + 10;
   let patternRegion: CS | null = null;
   if (p.pattern !== 'none' && design.style !== 'lattice') {
@@ -571,7 +573,11 @@ export function buildCase(
   const phoneSolid = wasm.Manifold.union([phoneBody, ...(bump ? [bump] : []), ...phoneButtons]);
   parts.push({ id: 'phone', role: 'phone', color: '#1c1d21', printable: false, label: `${phone.brand} ${phone.model}`, m: phoneSolid });
 
-  return { parts, combined, layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, warnings };
+  // Collapse sub-micron edges left by tiny clipped slivers (patterns, text near openings). Manifold keeps the mesh
+  // manifold, but such edges collapse into duplicate vertices once positions are stored as float32 (STL / 3MF).
+  const EPS = 0.005;
+  for (const part of parts) if (part.printable) part.m = part.m.simplify(EPS);
+  return { parts, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, warnings };
 }
 
 interface Positive {

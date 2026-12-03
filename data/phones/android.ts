@@ -1,119 +1,191 @@
 import type { PhoneProfile } from '@/types/profiles';
 import {
-  bottomStandard, cameraBar, cameraCircle, cameraTopLeft, motorolaButtons, oneplusButtons, phone, pixelButtons, samsungButtons, sonyButtons, xiaomiButtons,
+  bottomStandard, motorolaButtons, oneplusButtons, phone, pixelButtons, samsungButtons, sonyButtons, xiaomiButtons, type CamSpec,
 } from './helpers';
 
-// Body W × H × D from each manufacturer's published specifications.
+/*
+ * Android phones.
+ *
+ * Body width / height / depth follow each manufacturer's published specification. Android makers do not publish
+ * dimensioned accessory drawings, so camera, flash, button and port POSITIONS are estimates. The camera STRUCTURE
+ * (island vs. separate lens rings, number and arrangement of lenses, flash / laser-AF outside the island) follows the
+ * product design, so openings line up with the real features in kind and order. Every profile here stays
+ * 'demonstration' until measured: print the camera calibration coupon before trusting lens positions.
+ *
+ * Camera layouts are written in drawing coordinates: looking at the BACK, x from the left edge, y down from the top.
+ */
 
 const S = 'Samsung';
-/** Galaxy S-series vertical lens column (individual lenses; the case opening covers all of them). */
-const sColumn = (W: number, H: number, h = 40, w = 13, bump = 1.3) => cameraTopLeft(W, H, w, h, 6, w / 2, bump);
 /** Ultra models: S Pen silo on the bottom edge (front frame: left of the USB-C port). */
 const ultraBottom = (W: number) => [...bottomStandard(15), { id: 'pen', kind: 'sim-tray' as const, x: -(W / 2 - 13), width: 7, height: 3.2 }];
 
-/** S26 family: lenses grouped on a raised vertical pill island. */
-const sPill = (W: number, H: number, w: number, h: number, bump: number) => cameraTopLeft(W, H, w, h, 5.5, w / 2, bump);
+/** S23 / S24 / S25 (+ FE): three separate lens rings in a vertical column, flash to the right of the top lens. */
+const sRings = (pitch: number, d: number, bump: number, x = 13.5, y0 = 14): CamSpec => ({
+  bump, lenses: [[x, y0, d], [x, y0 + pitch, d], [x, y0 + 2 * pitch, d]], flash: [[x + d / 2 + 6, y0, 4.5]],
+});
+/** S22 Ultra – S25 Ultra: column of three rings, periscope ring to the right of the lower lenses, flash + laser AF top right. */
+const ultraRings = (d: number, dMain: number, bump: number): CamSpec => ({
+  bump, lenses: [[14.5, 15.5, d], [14.5, 32, dMain], [14.5, 48.5, d], [31, 40.5, d]],
+  flash: [[31, 15.5, 4.6]], sensors: [[31, 24, 4.2]],
+});
+/** S26 / S26+: three lenses on a raised vertical pill island, flash outside to the right. */
+const sPill = (d: number, pitch: number, bump: number): CamSpec => {
+  const x = 13.5, y0 = 14, w = d + 3;
+  return { island: [x - w / 2, x + w / 2, y0 - w / 2, y0 + 2 * pitch + w / 2, w / 2], bump, plateau: bump - 0.7, lenses: [[x, y0, d], [x, y0 + pitch, d], [x, y0 + 2 * pitch, d]], flash: [[x + w / 2 + 5, y0, 4.5]] };
+};
+/** S21 / S22 ("contour cut"): lens housing merged into the frame at the top-left corner, flash outside to the right. */
+const contour = (d: number, pitch: number, wHousing: number, hHousing: number, bump: number): CamSpec => ({
+  island: [0.4, wHousing, 0.4, hHousing, 8], bump, plateau: bump - 0.5,
+  lenses: [[11.5, 12, d], [11.5, 12 + pitch, d], [11.5, 12 + 2 * pitch, d]], flash: [[wHousing + 4.5, 12, 4.5]],
+});
 
 export const samsungPhones: PhoneProfile[] = [
   phone({ id: 'samsung-galaxy-s26-ultra', brand: S, model: 'Galaxy S26 Ultra', year: 2026, W: 78.1, H: 163.6, T: 7.9, R: 9.5, e: 1.2,
-    camera: sPill(78.1, 163.6, 25, 48, 2.2), buttons: samsungButtons(163.6), bottom: ultraBottom(78.1) }),
-  phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, camera: sPill(75.8, 158.4, 20, 44, 1.8), buttons: samsungButtons(158.4) }),
-  phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, camera: sPill(71.7, 149.6, 19, 42, 1.8), buttons: samsungButtons(149.6) }),
-  phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, camera: sColumn(76.9, 161.6, 42), buttons: samsungButtons(161.6),
-    note: 'Published height differs between sources (161.1 / 161.6 mm); the larger value is used. Confirm before printing.' }),
-  phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2,
-    camera: cameraTopLeft(77.6, 162.8, 24, 46, 6, 8, 1.8), buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
+    // three lenses on a vertical pill island; 5x periscope ring, flash and laser AF outside to the right
+    cam: { island: [6.5, 24, 5.5, 55, 8.75], bump: 3.0, plateau: 1.9, lenses: [[15.25, 14.5, 14], [15.25, 30.25, 15], [15.25, 46, 14]],
+      outside: [[32.5, 40, 12.5]], flash: [[32.5, 14.5, 4.6]], sensors: [[32.5, 23, 4.2]] },
+    buttons: samsungButtons(163.6), bottom: ultraBottom(78.1), note: 'Pill island with three lenses; periscope, flash and laser AF sit outside it.' }),
+  phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sPill(11.5, 13.5, 2.0), buttons: samsungButtons(158.4) }),
+  phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, cam: sPill(11, 13, 2.0), buttons: samsungButtons(149.6) }),
+  phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),
+    note: 'Body dimensions could not be confirmed from an official Samsung source; camera assumed to follow the S25 FE. Confirm before printing.' }),
+  phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2, cam: ultraRings(13.5, 15.5, 1.8), buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
   phone({ id: 'samsung-galaxy-s25-edge', brand: S, model: 'Galaxy S25 Edge', year: 2025, W: 75.6, H: 158.2, T: 5.8, R: 9.5, e: 0.9,
-    camera: cameraTopLeft(75.6, 158.2, 22, 36, 5, 10, 2.4), buttons: samsungButtons(158.2).map((b) => ({ ...b, height: 2 })) }),
-  phone({ id: 'samsung-galaxy-s25-plus', brand: S, model: 'Galaxy S25+', year: 2025, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, camera: sColumn(75.8, 158.4, 42), buttons: samsungButtons(158.4) }),
-  phone({ id: 'samsung-galaxy-s25', brand: S, model: 'Galaxy S25', year: 2025, W: 70.5, H: 146.9, T: 7.2, R: 9.5, e: 1.4, camera: sColumn(70.5, 146.9), buttons: samsungButtons(146.9) }),
-  phone({ id: 'samsung-galaxy-s25-fe', brand: S, model: 'Galaxy S25 FE', year: 2025, W: 76.6, H: 161.3, T: 7.4, R: 10, e: 1.4, camera: sColumn(76.6, 161.3, 42), buttons: samsungButtons(161.3) }),
-  phone({ id: 'samsung-galaxy-s24-ultra', brand: S, model: 'Galaxy S24 Ultra', year: 2024, W: 79.0, H: 162.3, T: 8.6, R: 4.5, e: 1.2,
-    camera: cameraTopLeft(79.0, 162.3, 24, 46, 6, 7, 1.6), buttons: samsungButtons(162.3), bottom: ultraBottom(79.0) }),
-  phone({ id: 'samsung-galaxy-s24-plus', brand: S, model: 'Galaxy S24+', year: 2024, W: 75.9, H: 158.5, T: 7.7, R: 10, e: 1.4, camera: sColumn(75.9, 158.5, 42), buttons: samsungButtons(158.5) }),
-  phone({ id: 'samsung-galaxy-s24', brand: S, model: 'Galaxy S24', year: 2024, W: 70.6, H: 147.0, T: 7.6, R: 9.5, e: 1.4, camera: sColumn(70.6, 147.0), buttons: samsungButtons(147.0) }),
-  phone({ id: 'samsung-galaxy-s24-fe', brand: S, model: 'Galaxy S24 FE', year: 2024, W: 77.3, H: 162.0, T: 8.0, R: 10, e: 1.4, camera: sColumn(77.3, 162.0, 42), buttons: samsungButtons(162.0) }),
-  phone({ id: 'samsung-galaxy-s23-ultra', brand: S, model: 'Galaxy S23 Ultra', year: 2023, W: 78.1, H: 163.4, T: 8.9, R: 6, e: 3.5,
-    camera: cameraTopLeft(78.1, 163.4, 24, 46, 6, 7, 1.6), buttons: samsungButtons(163.4), bottom: ultraBottom(78.1) }),
-  phone({ id: 'samsung-galaxy-s23-plus', brand: S, model: 'Galaxy S23+', year: 2023, W: 76.2, H: 157.8, T: 7.6, R: 10, e: 1.6, camera: sColumn(76.2, 157.8, 42), buttons: samsungButtons(157.8) }),
-  phone({ id: 'samsung-galaxy-s23', brand: S, model: 'Galaxy S23', year: 2023, W: 70.9, H: 146.3, T: 7.6, R: 9.5, e: 1.6, camera: sColumn(70.9, 146.3), buttons: samsungButtons(146.3) }),
-  phone({ id: 'samsung-galaxy-s23-fe', brand: S, model: 'Galaxy S23 FE', year: 2023, W: 76.5, H: 158.0, T: 8.2, R: 10, e: 1.8, camera: sColumn(76.5, 158.0, 40), buttons: samsungButtons(158.0) }),
-  phone({ id: 'samsung-galaxy-s22-ultra', brand: S, model: 'Galaxy S22 Ultra', year: 2022, W: 77.9, H: 163.3, T: 8.9, R: 6, e: 3.5,
-    camera: cameraTopLeft(77.9, 163.3, 24, 44, 6, 7, 1.5), buttons: samsungButtons(163.3), bottom: ultraBottom(77.9) }),
-  phone({ id: 'samsung-galaxy-s22-plus', brand: S, model: 'Galaxy S22+', year: 2022, W: 75.8, H: 157.4, T: 7.6, R: 10, e: 1.6,
-    camera: cameraTopLeft(75.8, 157.4, 22, 44, 1.5, 6, 1.2), buttons: samsungButtons(157.4) }),
-  phone({ id: 'samsung-galaxy-s22', brand: S, model: 'Galaxy S22', year: 2022, W: 70.6, H: 146.0, T: 7.6, R: 9.5, e: 1.6,
-    camera: cameraTopLeft(70.6, 146.0, 21, 42, 1.5, 6, 1.2), buttons: samsungButtons(146.0) }),
+    // two lenses on a tall vertical pill island, flash outside to the right
+    cam: { island: [5.5, 24.5, 5, 45, 9.5], bump: 3.4, plateau: 2.2, lenses: [[15, 14.5, 15], [15, 33, 13]], flash: [[30.5, 14.5, 4.6]] },
+    buttons: samsungButtons(158.2).map((b) => ({ ...b, height: 2 })) }),
+  phone({ id: 'samsung-galaxy-s25-plus', brand: S, model: 'Galaxy S25+', year: 2025, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sRings(14, 12, 1.5), buttons: samsungButtons(158.4) }),
+  phone({ id: 'samsung-galaxy-s25', brand: S, model: 'Galaxy S25', year: 2025, W: 70.5, H: 146.9, T: 7.2, R: 9.5, e: 1.4, cam: sRings(13.5, 11.5, 1.5), buttons: samsungButtons(146.9) }),
+  phone({ id: 'samsung-galaxy-s25-fe', brand: S, model: 'Galaxy S25 FE', year: 2025, W: 76.6, H: 161.3, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.3) }),
+  phone({ id: 'samsung-galaxy-s24-ultra', brand: S, model: 'Galaxy S24 Ultra', year: 2024, W: 79.0, H: 162.3, T: 8.6, R: 4.5, e: 1.2, cam: ultraRings(13.5, 15.5, 1.7), buttons: samsungButtons(162.3), bottom: ultraBottom(79.0) }),
+  phone({ id: 'samsung-galaxy-s24-plus', brand: S, model: 'Galaxy S24+', year: 2024, W: 75.9, H: 158.5, T: 7.7, R: 10, e: 1.4, cam: sRings(14, 12, 1.4), buttons: samsungButtons(158.5) }),
+  phone({ id: 'samsung-galaxy-s24', brand: S, model: 'Galaxy S24', year: 2024, W: 70.6, H: 147.0, T: 7.6, R: 9.5, e: 1.4, cam: sRings(13.5, 11.5, 1.4), buttons: samsungButtons(147.0) }),
+  phone({ id: 'samsung-galaxy-s24-fe', brand: S, model: 'Galaxy S24 FE', year: 2024, W: 77.3, H: 162.0, T: 8.0, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(162.0) }),
+  phone({ id: 'samsung-galaxy-s23-ultra', brand: S, model: 'Galaxy S23 Ultra', year: 2023, W: 78.1, H: 163.4, T: 8.9, R: 6, e: 3.5, cam: ultraRings(13, 15, 1.6), buttons: samsungButtons(163.4), bottom: ultraBottom(78.1) }),
+  phone({ id: 'samsung-galaxy-s23-plus', brand: S, model: 'Galaxy S23+', year: 2023, W: 76.2, H: 157.8, T: 7.6, R: 10, e: 1.6, cam: sRings(14, 12, 1.4), buttons: samsungButtons(157.8) }),
+  phone({ id: 'samsung-galaxy-s23', brand: S, model: 'Galaxy S23', year: 2023, W: 70.9, H: 146.3, T: 7.6, R: 9.5, e: 1.6, cam: sRings(13.5, 11.5, 1.4), buttons: samsungButtons(146.3) }),
+  phone({ id: 'samsung-galaxy-s23-fe', brand: S, model: 'Galaxy S23 FE', year: 2023, W: 76.5, H: 158.0, T: 8.2, R: 10, e: 1.8, cam: sRings(13.5, 12.5, 1.5), buttons: samsungButtons(158.0) }),
+  phone({ id: 'samsung-galaxy-s22-ultra', brand: S, model: 'Galaxy S22 Ultra', year: 2022, W: 77.9, H: 163.3, T: 8.9, R: 6, e: 3.5, cam: ultraRings(13, 15, 1.5), buttons: samsungButtons(163.3), bottom: ultraBottom(77.9) }),
+  phone({ id: 'samsung-galaxy-s22-plus', brand: S, model: 'Galaxy S22+', year: 2022, W: 75.8, H: 157.4, T: 7.6, R: 10, e: 1.6, cam: contour(11, 12.5, 22, 46, 1.4), buttons: samsungButtons(157.4) }),
+  phone({ id: 'samsung-galaxy-s22', brand: S, model: 'Galaxy S22', year: 2022, W: 70.6, H: 146.0, T: 7.6, R: 9.5, e: 1.6, cam: contour(10.5, 12, 21.5, 44.5, 1.3), buttons: samsungButtons(146.0) }),
   phone({ id: 'samsung-galaxy-s21-ultra', brand: S, model: 'Galaxy S21 Ultra', year: 2021, W: 75.6, H: 165.1, T: 8.9, R: 10, e: 3.5,
-    camera: cameraTopLeft(75.6, 165.1, 28, 52, 1.5, 7, 2.0), buttons: samsungButtons(165.1) }),
-  phone({ id: 'samsung-galaxy-s21-plus', brand: S, model: 'Galaxy S21+', year: 2021, W: 75.6, H: 161.5, T: 7.8, R: 10, e: 2.5,
-    camera: cameraTopLeft(75.6, 161.5, 23, 47, 1.5, 6, 1.2), buttons: samsungButtons(161.5) }),
-  phone({ id: 'samsung-galaxy-s21', brand: S, model: 'Galaxy S21', year: 2021, W: 71.2, H: 151.7, T: 7.9, R: 10, e: 2.5,
-    camera: cameraTopLeft(71.2, 151.7, 22, 46, 1.5, 6, 1.2), buttons: samsungButtons(151.7) }),
+    // large contour-cut housing holding four lenses, flash and laser AF
+    cam: { island: [0.4, 38, 0.4, 58, 9], bump: 2.3, plateau: 1.6, lenses: [[12, 13, 13.5], [12, 29.5, 13.5], [12, 46, 13.5], [28.5, 44, 11]], flash: [[28.5, 12.5, 4.5]], sensors: [[28.5, 21, 4]] },
+    buttons: samsungButtons(165.1) }),
+  phone({ id: 'samsung-galaxy-s21-plus', brand: S, model: 'Galaxy S21+', year: 2021, W: 75.6, H: 161.5, T: 7.8, R: 10, e: 2.5, cam: contour(11.5, 13, 23, 47, 1.3), buttons: samsungButtons(161.5) }),
+  phone({ id: 'samsung-galaxy-s21', brand: S, model: 'Galaxy S21', year: 2021, W: 71.2, H: 151.7, T: 7.9, R: 10, e: 2.5, cam: contour(11, 12.5, 22, 46, 1.3), buttons: samsungButtons(151.7) }),
+  // A-series: A36 / A56 group the rings on a raised vertical "key island"; earlier models use separate rings
   phone({ id: 'samsung-galaxy-a56', brand: S, model: 'Galaxy A56', year: 2025, W: 77.5, H: 162.2, T: 7.4, R: 10, e: 1.4,
-    camera: cameraTopLeft(77.5, 162.2, 20, 44, 5.5, 10, 1.5), buttons: samsungButtons(162.2) }),
+    cam: { island: [6, 23, 5.5, 52.5, 8.5], bump: 1.8, plateau: 1.2, lenses: [[14.5, 14, 12.5], [14.5, 29, 12.5], [14.5, 44, 11]], flash: [[28.5, 14, 4.5]] }, buttons: samsungButtons(162.2) }),
   phone({ id: 'samsung-galaxy-a36', brand: S, model: 'Galaxy A36', year: 2025, W: 78.2, H: 162.9, T: 7.4, R: 10, e: 1.4,
-    camera: cameraTopLeft(78.2, 162.9, 20, 44, 5.5, 10, 1.3), buttons: samsungButtons(162.9) }),
-  phone({ id: 'samsung-galaxy-a16', brand: S, model: 'Galaxy A16', year: 2024, W: 77.9, H: 164.4, T: 7.9, R: 10, e: 1.6,
-    camera: cameraTopLeft(77.9, 164.4, 20, 44, 5.5, 10, 1.6), buttons: samsungButtons(164.4) }),
-  phone({ id: 'samsung-galaxy-a55', brand: S, model: 'Galaxy A55', year: 2024, W: 77.4, H: 161.1, T: 8.2, R: 10, e: 1.6, camera: sColumn(77.4, 161.1, 40, 13, 1.0), buttons: samsungButtons(161.1) }),
-  phone({ id: 'samsung-galaxy-a35', brand: S, model: 'Galaxy A35', year: 2024, W: 78.0, H: 161.7, T: 8.2, R: 10, e: 1.6, camera: sColumn(78.0, 161.7, 40, 13, 1.0), buttons: samsungButtons(161.7) }),
-  phone({ id: 'samsung-galaxy-a54', brand: S, model: 'Galaxy A54', year: 2023, W: 76.7, H: 158.2, T: 8.2, R: 10, e: 1.6, camera: sColumn(76.7, 158.2, 40, 13, 1.0), buttons: samsungButtons(158.2) }),
+    cam: { island: [6, 23, 5.5, 52.5, 8.5], bump: 1.6, plateau: 1.1, lenses: [[14.5, 14, 12.5], [14.5, 29, 12.5], [14.5, 44, 11]], flash: [[28.5, 14, 4.5]] }, buttons: samsungButtons(162.9) }),
+  phone({ id: 'samsung-galaxy-a16', brand: S, model: 'Galaxy A16', year: 2024, W: 77.9, H: 164.4, T: 7.9, R: 10, e: 1.6, cam: sRings(14, 12, 1.6, 14, 14.5), buttons: samsungButtons(164.4) }),
+  phone({ id: 'samsung-galaxy-a55', brand: S, model: 'Galaxy A55', year: 2024, W: 77.4, H: 161.1, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(161.1) }),
+  phone({ id: 'samsung-galaxy-a35', brand: S, model: 'Galaxy A35', year: 2024, W: 78.0, H: 161.7, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(161.7) }),
+  phone({ id: 'samsung-galaxy-a54', brand: S, model: 'Galaxy A54', year: 2023, W: 76.7, H: 158.2, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(158.2) }),
 ];
 
 const G = 'Google';
+/** Pixel 9 / 10: horizontal pill-shaped "visor" island (not edge to edge); lenses left/centre, flash + sensors on the right. */
+const pixelVisor = (W: number, lenses: number, bump: number, top = 15): CamSpec => {
+  const x0 = 9, x1 = W - 9, h = 19;
+  const lx = [x0 + 10, x0 + 23, x0 + 36].slice(0, lenses);
+  return { island: [x0, x1, top, top + h, h / 2], bump, plateau: bump - 0.8, lenses: lx.map((x, i) => [x, top + h / 2, i === 0 ? 13 : 12] as [number, number, number]),
+    flash: [[x1 - 11, top + h / 2 - 3.2, 4]], sensors: [[x1 - 11, top + h / 2 + 3.2, 3.5]] };
+};
+/** Pixel 7 / 8 (+ a): full-width camera bar; lenses sit in a recessed window on the bar. */
+const pixelBar = (W: number, top: number, h: number, lenses: number, bump: number): CamSpec => {
+  const lx = [14, 26.5, 39].slice(0, lenses);
+  return { island: [0.4, W - 0.4, top, top + h, h / 2.2], bump, plateau: bump - 0.6, lenses: lx.map((x) => [x, top + h / 2, Math.min(12, h - 3)] as [number, number, number]),
+    flash: [[W - 15, top + h / 2, 4.2]] };
+};
+
 export const googlePhones: PhoneProfile[] = [
-  phone({ id: 'google-pixel-10-pro-xl', brand: G, model: 'Pixel 10 Pro XL', year: 2025, W: 76.6, H: 162.8, T: 8.5, R: 12, e: 2, camera: { u: 0, v: 162.8 / 2 - 26, width: 52, height: 18, cornerRadius: 9, bump: 2.6 }, buttons: pixelButtons(162.8), magnet: true }),
-  phone({ id: 'google-pixel-10-pro', brand: G, model: 'Pixel 10 Pro', year: 2025, W: 72.0, H: 152.8, T: 8.6, R: 11, e: 2, camera: { u: 0, v: 152.8 / 2 - 25, width: 50, height: 17, cornerRadius: 8.5, bump: 2.6 }, buttons: pixelButtons(152.8), magnet: true }),
-  phone({ id: 'google-pixel-10', brand: G, model: 'Pixel 10', year: 2025, W: 72.0, H: 152.8, T: 8.6, R: 11, e: 2, camera: { u: 0, v: 152.8 / 2 - 25, width: 50, height: 17, cornerRadius: 8.5, bump: 2.4 }, buttons: pixelButtons(152.8), magnet: true,
-    note: 'Pixel 10 body size assumed equal to the Pixel 10 Pro; confirm against Google’s spec sheet.' }),
-  phone({ id: 'google-pixel-9-pro-xl', brand: G, model: 'Pixel 9 Pro XL', year: 2024, W: 76.6, H: 162.8, T: 8.5, R: 12, e: 2, camera: { u: 0, v: 162.8 / 2 - 26, width: 52, height: 18, cornerRadius: 9, bump: 2.5 }, buttons: pixelButtons(162.8) }),
-  phone({ id: 'google-pixel-9-pro', brand: G, model: 'Pixel 9 Pro', year: 2024, W: 72.0, H: 152.8, T: 8.5, R: 11, e: 2, camera: { u: 0, v: 152.8 / 2 - 24, width: 50, height: 17, cornerRadius: 8.5, bump: 2.5 }, buttons: pixelButtons(152.8) }),
-  phone({ id: 'google-pixel-9', brand: G, model: 'Pixel 9', year: 2024, W: 72.0, H: 152.8, T: 8.5, R: 11, e: 2, camera: { u: 0, v: 152.8 / 2 - 24, width: 48, height: 17, cornerRadius: 8.5, bump: 2.4 }, buttons: pixelButtons(152.8) }),
-  phone({ id: 'google-pixel-9a', brand: G, model: 'Pixel 9a', year: 2025, W: 73.3, H: 154.7, T: 8.9, R: 11, e: 2.2, camera: cameraTopLeft(73.3, 154.7, 30, 13, 7, 6.5, 0.6), buttons: pixelButtons(154.7) }),
-  phone({ id: 'google-pixel-8-pro', brand: G, model: 'Pixel 8 Pro', year: 2023, W: 76.5, H: 162.6, T: 8.8, R: 12, e: 2.4, camera: cameraBar(76.5, 162.6, 27, 16, 4, 2.4), buttons: pixelButtons(162.6) }),
-  phone({ id: 'google-pixel-8', brand: G, model: 'Pixel 8', year: 2023, W: 70.8, H: 150.5, T: 8.9, R: 11, e: 2.4, camera: cameraBar(70.8, 150.5, 26, 14, 4, 2.2), buttons: pixelButtons(150.5) }),
-  phone({ id: 'google-pixel-8a', brand: G, model: 'Pixel 8a', year: 2024, W: 72.7, H: 152.1, T: 8.9, R: 12, e: 2.6, camera: cameraBar(72.7, 152.1, 25, 13, 4, 1.8), buttons: pixelButtons(152.1) }),
-  phone({ id: 'google-pixel-7-pro', brand: G, model: 'Pixel 7 Pro', year: 2022, W: 76.6, H: 162.9, T: 8.9, R: 12, e: 3.0, camera: cameraBar(76.6, 162.9, 29, 17, 4, 2.6), buttons: pixelButtons(162.9) }),
-  phone({ id: 'google-pixel-7', brand: G, model: 'Pixel 7', year: 2022, W: 73.2, H: 155.6, T: 8.7, R: 11, e: 2.4, camera: cameraBar(73.2, 155.6, 28, 16, 4, 2.4), buttons: pixelButtons(155.6) }),
-  phone({ id: 'google-pixel-7a', brand: G, model: 'Pixel 7a', year: 2023, W: 72.9, H: 152.0, T: 9.0, R: 11, e: 2.6, camera: cameraBar(72.9, 152.0, 26, 14, 4, 2.0), buttons: pixelButtons(152.0) }),
+  phone({ id: 'google-pixel-10-pro-xl', brand: G, model: 'Pixel 10 Pro XL', year: 2025, W: 76.6, H: 162.8, T: 8.5, R: 12, e: 2, cam: pixelVisor(76.6, 3, 3.1, 16), buttons: pixelButtons(162.8), magnet: true }),
+  phone({ id: 'google-pixel-10-pro', brand: G, model: 'Pixel 10 Pro', year: 2025, W: 72.0, H: 152.8, T: 8.6, R: 11, e: 2, cam: pixelVisor(72.0, 3, 3.1, 15), buttons: pixelButtons(152.8), magnet: true }),
+  phone({ id: 'google-pixel-10', brand: G, model: 'Pixel 10', year: 2025, W: 72.0, H: 152.8, T: 8.6, R: 11, e: 2, cam: pixelVisor(72.0, 3, 2.9, 15), buttons: pixelButtons(152.8), magnet: true }),
+  phone({ id: 'google-pixel-9-pro-xl', brand: G, model: 'Pixel 9 Pro XL', year: 2024, W: 76.6, H: 162.8, T: 8.5, R: 12, e: 2, cam: pixelVisor(76.6, 3, 3.0, 16), buttons: pixelButtons(162.8) }),
+  phone({ id: 'google-pixel-9-pro', brand: G, model: 'Pixel 9 Pro', year: 2024, W: 72.0, H: 152.8, T: 8.5, R: 11, e: 2, cam: pixelVisor(72.0, 3, 3.0, 15), buttons: pixelButtons(152.8) }),
+  phone({ id: 'google-pixel-9', brand: G, model: 'Pixel 9', year: 2024, W: 72.0, H: 152.8, T: 8.5, R: 11, e: 2, cam: pixelVisor(72.0, 2, 2.8, 15), buttons: pixelButtons(152.8) }),
+  phone({ id: 'google-pixel-9a', brand: G, model: 'Pixel 9a', year: 2025, W: 73.3, H: 154.7, T: 8.9, R: 11, e: 2.2,
+    // two nearly flush lenses in a small horizontal pill window, flash beside it
+    cam: { island: [7, 32, 7.5, 20.5, 6.5], bump: 0.6, plateau: 0.3, lenses: [[13.5, 14, 10.5], [25.5, 14, 10.5]], flash: [[38, 14, 4]] }, buttons: pixelButtons(154.7) }),
+  phone({ id: 'google-pixel-8-pro', brand: G, model: 'Pixel 8 Pro', year: 2023, W: 76.5, H: 162.6, T: 8.8, R: 12, e: 2.4, cam: pixelBar(76.5, 19, 17, 3, 2.6), buttons: pixelButtons(162.6) }),
+  phone({ id: 'google-pixel-8', brand: G, model: 'Pixel 8', year: 2023, W: 70.8, H: 150.5, T: 8.9, R: 11, e: 2.4, cam: pixelBar(70.8, 18.5, 15, 2, 2.3), buttons: pixelButtons(150.5) }),
+  phone({ id: 'google-pixel-8a', brand: G, model: 'Pixel 8a', year: 2024, W: 72.7, H: 152.1, T: 8.9, R: 12, e: 2.6, cam: pixelBar(72.7, 18, 14, 2, 1.8), buttons: pixelButtons(152.1) }),
+  phone({ id: 'google-pixel-7-pro', brand: G, model: 'Pixel 7 Pro', year: 2022, W: 76.6, H: 162.9, T: 8.9, R: 12, e: 3.0, cam: pixelBar(76.6, 20, 18, 3, 2.7), buttons: pixelButtons(162.9) }),
+  phone({ id: 'google-pixel-7', brand: G, model: 'Pixel 7', year: 2022, W: 73.2, H: 155.6, T: 8.7, R: 11, e: 2.4, cam: pixelBar(73.2, 19.5, 16, 2, 2.4), buttons: pixelButtons(155.6) }),
+  phone({ id: 'google-pixel-7a', brand: G, model: 'Pixel 7a', year: 2023, W: 72.9, H: 152.0, T: 9.0, R: 11, e: 2.6, cam: pixelBar(72.9, 18.5, 14, 2, 2.0), buttons: pixelButtons(152.0) }),
 ];
 
 const X = 'Xiaomi';
+/** Ultra models: large circular island centred near the top, four lenses in a 2×2 grid, flash on the ring. */
+const xUltra = (W: number, d: number, cy: number, bump: number): CamSpec => {
+  const cx = W / 2, o = d * 0.21;
+  return { island: [cx - d / 2, cx + d / 2, cy - d / 2, cy + d / 2, d / 2], bump, plateau: bump - 1.0,
+    lenses: [[cx - o, cy - o, 13.5], [cx + o, cy - o, 13.5], [cx - o, cy + o, 13.5], [cx + o, cy + o, 13.5]], flash: [[cx, cy - d / 2 + 4.5, 4]] };
+};
+/** Square island at the top-left, three lenses + flash in a 2×2 grid. */
+const xSquare = (s: number, d: number, bump: number, inset = 5.5): CamSpec => {
+  const a = inset + s * 0.29, b = inset + s * 0.71;
+  return { island: [inset, inset + s, inset, inset + s, s * 0.22], bump, plateau: bump - 0.8, lenses: [[a, a, d], [b, a, d], [a, b, d]], flash: [[b, b, 4.5]] };
+};
+
 export const xiaomiPhones: PhoneProfile[] = [
-  phone({ id: 'xiaomi-15-ultra', brand: X, model: 'Xiaomi 15 Ultra', year: 2025, W: 75.3, H: 161.3, T: 9.35, R: 10, e: 2.5, camera: cameraCircle(161.3, 54, 0, 35, 3.5), buttons: xiaomiButtons(161.3) }),
-  phone({ id: 'xiaomi-15', brand: X, model: 'Xiaomi 15', year: 2024, W: 71.2, H: 152.3, T: 8.08, R: 9, e: 1.8, camera: cameraTopLeft(71.2, 152.3, 34, 34, 5.5, 8, 2.3), buttons: xiaomiButtons(152.3) }),
-  phone({ id: 'xiaomi-14-ultra', brand: X, model: 'Xiaomi 14 Ultra', year: 2024, W: 75.3, H: 161.4, T: 9.2, R: 10, e: 2.5, camera: cameraCircle(161.4, 52, 0, 34, 3.5), buttons: xiaomiButtons(161.4) }),
-  phone({ id: 'xiaomi-14t-pro', brand: X, model: 'Xiaomi 14T Pro', year: 2024, W: 75.1, H: 160.4, T: 8.39, R: 10, e: 1.6, camera: cameraTopLeft(75.1, 160.4, 31, 36, 5.5, 7, 2.0), buttons: xiaomiButtons(160.4) }),
-  phone({ id: 'xiaomi-14t', brand: X, model: 'Xiaomi 14T', year: 2024, W: 75.1, H: 160.5, T: 7.8, R: 10, e: 1.6, camera: cameraTopLeft(75.1, 160.5, 31, 36, 5.5, 7, 1.8), buttons: xiaomiButtons(160.5) }),
-  phone({ id: 'xiaomi-14', brand: X, model: 'Xiaomi 14', year: 2023, W: 71.5, H: 152.8, T: 8.2, R: 9, e: 1.8, camera: cameraTopLeft(71.5, 152.8, 33, 33, 5.5, 7, 2.2), buttons: xiaomiButtons(152.8) }),
-  phone({ id: 'xiaomi-13-pro', brand: X, model: 'Xiaomi 13 Pro', year: 2023, W: 74.6, H: 162.9, T: 8.38, R: 10, e: 3.0, camera: cameraTopLeft(74.6, 162.9, 40, 40, 5, 8, 2.6), buttons: xiaomiButtons(162.9) }),
-  phone({ id: 'xiaomi-13', brand: X, model: 'Xiaomi 13', year: 2022, W: 71.7, H: 152.8, T: 7.98, R: 9, e: 1.6, camera: cameraTopLeft(71.7, 152.8, 33, 34, 5.5, 7, 2.0), buttons: xiaomiButtons(152.8) }),
-  phone({ id: 'redmi-note-14-pro-5g', brand: X, model: 'Redmi Note 14 Pro 5G', year: 2025, W: 74.4, H: 162.3, T: 8.4, R: 10, e: 2.4, camera: cameraTopLeft(74.4, 162.3, 34, 31, 5.5, 9, 1.8), buttons: xiaomiButtons(162.3) }),
-  phone({ id: 'redmi-note-13-pro-plus', brand: X, model: 'Redmi Note 13 Pro+', year: 2024, W: 74.2, H: 161.4, T: 8.9, R: 10, e: 3.0, camera: cameraTopLeft(74.2, 161.4, 27, 37, 5.5, 7, 1.8), buttons: xiaomiButtons(161.4) }),
-  phone({ id: 'redmi-note-13-pro', brand: X, model: 'Redmi Note 13 Pro', year: 2024, W: 74.2, H: 161.2, T: 7.98, R: 10, e: 1.6, camera: cameraTopLeft(74.2, 161.2, 26, 36, 5.5, 6, 1.5), buttons: xiaomiButtons(161.2) }),
+  phone({ id: 'xiaomi-15-ultra', brand: X, model: 'Xiaomi 15 Ultra', year: 2025, W: 75.3, H: 161.3, T: 9.35, R: 10, e: 2.5, cam: xUltra(75.3, 54, 35, 3.6), buttons: xiaomiButtons(161.3) }),
+  phone({ id: 'xiaomi-15', brand: X, model: 'Xiaomi 15', year: 2024, W: 71.2, H: 152.3, T: 8.08, R: 9, e: 1.8, cam: xSquare(34, 12, 2.3), buttons: xiaomiButtons(152.3) }),
+  phone({ id: 'xiaomi-14-ultra', brand: X, model: 'Xiaomi 14 Ultra', year: 2024, W: 75.3, H: 161.4, T: 9.2, R: 10, e: 2.5, cam: xUltra(75.3, 52, 34, 3.6), buttons: xiaomiButtons(161.4) }),
+  phone({ id: 'xiaomi-14t-pro', brand: X, model: 'Xiaomi 14T Pro', year: 2024, W: 75.1, H: 160.4, T: 8.39, R: 10, e: 1.6, cam: xSquare(33, 11.5, 2.0), buttons: xiaomiButtons(160.4) }),
+  phone({ id: 'xiaomi-14t', brand: X, model: 'Xiaomi 14T', year: 2024, W: 75.1, H: 160.5, T: 7.8, R: 10, e: 1.6, cam: xSquare(33, 11.5, 1.8), buttons: xiaomiButtons(160.5) }),
+  phone({ id: 'xiaomi-14', brand: X, model: 'Xiaomi 14', year: 2023, W: 71.5, H: 152.8, T: 8.2, R: 9, e: 1.8, cam: xSquare(33, 12, 2.2), buttons: xiaomiButtons(152.8) }),
+  phone({ id: 'xiaomi-13-pro', brand: X, model: 'Xiaomi 13 Pro', year: 2023, W: 74.6, H: 162.9, T: 8.38, R: 10, e: 3.0, cam: xSquare(40, 14.5, 2.6, 5), buttons: xiaomiButtons(162.9) }),
+  phone({ id: 'xiaomi-13', brand: X, model: 'Xiaomi 13', year: 2022, W: 71.7, H: 152.8, T: 7.98, R: 9, e: 1.6, cam: xSquare(33, 12, 2.0), buttons: xiaomiButtons(152.8) }),
+  phone({ id: 'redmi-note-14-pro-5g', brand: X, model: 'Redmi Note 14 Pro 5G', year: 2025, W: 74.4, H: 162.3, T: 8.4, R: 10, e: 2.4, cam: xSquare(33, 12, 1.8), buttons: xiaomiButtons(162.3) }),
+  phone({ id: 'redmi-note-13-pro-plus', brand: X, model: 'Redmi Note 13 Pro+', year: 2024, W: 74.2, H: 161.4, T: 8.9, R: 10, e: 3.0,
+    // tall rectangular island: large main lens on top, two small lenses + flash below
+    cam: { island: [5.5, 32.5, 5.5, 42.5, 7], bump: 1.8, plateau: 1.1, lenses: [[19, 15.5, 15], [12.5, 33, 8], [25.5, 33, 8]], flash: [[19, 38.5, 4]] }, buttons: xiaomiButtons(161.4) }),
+  phone({ id: 'redmi-note-13-pro', brand: X, model: 'Redmi Note 13 Pro', year: 2024, W: 74.2, H: 161.2, T: 7.98, R: 10, e: 1.6,
+    cam: { island: [5.5, 31.5, 5.5, 41.5, 6], bump: 1.5, plateau: 0.9, lenses: [[18.5, 15.5, 14], [12.5, 32.5, 8], [24.5, 32.5, 8]], flash: [[18.5, 38, 4]] }, buttons: xiaomiButtons(161.2) }),
 ];
 
 const O = 'OnePlus';
+/** OnePlus 11 / 12 / 13: circular island offset to the left with three lenses; flash outside to the right of the circle. */
+const opCircle = (d: number, cx: number, cy: number, bump: number): CamSpec => {
+  const r = d * 0.23;
+  return { island: [cx - d / 2, cx + d / 2, cy - d / 2, cy + d / 2, d / 2], bump, plateau: bump - 1.2,
+    lenses: [[cx - r, cy - r, 12.5], [cx + r, cy - r, 12.5], [cx - r, cy + r, 12.5]], flash: [[cx + d / 2 + 5, cy - 4, 4.5]] };
+};
+
 export const oneplusPhones: PhoneProfile[] = [
-  phone({ id: 'oneplus-13', brand: O, model: 'OnePlus 13', year: 2025, W: 76.5, H: 162.9, T: 8.5, R: 11, e: 1.6, camera: cameraCircle(162.9, 44, -14, 30, 2.8), buttons: oneplusButtons(162.9),
+  phone({ id: 'oneplus-13', brand: O, model: 'OnePlus 13', year: 2025, W: 76.5, H: 162.9, T: 8.5, R: 11, e: 1.6, cam: opCircle(44, 26.5, 29, 3.0), buttons: oneplusButtons(162.9),
     note: 'Depth 8.5 mm is the Midnight Ocean (vegan leather) version; glass finishes are slightly thicker.' }),
-  phone({ id: 'oneplus-13r', brand: O, model: 'OnePlus 13R', year: 2025, W: 75.8, H: 161.7, T: 8.0, R: 10, e: 1.6, camera: cameraTopLeft(75.8, 161.7, 36, 40, 5, 10, 2.0), buttons: oneplusButtons(161.7) }),
-  phone({ id: 'oneplus-13s', brand: O, model: 'OnePlus 13s', year: 2025, W: 71.7, H: 150.8, T: 8.15, R: 10, e: 1.6, camera: cameraTopLeft(71.7, 150.8, 40, 22, 5, 8, 2.0), buttons: oneplusButtons(150.8, 'action'),
+  phone({ id: 'oneplus-13r', brand: O, model: 'OnePlus 13R', year: 2025, W: 75.8, H: 161.7, T: 8.0, R: 10, e: 1.6,
+    cam: { island: [5, 41, 5, 45, 10], bump: 2.0, plateau: 1.2, lenses: [[15, 15, 12.5], [31, 15, 12.5], [15, 33, 11]], flash: [[31, 33, 4.5]] }, buttons: oneplusButtons(161.7) }),
+  phone({ id: 'oneplus-13s', brand: O, model: 'OnePlus 13s', year: 2025, W: 71.7, H: 150.8, T: 8.15, R: 10, e: 1.6,
+    cam: { island: [5, 45, 5, 27, 11], bump: 2.0, plateau: 1.2, lenses: [[16, 16, 12.5], [30, 16, 12]], flash: [[40.5, 16, 4]] }, buttons: oneplusButtons(150.8, 'action'),
     note: 'Plus Key on the left instead of the Alert Slider.' }),
-  phone({ id: 'oneplus-12', brand: O, model: 'OnePlus 12', year: 2024, W: 75.8, H: 164.3, T: 9.15, R: 10, e: 3.0, camera: cameraCircle(164.3, 38, -16, 33, 2.8), buttons: oneplusButtons(164.3) }),
-  phone({ id: 'oneplus-12r', brand: O, model: 'OnePlus 12R', year: 2024, W: 75.3, H: 163.3, T: 8.8, R: 10, e: 3.0, camera: cameraCircle(163.3, 40, -15, 32, 2.6), buttons: oneplusButtons(163.3) }),
-  phone({ id: 'oneplus-11', brand: O, model: 'OnePlus 11', year: 2023, W: 74.1, H: 163.1, T: 8.53, R: 10, e: 3.0, camera: cameraCircle(163.1, 44, -12, 33, 2.4), buttons: oneplusButtons(163.1) }),
-  phone({ id: 'oneplus-nord-4', brand: O, model: 'OnePlus Nord 4', year: 2024, W: 75.0, H: 162.6, T: 8.0, R: 10, e: 1.6, camera: cameraTopLeft(75.0, 162.6, 32, 15, 6, 7.5, 1.4), buttons: oneplusButtons(162.6) }),
+  phone({ id: 'oneplus-12', brand: O, model: 'OnePlus 12', year: 2024, W: 75.8, H: 164.3, T: 9.15, R: 10, e: 3.0, cam: opCircle(40, 24, 31, 2.8), buttons: oneplusButtons(164.3) }),
+  phone({ id: 'oneplus-12r', brand: O, model: 'OnePlus 12R', year: 2024, W: 75.3, H: 163.3, T: 8.8, R: 10, e: 3.0, cam: opCircle(40, 24, 30, 2.6), buttons: oneplusButtons(163.3) }),
+  phone({ id: 'oneplus-11', brand: O, model: 'OnePlus 11', year: 2023, W: 74.1, H: 163.1, T: 8.53, R: 10, e: 3.0, cam: opCircle(42, 25, 31, 2.4), buttons: oneplusButtons(163.1) }),
+  phone({ id: 'oneplus-nord-4', brand: O, model: 'OnePlus Nord 4', year: 2024, W: 75.0, H: 162.6, T: 8.0, R: 10, e: 1.6,
+    // two lens rings side by side in a horizontal glass strip, flash at the right end
+    cam: { island: [6, 43, 7, 22, 7.5], bump: 1.4, plateau: 0.8, lenses: [[14, 14.5, 11.5], [27, 14.5, 10]], flash: [[37.5, 14.5, 4]] }, buttons: oneplusButtons(162.6) }),
 ];
 
 const M = 'Motorola';
+/** Edge 50 family: rectangular island with three lenses in a vertical column, flash on the island beside them. */
+const motoIsland = (bump: number): CamSpec => ({
+  island: [5, 33, 5, 51, 8], bump, plateau: bump - 0.6, lenses: [[14, 14, 12], [14, 28, 12], [14, 42, 11]], flash: [[26.5, 14, 4.2]], sensors: [[26.5, 22, 3.5]],
+});
 export const motorolaPhones: PhoneProfile[] = [
-  phone({ id: 'motorola-edge-50-ultra', brand: M, model: 'Edge 50 Ultra', year: 2024, W: 72.4, H: 161.1, T: 8.6, R: 10, e: 3.0, camera: cameraTopLeft(72.4, 161.1, 30, 46, 5, 8, 1.6), buttons: motorolaButtons(161.1) }),
-  phone({ id: 'motorola-edge-50', brand: M, model: 'Edge 50', year: 2024, W: 72.4, H: 160.8, T: 7.8, R: 10, e: 3.0, camera: cameraTopLeft(72.4, 160.8, 30, 44, 5, 8, 1.4), buttons: motorolaButtons(160.8) }),
+  phone({ id: 'motorola-edge-50-ultra', brand: M, model: 'Edge 50 Ultra', year: 2024, W: 72.4, H: 161.1, T: 8.6, R: 10, e: 3.0, cam: motoIsland(1.8), buttons: motorolaButtons(161.1) }),
+  phone({ id: 'motorola-edge-50', brand: M, model: 'Edge 50', year: 2024, W: 72.4, H: 160.8, T: 7.8, R: 10, e: 3.0, cam: motoIsland(1.6), buttons: motorolaButtons(160.8) }),
 ];
 
 const Y = 'Sony';
 export const sonyPhones: PhoneProfile[] = [
-  phone({ id: 'sony-xperia-1-vi', brand: Y, model: 'Xperia 1 VI', year: 2024, W: 74, H: 162, T: 8.2, R: 6, e: 1.2, camera: cameraTopLeft(74, 162, 14, 44, 5, 7, 1.4), buttons: sonyButtons(162) }),
+  phone({ id: 'sony-xperia-1-vi', brand: Y, model: 'Xperia 1 VI', year: 2024, W: 74, H: 162, T: 8.2, R: 6, e: 1.2,
+    // narrow vertical strip with three lenses; flash and sensor below the strip
+    cam: { island: [4.5, 18.5, 4.5, 49, 6], bump: 1.4, plateau: 0.8, lenses: [[11.5, 12.5, 10.5], [11.5, 26.75, 10.5], [11.5, 41, 10.5]], flash: [[11.5, 54.5, 4]], sensors: [[11.5, 61, 3.5]] },
+    buttons: sonyButtons(162) }),
 ];

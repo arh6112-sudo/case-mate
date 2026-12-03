@@ -287,7 +287,8 @@ export function dropSlivers(wasm: Wasm, cs: CS, minArea = 0.4): CS {
   const parts = all.filter((p) => p.area() >= minArea);
   if (parts.length === all.length) return cs;
   // decomposed parts never overlap, so compose (no boolean) is exact and linear-time
-  return parts.length ? wasm.CrossSection.compose(parts) : cs.subtract(cs);
+  // parts that touched at a single point must be re-joined by a real union, not compose (pinch vertices)
+  return parts.length ? wasm.CrossSection.union(parts) : cs.subtract(cs);
 }
 
 export function cleanRegion(wasm: Wasm, cs: CS, r = 0.05, minArea = 0.4, segments = 12): CS {

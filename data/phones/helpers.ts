@@ -10,7 +10,7 @@ import type { PhoneButton, PhoneProfile } from '@/types/profiles';
  */
 
 export const DEMO_NOTE =
-  'Width, height and depth follow the manufacturer’s published specifications. Corner radius, camera, button and port positions are ESTIMATES from the brand’s typical layout and have not been measured or physically fit-tested.';
+  'Width, height and depth follow the manufacturer’s published specifications. The camera structure (island or separate rings, lens count and arrangement, flash and sensors outside the island) follows the product design, but lens, flash, button and port POSITIONS are estimates: no dimensioned drawing is published. Not measured or print-tested.';
 
 type Cam = PhoneProfile['camera'];
 
@@ -82,11 +82,48 @@ export interface Spec {
   /** estimated plan-view corner radius and side-edge radius */
   R: number;
   e: number;
-  camera: Cam;
+  camera?: Cam;
   buttons: PhoneButton[];
   bottom?: PhoneProfile['bottom'];
   magnet?: boolean;
   note?: string;
+  /** camera layout in back-view drawing coordinates (overrides `camera`) */
+  cam?: CamSpec;
+}
+
+type XYD = [number, number, number];
+/**
+ * Camera layout in "drawing" coordinates: looking at the BACK, x from the left edge, y down from the top (mm).
+ * island: [x0, x1, y0, y1, cornerRadius] of the raised plate; omitted for phones whose lenses protrude as rings.
+ * lenses must lie on the island (or, for ring phones, form the cluster); `outside` lists lenses with their own
+ * ring outside the island (e.g. a periscope next to a pill island).
+ */
+export interface CamSpec {
+  island?: [number, number, number, number, number];
+  bump: number;
+  plateau?: number;
+  lenses: XYD[];
+  outside?: XYD[];
+  flash?: XYD[];
+  sensors?: XYD[];
+}
+
+export function camFrom(W: number, H: number, c: CamSpec): { camera: Cam; backFeatures: NonNullable<PhoneProfile['backFeatures']> } {
+  const u = (x: number) => +(x - W / 2).toFixed(2);
+  const v = (y: number) => +(H / 2 - y).toFixed(2);
+  const lenses = c.lenses.map(([x, y, d]) => ({ u: u(x), v: v(y), d }));
+  let camera: Cam;
+  if (c.island) {
+    const [x0, x1, y0, y1, r] = c.island;
+    camera = { u: u((x0 + x1) / 2), v: v((y0 + y1) / 2), width: x1 - x0, height: y1 - y0, cornerRadius: r, bump: c.bump, plateau: c.plateau, lenses, layout: 'island' };
+  } else {
+    const xs = c.lenses.flatMap(([x, , d]) => [x - d / 2, x + d / 2]), ys = c.lenses.flatMap(([, y, d]) => [y - d / 2, y + d / 2]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const dmin = Math.min(...c.lenses.map((l) => l[2]));
+    camera = { u: u((x0 + x1) / 2), v: v((y0 + y1) / 2), width: +(x1 - x0).toFixed(2), height: +(y1 - y0).toFixed(2), cornerRadius: dmin / 2, bump: c.bump, lenses, layout: 'rings' };
+  }
+  const f = (kind: 'flash' | 'sensor' | 'lens') => ([x, y, d]: XYD) => ({ kind, u: u(x), v: v(y), d });
+  return { camera, backFeatures: [...(c.outside ?? []).map(f('lens')), ...(c.flash ?? []).map(f('flash')), ...(c.sensors ?? []).map(f('sensor'))] };
 }
 
 export function phone(s: Spec): PhoneProfile {
@@ -94,7 +131,7 @@ export function phone(s: Spec): PhoneProfile {
     id: s.id, brand: s.brand, model: s.model, year: s.year, verification: 'demonstration',
     sourceNote: s.note ? `${DEMO_NOTE} ${s.note}` : DEMO_NOTE,
     body: { width: s.W, height: s.H, thickness: s.T, cornerRadius: s.R, edgeRadius: s.e },
-    camera: s.camera, buttons: s.buttons, bottom: s.bottom ?? bottomStandard(s.W > 74 ? 16 : 14),
+    ...(s.cam ? camFrom(s.W, s.H, s.cam) : { camera: s.camera! }), buttons: s.buttons, bottom: s.bottom ?? bottomStandard(s.W > 74 ? 16 : 14),
     ...(s.magnet ? { magnetCenter: [0, 4] as [number, number] } : {}),
     tolerance: 0.15,
   };

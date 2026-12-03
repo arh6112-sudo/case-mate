@@ -27,7 +27,8 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   if (e * 2 > T) errors.push(`Edge radius ${e} mm must be at most half the thickness (${(T / 2).toFixed(2)} mm).`);
 
   const c = p.camera;
-  if (Math.abs(c.u) + c.width / 2 > W / 2 - 0.5 || Math.abs(c.v) + c.height / 2 > H / 2 - 0.5) errors.push('The camera island extends beyond the phone body. Check its position (centre, measured from the middle of the back) and size.');
+  // islands may run to the edge (contour-cut housings, full-width camera bars) but not past it
+  if (Math.abs(c.u) + c.width / 2 > W / 2 + 0.01 || Math.abs(c.v) + c.height / 2 > H / 2 + 0.01) errors.push('The camera island extends beyond the phone body. Check its position (centre, measured from the middle of the back) and size.');
   if (c.cornerRadius > Math.min(c.width, c.height) / 2) errors.push('Camera corner radius is larger than half the island size.');
   if (c.bump > 6) warnings.push(`A ${c.bump} mm camera bump is very large; measure from the flat back to the highest lens ring.`);
   for (const [i, l] of lensLayout(c).entries()) {

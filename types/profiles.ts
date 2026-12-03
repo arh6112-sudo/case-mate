@@ -100,7 +100,7 @@ export const phoneProfileSchema = z.object({
   /** references (datasheets, drawings, measurement reports) backing the dimensions */
   sources: z.array(z.string()).optional(),
   /** flash / sensor openings in the back frame that must stay unobstructed */
-  backFeatures: z.array(z.object({ kind: z.enum(['flash', 'sensor', 'microphone']), u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  backFeatures: z.array(z.object({ kind: z.enum(['flash', 'sensor', 'microphone', 'lens']), u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
   /** user-created profile (custom phone editor); never verified automatically */
   custom: z.boolean().optional(),
 });
