@@ -10,7 +10,7 @@ import { getMaterials, getPhones, findPrinter } from '@/data/registry';
 import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
-import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
+import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, PrintPrepSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
 import { exportDesign, saveBlob, slug, type ExportFormat } from '@/services/download';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
 import { parseProject } from '@/engine/export/project';
@@ -465,6 +465,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       </div>
       {done && <p className="flex items-center gap-1.5 text-[12px] text-[var(--color-ok)]"><CheckCircle2 size={14} />{done}</p>}
       {error && <Note tone="warn">{error}</Note>}
+      {!compact && <PrintPrepSection />}
       {!compact && <CostSection />}
       {!compact && (
         <>

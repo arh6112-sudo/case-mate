@@ -459,6 +459,41 @@ export function AccessoriesPanel() {
   );
 }
 
+// ---------------------------------------------------------------- Print preparation
+/** Orientation and generic slicer starting points. Derived from profiles, never from a sliced toolpath. */
+export function PrintPrepSection() {
+  const g = useEditor((s) => s.geometry);
+  const design = useEditor((s) => s.design);
+  const material = findMaterial(design.materialId);
+  const printer = findPrinter(design.printerId);
+  if (!g) return null;
+  const nozzle = printer?.nozzle ?? 0.4;
+  const flexible = material.flexibility === 'flexible';
+  const layer = printer ? printer.layerHeight.default : 0.2;
+  const ew = +(nozzle * 1.125).toFixed(2);
+  const walls = Math.max(2, Math.ceil(design.params.wall / ew));
+  const size = g.stats.bbox.max.map((v, i) => v - g.stats.bbox.min[i]);
+  const fits = printer ? [[size[0], size[1]], [size[1], size[0]]].some(([a, b]) => a <= printer.buildVolume[0] && b <= printer.buildVolume[1]) && size[2] <= printer.buildVolume[2] : null;
+  const embossed = design.layers.some((l) => l.visible && l.mode === 'emboss') || (design.params.pattern !== 'none' && design.params.patternMode === 'emboss');
+  return (
+    <Section title="Print preparation" aside={<Badge>generic suggestions</Badge>}>
+      <div className="field grid grid-cols-2 gap-x-3 gap-y-1 rounded-2xl p-3 text-[12px]">
+        <span className="ink-3">Orientation</span><span className="text-right">Back on the plate (recommended)</span>
+        <span className="ink-3">Footprint</span><span className="text-right tabular-nums">{size[0].toFixed(1)} × {size[1].toFixed(1)} × {size[2].toFixed(1)} mm</span>
+        <span className="ink-3">Build volume</span><span className="text-right">{fits === null ? 'no printer selected' : fits ? `fits ${printer!.model}` : `exceeds ${printer!.model}`}</span>
+        <span className="ink-3">Supports</span><span className="text-right">{embossed ? 'raised back features: supports or a raft may be needed' : 'usually none (lip and port roofs bridge)'}</span>
+        <span className="ink-3">Layer height</span><span className="text-right">{layer} mm</span>
+        <span className="ink-3">Line width</span><span className="text-right">{ew} mm ({nozzle} mm nozzle)</span>
+        <span className="ink-3">Walls</span><span className="text-right">{walls} (sidewall {design.params.wall.toFixed(1)} mm)</span>
+        <span className="ink-3">Infill</span><span className="text-right">{flexible ? '100 % (or 4+ walls)' : '40–100 % gyroid'}</span>
+        <span className="ink-3">Nozzle / bed</span><span className="text-right">{material.nozzleTemp.join('–')} / {material.bedTemp.join('–')} °C</span>
+        <span className="ink-3">Notes</span><span className="text-right">{[flexible && 'slow (≈20–30 mm/s), minimal retraction', material.requiresEnclosure && 'enclosure', material.prefersDirectDrive && 'direct drive'].filter(Boolean).join(' · ') || '—'}</span>
+      </div>
+      <p className="text-[11px] ink-3">Starting points from the generic {material.name} profile{printer ? ` and the ${printer.model} specification` : ''}, not verified settings for your machine. Use your slicer's validated profile for {material.name}; print time and exact filament use come from the slicer.</p>
+    </Section>
+  );
+}
+
 // ---------------------------------------------------------------- Cost
 const COST_KEY = 'casestudio.cost';
 function readCost(): CostAssumptions {

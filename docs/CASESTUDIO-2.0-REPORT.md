@@ -37,7 +37,7 @@ Test results: see [Test and build results](#test-and-build-results) at the end.
 | 28 | Personal printer management | Partially implemented (pre-existing) | Custom printers; no multiple configurations per printer. |
 | 29 | Material library / filament inventory | Not implemented (beyond pre-existing library) | |
 | 30 | Printability validation | Implemented and automatically tested | Added QR module checks and verification-aware profile check to the existing suite. |
-| 31 | Orientation / manufacturing prep | Not implemented | Back-down orientation is fixed. |
+| 31 | Orientation / manufacturing prep | Partially implemented | Export → Print preparation: recommended back-down orientation, build-volume fit, support hint, generic layer height, line width, wall count, infill and temperatures (labelled generic). Orientation cannot be changed and is not written into exports. |
 | 32 | Consumption and cost | Implemented and automatically tested | Solid-model or slicer mass, filament length, electricity/machine only with entered time, labour, failure allowance (`engine/cost.ts`). |
 | 33 | Export engine | Implemented and automatically tested (pre-existing + calibration) | Visualisation exports labelled; STL colour limitation stated. |
 | 34 | Slicer integration | Not implemented | Standard files only; no G-code, no direct printing (by design). |
