@@ -1,0 +1,382 @@
+{
+ "generated": "2026-12-04T10:24:52.409Z",
+ "findings": [
+  {
+   "kind": "export",
+   "phone": "apple-iphone-16-pro",
+   "mode": "single",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 19655.678133935027
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 696384,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 19677.112,
+      "size": [
+       76.45,
+       152.91,
+       14.08
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 1,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3",
+      "flash-1",
+      "mic-1"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": null,
+    "minWallPair": ""
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 144222,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 18976.755,
+      "size": [
+       74.75,
+       152.91,
+       10.6
+      ]
+     },
+     {
+      "name": "Camera lip + Button covers",
+      "problems": [],
+      "volume": 700.393,
+      "size": [
+       76.45,
+       106.2529,
+       10.901
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "google-pixel-9-pro",
+   "mode": "separate",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 23280.08925948994
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 649684,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 23286.77,
+      "size": [
+       76.15,
+       156.1,
+       14.05
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 1,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3",
+      "flash-1",
+      "sensor-1"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": null,
+    "minWallPair": ""
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 138301,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 21583.229,
+      "size": [
+       75.3,
+       156.1,
+       10.85
+      ]
+     },
+     {
+      "name": "Camera surround + Button covers",
+      "problems": [],
+      "volume": 1703.517,
+      "size": [
+       67.9,
+       57.5,
+       10.746
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "samsung-galaxy-s23-fe",
+   "mode": "separate",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24487.028114247496
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 644584,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 24498.395,
+      "size": [
+       80.65,
+       161.3,
+       12.25
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 2,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": 2.65,
+    "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 146042,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 23958.278,
+      "size": [
+       79.8,
+       161.3,
+       10.55
+      ]
+     },
+     {
+      "name": "Camera surround + Button covers",
+      "problems": [],
+      "volume": 540.107,
+      "size": [
+       24.65,
+       63.55,
+       8.9962
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "samsung-galaxy-s26-ultra",
+   "mode": "single",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 24210.83107212717
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 666184,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 24243.807,
+      "size": [
+       82.25,
+       166.9,
+       12.45
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 4,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": 0.95,
+    "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 141827,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 23698.733,
+      "size": [
+       81.4,
+       166.9,
+       10.25
+      ]
+     },
+     {
+      "name": "Camera lip + Button covers",
+      "problems": [],
+      "volume": 545.072,
+      "size": [
+       28.9,
+       68,
+       9.3462
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "flows",
+   "undoRedo": {
+    "after": 2.4,
+    "undo": 1.8,
+    "redo": 2.4
+   },
+   "text": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 25673.860089088877
+   },
+   "layers": 1,
+   "reload": {
+    "phone": "google-pixel-9-pro",
+    "wall": 2.4,
+    "layers": 1
+   }
+  }
+ ],
+ "diagnostics": {
+  "exports": {
+   "consoleErrors": [],
+   "pageErrors": [],
+   "failedRequests": [
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/1329d575.a51c18de9c30ca2f.js",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/icon.svg?e644a8e9fff0f647",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/bd904a5c-81b41b99163d04f3.js",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/b536a0f1.ff85321c1933a7e2.js",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/5788.0fa187cd22eae1f5.js",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/1265.fd08af49c62b4fa6.js",
+    "net::ERR_ABORTED https://case-mate.arh6112.workers.dev/_next/static/chunks/0f8af13e.572692a95167a36f.js"
+   ],
+   "webglErrors": [],
+   "notes": []
+  },
+  "flows": {
+   "consoleErrors": [
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED",
+    "Failed to load resource: net::ERR_NETWORK_IO_SUSPENDED"
+   ],
+   "pageErrors": [],
+   "failedRequests": [
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/css/4508dbddddd3ab10.css",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/css/1ca513f9b5b51c35.css",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/webpack-e646cfdaf110608c.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/4bd1b696-f785427dddbba9fb.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/1255-caa42d4444371779.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/main-app-071a5d536381c5dc.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/app/layout-cf73bd8eee0be0c4.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/7500-9440609e88d6aaae.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/4879-2729ac29180535bc.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/4121-6e7468aba5c78433.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/6117-cd732c898fae3a16.js",
+    "net::ERR_NETWORK_IO_SUSPENDED https://case-mate.arh6112.workers.dev/_next/static/chunks/app/page-4e631b371ae76b71.js"
+   ],
+   "webglErrors": [],
+   "notes": []
+  }
+ }
+}

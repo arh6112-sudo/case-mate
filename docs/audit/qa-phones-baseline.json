@@ -1,0 +1,9591 @@
+{
+ "summary": {
+  "generated": "2026-12-04T10:20:24.388Z",
+  "cases": 368,
+  "separateMerged": 22,
+  "separateMergedUnreported": 22,
+  "thinWallUnreported": 46,
+  "coveredOrObstructed": 0,
+  "unintendedGapsUnreported": 67
+ },
+ "rows": [
+  {
+   "phone": "apple-iphone-17-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -0.048666904932090915,
+      71.87467425712244
+     ],
+     "area": 48.97
+    }
+   ],
+   "minWall": 1.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-17-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.92260092272204,
+      76.94546136101499
+     ],
+     "area": 2.17
+    },
+    {
+     "centroid": [
+      -34.91043879907621,
+      76.97513856812934
+     ],
+     "area": 2.17
+    }
+   ],
+   "minWall": 1.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-17-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      0,
+      63.99311246200609
+     ],
+     "area": 41.13
+    }
+   ],
+   "minWall": 1.85,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-17-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.85,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-air",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-air",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -36.06471014492754,
+      63.41608695652174
+     ],
+     "area": 3.45
+    },
+    {
+     "centroid": [
+      36.064710144927545,
+      63.41608695652174
+     ],
+     "area": 3.45
+    },
+    {
+     "centroid": [
+      0,
+      76.83512825421133
+     ],
+     "area": 26.12
+    }
+   ],
+   "minWall": 1.65,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-air",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-air",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -36.26795774647887,
+      63.39
+     ],
+     "area": 0.71
+    },
+    {
+     "centroid": [
+      36.267957746478885,
+      63.39
+     ],
+     "area": 0.71
+    },
+    {
+     "centroid": [
+      0,
+      77.03972250252271
+     ],
+     "area": 4.96
+    }
+   ],
+   "minWall": 1.65,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-17",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.652889182058054,
+      52.44091487897212
+     ],
+     "area": 21.79
+    },
+    {
+     "centroid": [
+      22.26117142857143,
+      73.61745714285715
+     ],
+     "area": 4.38
+    }
+   ],
+   "minWall": 0.5,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-17",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-17",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.8429572256646,
+      52.36276134319408
+     ],
+     "area": 12.51
+    },
+    {
+     "centroid": [
+      22.118529411764705,
+      73.87019607843138
+     ],
+     "area": 1.28
+    }
+   ],
+   "minWall": 0.5,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-16-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.416073418739593,
+      70.55333113115412
+     ],
+     "area": 87.04
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-16-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      29.51542709682812,
+      70.41396192904008
+     ],
+     "area": 59.82
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-16-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      25.161672909420616,
+      63.62795728172657
+     ],
+     "area": 84.1
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-16-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      26.22279701885138,
+      63.37823542306007
+     ],
+     "area": 57.03
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-16-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      35.53910148975791,
+      62.83334885164494
+     ],
+     "area": 32.22
+    }
+   ],
+   "minWall": 0.55,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-16-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      38.033248031496065,
+      58.165329724409446
+     ],
+     "area": 15.24
+    },
+    {
+     "centroid": [
+      25.38726439790576,
+      79.53239528795811
+     ],
+     "area": 1.91
+    }
+   ],
+   "minWall": 0.55,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-16",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.777780040733205,
+      51.453553971486755
+     ],
+     "area": 24.55
+    },
+    {
+     "centroid": [
+      22.344029779058598,
+      72.65727185398654
+     ],
+     "area": 5.21
+    }
+   ],
+   "minWall": 0.5,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-16",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-16",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.96989843489844,
+      51.34712287712288
+     ],
+     "area": 15.02
+    },
+    {
+     "centroid": [
+      22.191539509536785,
+      72.91107629427793
+     ],
+     "area": 1.84
+    }
+   ],
+   "minWall": 0.5,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-16e",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-16e",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "lens-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-16e",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-16e",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "lens-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-15-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.913067253849746,
+      68.86825332477835
+     ],
+     "area": 85.72
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-15-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.994673286354903,
+      68.67791266282298
+     ],
+     "area": 58.54
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-15-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      24.639818895261094,
+      62.0286311500151
+     ],
+     "area": 82.83
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-15-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      25.676498050114304,
+      61.72024093415214
+     ],
+     "area": 55.77
+    }
+   ],
+   "minWall": 0.9,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-15-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      30.390425038336026,
+      71.94804427318837
+     ],
+     "area": 63.58
+    }
+   ],
+   "minWall": 1.966,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-15-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      31.417044694436,
+      72.38155366372757
+     ],
+     "area": 41.11
+    }
+   ],
+   "minWall": 1.966,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-15",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.05168527491047,
+      65.04978091426165
+     ],
+     "area": 59.34
+    }
+   ],
+   "minWall": 1.966,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-15",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-15",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.005034183984293,
+      65.34612604075002
+     ],
+     "area": 36.93
+    }
+   ],
+   "minWall": 1.966,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-14-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.386830078654732,
+      69.76687855980472
+     ],
+     "area": 73.74
+    }
+   ],
+   "minWall": 1.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-14-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      29.96753202344768,
+      69.3801237516283
+     ],
+     "area": 46.06
+    }
+   ],
+   "minWall": 1.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-14-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      25.094897858377728,
+      62.89683643227605
+     ],
+     "area": 70.86
+    }
+   ],
+   "minWall": 1.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-14-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      26.140470061555682,
+      62.64639059876889
+     ],
+     "area": 44.68
+    }
+   ],
+   "minWall": 1.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-14-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-plus",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      30.70920267120832,
+      72.10386384008606
+     ],
+     "area": 55.78
+    }
+   ],
+   "minWall": 2.46,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-14-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14-plus",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      32.055403370383644,
+      72.18802796701327
+     ],
+     "area": 34.86
+    }
+   ],
+   "minWall": 2.46,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-14",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.27900818963744,
+      64.8808683484917
+     ],
+     "area": 60.75
+    }
+   ],
+   "minWall": 2.425,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-14",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-14",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.147074182839635,
+      65.17393194586313
+     ],
+     "area": 39.16
+    }
+   ],
+   "minWall": 2.425,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-13-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      29.57182979158153,
+      69.89758105162784
+     ],
+     "area": 73.41
+    }
+   ],
+   "minWall": 0.95,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-13-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      30.704138586810956,
+      70.12046981303905
+     ],
+     "area": 46.67
+    }
+   ],
+   "minWall": 0.95,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-13-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      26.087653278834196,
+      62.660806824240275
+     ],
+     "area": 70.34
+    }
+   ],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-13-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.17065083352363,
+      62.75073704042019
+     ],
+     "area": 43.79
+    }
+   ],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-13",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.605461586769945,
+      65.17956667364456
+     ],
+     "area": 59.71
+    }
+   ],
+   "minWall": 2.602,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-13",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      28.733794959473155,
+      65.24332573454913
+     ],
+     "area": 39.48
+    }
+   ],
+   "minWall": 2.602,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-13-mini",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-mini",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      24.384794072690223,
+      58.084704908288046
+     ],
+     "area": 58.88
+    }
+   ],
+   "minWall": 2.159,
+   "minWallPair": "lens-1 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-13-mini",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-13-mini",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      24.951381381381385,
+      58.21770270270271
+     ],
+     "area": 41.63
+    }
+   ],
+   "minWall": 2.159,
+   "minWallPair": "lens-1 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-12-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      30.568559160305348,
+      70.97078978273635
+     ],
+     "area": 34.06
+    }
+   ],
+   "minWall": 0.75,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-12-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      35.339836448598135,
+      73.6970067497404
+     ],
+     "area": 9.63
+    }
+   ],
+   "minWall": 0.75,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-12-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      31.429848484848492,
+      69.07832859848486
+     ],
+     "area": 5.28
+    }
+   ],
+   "minWall": 0.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-12-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      31.94068584070797,
+      69.28845132743363
+     ],
+     "area": 1.13
+    }
+   ],
+   "minWall": 0.25,
+   "minWallPair": "lens-3 | flash-1"
+  },
+  {
+   "phone": "apple-iphone-12",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-12",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-12-mini",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-mini",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      25.13089529590289,
+      57.25155032878098
+     ],
+     "area": 24.71
+    }
+   ],
+   "minWall": 1,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-12-mini",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "mic-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-12-mini",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      27.70030246452577,
+      58.08521284540702
+     ],
+     "area": 6.7
+    }
+   ],
+   "minWall": 1,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "apple-iphone-se-3",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-se-3",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-se-3",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-se-3",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1,
+   "minWallPair": "flash-1 | mic-1"
+  },
+  {
+   "phone": "apple-iphone-11-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro-max",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro-max",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11-pro",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11",
+   "brand": "Apple",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "apple-iphone-11",
+   "brand": "Apple",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 0,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s26-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+  },
+  {
+   "phone": "samsung-galaxy-s26-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.05,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+  },
+  {
+   "phone": "samsung-galaxy-s26-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.05,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s26-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s26-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s25-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s25-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-edge",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.4,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-edge",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 3.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-edge",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.4,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-edge",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 3.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s25-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s25-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s24-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s24-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s24-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s24-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s23-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s23-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s23-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23-fe",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.65,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s23-fe",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.65,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s22-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s22-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s22-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s22-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s22-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s22-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.49810666768424,
+      63.324665471011734
+     ],
+     "area": 98.27
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s22-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s22-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.77835818497333,
+      63.548828652227016
+     ],
+     "area": 77.8
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s22",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s22",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      31.96718296614723,
+      57.96882186996238
+     ],
+     "area": 93.05
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s22",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s22",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      32.248077840231645,
+      58.15233094873105
+     ],
+     "area": 73.39
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s21-ultra",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      30.730958856158114,
+      65.21582162026317
+     ],
+     "area": 139.27
+    }
+   ],
+   "minWall": 1.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "samsung-galaxy-s21-ultra",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 6,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      31.29226648830988,
+      65.05158136559265
+     ],
+     "area": 107.46
+    }
+   ],
+   "minWall": 1.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s21-plus",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.20020593080726,
+      65.17587658904817
+     ],
+     "area": 101.67
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s21-plus",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      34.557181499781095,
+      65.30363531177684
+     ],
+     "area": 79.95
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s21",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      32.19810666768424,
+      60.47466547101173
+     ],
+     "area": 98.27
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-s21",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 0.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-s21",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      32.47678107249447,
+      60.71361718173358
+     ],
+     "area": 77.9
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a56",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a56",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-a56",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a56",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-a36",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a36",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-a36",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.95,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a36",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "samsung-galaxy-a16",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a16",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a16",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a16",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a55",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a55",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a55",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a55",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a35",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a35",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a35",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a35",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a54",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a54",
+   "brand": "Samsung",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "samsung-galaxy-a54",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.45,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "samsung-galaxy-a54",
+   "brand": "Samsung",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-3 | lens-2"
+  },
+  {
+   "phone": "google-pixel-10-pro-xl",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10-pro-xl",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-10-pro-xl",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10-pro-xl",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-10-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-10",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro-xl",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro-xl",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9-pro-xl",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro-xl",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-9",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.65,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.7,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "google-pixel-9a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 2.7,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-9a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "google-pixel-8-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -37.46655299055613,
+      53.8
+     ],
+     "area": 14.3
+    },
+    {
+     "centroid": [
+      37.46655299055615,
+      53.8
+     ],
+     "area": 14.3
+    }
+   ],
+   "minWall": 13.3,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "google-pixel-8-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -37.67069504569504,
+      53.8
+     ],
+     "area": 10.4
+    },
+    {
+     "centroid": [
+      37.670695045695055,
+      53.8
+     ],
+     "area": 10.4
+    }
+   ],
+   "minWall": 13.3,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "google-pixel-8",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -34.615150659133704,
+      49.25
+     ],
+     "area": 13.28
+    },
+    {
+     "centroid": [
+      34.615150659133725,
+      49.25
+     ],
+     "area": 13.28
+    }
+   ],
+   "minWall": 20.1,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-8",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -34.81893782383419,
+      49.25
+     ],
+     "area": 9.65
+    },
+    {
+     "centroid": [
+      34.81893782383421,
+      49.25
+     ],
+     "area": 9.65
+    }
+   ],
+   "minWall": 20.1,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-8a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -35.564968652037614,
+      51.05
+     ],
+     "area": 12.76
+    },
+    {
+     "centroid": [
+      35.56496865203763,
+      51.05
+     ],
+     "area": 12.76
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "google-pixel-8a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-8a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -35.76877358490566,
+      51.05
+     ],
+     "area": 9.28
+    },
+    {
+     "centroid": [
+      35.76877358490567,
+      51.05
+     ],
+     "area": 9.28
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "google-pixel-7-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7-pro",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -37.516438240270716,
+      52.45
+     ],
+     "area": 14.78
+    },
+    {
+     "centroid": [
+      37.516438240270745,
+      52.45
+     ],
+     "area": 14.78
+    }
+   ],
+   "minWall": 13.4,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "google-pixel-7-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7-pro",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -37.72041647277803,
+      52.45
+     ],
+     "area": 10.75
+    },
+    {
+     "centroid": [
+      37.720416472778055,
+      52.45
+     ],
+     "area": 10.75
+    }
+   ],
+   "minWall": 13.4,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "google-pixel-7",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -35.81559441826748,
+      50.3
+     ],
+     "area": 13.8
+    },
+    {
+     "centroid": [
+      35.81559441826749,
+      50.3
+     ],
+     "area": 13.8
+    }
+   ],
+   "minWall": 22.5,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-7",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2"
+    ]
+   ],
+   "unintended": [
+    {
+     "centroid": [
+      -36.01951645064805,
+      50.3
+     ],
+     "area": 10.03
+    },
+    {
+     "centroid": [
+      36.01951645064806,
+      50.3
+     ],
+     "area": 10.03
+    }
+   ],
+   "minWall": 22.5,
+   "minWallPair": "lens-1+lens-2 | flash-1"
+  },
+  {
+   "phone": "google-pixel-7a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7a",
+   "brand": "Google",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -35.664968652037615,
+      50.5
+     ],
+     "area": 12.76
+    },
+    {
+     "centroid": [
+      35.664968652037615,
+      50.5
+     ],
+     "area": 12.76
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "google-pixel-7a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "google-pixel-7a",
+   "brand": "Google",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "review"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [
+    {
+     "centroid": [
+      -35.868773584905654,
+      50.5
+     ],
+     "area": 9.28
+    },
+    {
+     "centroid": [
+      35.86877358490567,
+      50.5
+     ],
+     "area": 9.28
+    }
+   ],
+   "minWall": 0.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "xiaomi-15-ultra",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-15-ultra",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 6.067,
+   "minWallPair": "lens-2 | flash-1"
+  },
+  {
+   "phone": "xiaomi-15-ultra",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-15-ultra",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 6.067,
+   "minWallPair": "lens-2 | flash-1"
+  },
+  {
+   "phone": "xiaomi-15",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-15",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.1,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-15",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-15",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.1,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14-ultra",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14-ultra",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 5.359,
+   "minWallPair": "lens-2 | flash-1"
+  },
+  {
+   "phone": "xiaomi-14-ultra",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "lens-4",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14-ultra",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 5.359,
+   "minWallPair": "lens-2 | flash-1"
+  },
+  {
+   "phone": "xiaomi-14t-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14t-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.2,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14t-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14t-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.2,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14t",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14t",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.2,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14t",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14t",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.2,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-14",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-14",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-13-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-13-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.1,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-13-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-13-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.1,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-13",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-13",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "xiaomi-13",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "xiaomi-13",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "redmi-note-14-pro-5g",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-14-pro-5g",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "redmi-note-14-pro-5g",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-14-pro-5g",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "redmi-note-13-pro-plus",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-13-pro-plus",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.392,
+   "minWallPair": "flash-1 | lens-3"
+  },
+  {
+   "phone": "redmi-note-13-pro-plus",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-13-pro-plus",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.392,
+   "minWallPair": "flash-1 | lens-3"
+  },
+  {
+   "phone": "redmi-note-13-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-13-pro",
+   "brand": "Xiaomi",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.011,
+   "minWallPair": "flash-1 | lens-3"
+  },
+  {
+   "phone": "redmi-note-13-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "redmi-note-13-pro",
+   "brand": "Xiaomi",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.011,
+   "minWallPair": "flash-1 | lens-3"
+  },
+  {
+   "phone": "oneplus-13",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.711,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-13",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 6.5,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-13",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.711,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-13",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 6.5,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-13r",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-13r",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 2.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "oneplus-13r",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-13r",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 2.3,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "oneplus-13s",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-13s",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.55,
+   "minWallPair": "lens-1 | lens-2"
+  },
+  {
+   "phone": "oneplus-13s",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-13s",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.55,
+   "minWallPair": "lens-1 | lens-2"
+  },
+  {
+   "phone": "oneplus-12",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.745,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-12",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 4.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-12",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.745,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-12",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 4.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-12r",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.745,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-12r",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 4.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-12r",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.745,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-12r",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 4.7,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-11",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.726,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-11",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 5.6,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-11",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 2,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.726,
+   "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+  },
+  {
+   "phone": "oneplus-11",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 4,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 5.6,
+   "minWallPair": "lens-3 | lens-1"
+  },
+  {
+   "phone": "oneplus-nord-4",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-nord-4",
+   "brand": "OnePlus",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.05,
+   "minWallPair": "lens-1 | lens-2"
+  },
+  {
+   "phone": "oneplus-nord-4",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "flash-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "oneplus-nord-4",
+   "brand": "OnePlus",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.05,
+   "minWallPair": "lens-1 | lens-2"
+  },
+  {
+   "phone": "motorola-edge-50-ultra",
+   "brand": "Motorola",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "motorola-edge-50-ultra",
+   "brand": "Motorola",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "motorola-edge-50-ultra",
+   "brand": "Motorola",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "motorola-edge-50-ultra",
+   "brand": "Motorola",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "motorola-edge-50",
+   "brand": "Motorola",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "motorola-edge-50",
+   "brand": "Motorola",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "motorola-edge-50",
+   "brand": "Motorola",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 1,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3",
+     "flash-1",
+     "sensor-1"
+    ]
+   ],
+   "unintended": [],
+   "minWall": null,
+   "minWallPair": ""
+  },
+  {
+   "phone": "motorola-edge-50",
+   "brand": "Motorola",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 0.8,
+   "minWallPair": "lens-2 | lens-1"
+  },
+  {
+   "phone": "sony-xperia-1-vi",
+   "brand": "Sony",
+   "material": "tpu-95a",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.75,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "sony-xperia-1-vi",
+   "brand": "Sony",
+   "material": "tpu-95a",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.75,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "sony-xperia-1-vi",
+   "brand": "Sony",
+   "material": "pla",
+   "mode": "single",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 3,
+   "covered": [],
+   "obstructed": [],
+   "shared": [
+    [
+     "lens-1",
+     "lens-2",
+     "lens-3"
+    ]
+   ],
+   "unintended": [],
+   "minWall": 1.75,
+   "minWallPair": "sensor-1 | flash-1"
+  },
+  {
+   "phone": "sony-xperia-1-vi",
+   "brand": "Sony",
+   "material": "pla",
+   "mode": "separate",
+   "checks": {
+    "watertight": "pass",
+    "self-intersection": "pass",
+    "disconnected": "pass",
+    "camera": "pass",
+    "camera-shape": "pass"
+   },
+   "engineReportsCamera": false,
+   "holes": 5,
+   "covered": [],
+   "obstructed": [],
+   "shared": [],
+   "unintended": [],
+   "minWall": 1.75,
+   "minWallPair": "sensor-1 | flash-1"
+  }
+ ]
+}
