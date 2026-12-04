@@ -6,7 +6,8 @@ import {
   Camera, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
-import { getMaterials, getPhones, findPrinter } from '@/data/registry';
+import { getMaterials, getPhones, findPhone, findPrinter } from '@/data/registry';
+import { criticalIssues, waitForCurrentGeometry } from './exportGuard';
 import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
@@ -432,6 +433,17 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const fails = g?.checks.filter((c) => c.status === 'fail') ?? [];
   const printer = findPrinter(design.printerId);
+  const phone = findPhone(design.phoneId);
+  const stale = useEditor((s) => s.geometryRevision < s.designRevision || s.geometryStatus === 'working');
+  // critical geometry errors block manufacturing formats (STL / 3MF); visual formats stay available
+  const blockers = stale ? [] : criticalIssues(g);
+  const manufacturing = (fmt: ExportFormat) => run(fmt, async () => {
+    // never export while a regeneration is pending: wait for geometry of the CURRENT design, then re-check it
+    const current = await waitForCurrentGeometry();
+    const b = criticalIssues(current);
+    if (b.length) throw new Error(`Export blocked: ${b[0]}`);
+    return exportDesign(useEditor.getState().design, fmt);
+  });
   const run = async (id: string, fn: () => Promise<number | void>) => {
     setBusy(id); setError(null); setDone(null);
     try {
@@ -440,9 +452,9 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
     } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
   };
   const file = (fmt: ExportFormat) => run(fmt, () => exportDesign(design, fmt));
-  const items: { id: string; title: string; desc: string; action: () => void; primary?: boolean }[] = [
-    { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => file('3mf'), primary: true },
-    { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => file('stl') },
+  const items: { id: string; title: string; desc: string; action: () => void; primary?: boolean; mfg?: boolean }[] = [
+    { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => manufacturing('3mf'), primary: true, mfg: true },
+    { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => manufacturing('stl'), mfg: true },
     { id: 'obj', title: 'OBJ + MTL', desc: 'Visualisation: geometry with colour materials for design tools.', action: () => file('obj') },
     { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${slug(design.name)}.glb`, 'model/gltf-binary'); return b.byteLength; }) },
     { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${slug(design.name)}.png`, 'image/png'); return b.size; }) },
@@ -450,10 +462,24 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   ];
   return (
     <div className="space-y-5">
-      {fails.length > 0 && <Note tone="warn">{fails.length} check{fails.length > 1 ? 's' : ''} failed: {fails.map((f) => f.label).join(', ')}. You can still export, but review them first.</Note>}
+      {blockers.length > 0 ? (
+        <div data-testid="export-blocked" role="alert" className="rounded-2xl bg-[var(--color-bad)]/10 p-3 text-[12px] leading-relaxed">
+          <p className="font-semibold text-[var(--color-bad)]">STL and 3MF export is blocked</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 ink-2">{blockers.slice(0, 5).map((b) => <li key={b}>{b}</li>)}</ul>
+          <p className="mt-1.5 text-[11px] ink-3">Resolve these first (see Check). The case would not print as a valid, independent solid.</p>
+        </div>
+      ) : fails.length > 0 && <Note tone="warn">{fails.length} check{fails.length > 1 ? 's' : ''} failed: {fails.map((f) => f.label).join(', ')}. You can still export, but review them first.</Note>}
+      {stale && <p className="flex items-center gap-1.5 text-[12px] ink-3"><Loader2 size={13} className="animate-spin" />Geometry is regenerating; manufacturing exports wait for the current design.</p>}
+      {phone.verification !== 'print-tested' && (
+        <Note tone="warn">
+          {phone.verification === 'demonstration'
+            ? `${phone.model}: camera, button and port positions are estimates, not measurements. Print a calibration coupon or a test print before relying on the fit.`
+            : `${phone.model}: dimensions come from documented measurements, but this profile has not been print-tested. Only a test print confirms the fit.`}
+        </Note>
+      )}
       <div className="space-y-1.5">
         {items.map((it) => (
-          <button key={it.id} onClick={it.action} disabled={!!busy}
+          <button key={it.id} onClick={it.action} disabled={!!busy || (it.mfg && blockers.length > 0)} data-testid={`export-${it.id}`}
             className={cx('flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] disabled:opacity-50', it.primary ? 'bg-[var(--ink)] text-[var(--bg-1)]' : 'field')}>
             <div className="flex-1">
               <div className="text-[13.5px] font-semibold">{it.title}</div>
