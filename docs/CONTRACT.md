@@ -48,3 +48,23 @@ Integration points between workstreams:
 - 3 → 4: `components/drawing/DrawingWorkspace.tsx` exports `DrawingWorkspace()` (self-contained, reads the stores). 4 mounts it for `workspaceView === '2d' | 'split'` and adds the 3D/2D/Split selector.
 - 1 → 3/4: `EngineResult.camera` and `EngineResult.features` are populated by the pipeline; the camera layout can also be computed synchronously with `resolveCameraLayout` for instant UI feedback.
 - 1 ↔ 2: lens / back-feature `id` and `protrusion` fields are optional profile additions; ids default to the ordering rule above.
+
+## Test ids (stable selectors for browser tests)
+
+| Element | `data-testid` |
+| --- | --- |
+| Workspace selector buttons | `workspace-view-3d`, `workspace-view-2d`, `workspace-view-split` |
+| Split divider | `split-divider` |
+| 2D workspace root | `drawing-workspace` (attribute `data-geometry-revision` = geometry revision drawn) |
+| 2D toolbar | `drawing-views-button`, `drawing-dimensions-button`, `drawing-section-button`, `drawing-measure-button`, `drawing-settings-button`, `drawing-export-button`, `drawing-fit-button`, `drawing-zoom-in`, `drawing-zoom-out` |
+| View menu entries | `drawing-view-<front|back|left|right|top|bottom|iso|all|section|detail>` |
+| A drawn view | `drawing-view-panel-<viewId>` |
+| Dimension annotation | `dim-<dimensionId>` with `data-role="driving|reference"` and `data-value` (mm) |
+| Inline dimension editor | `dim-input`; error message `dim-error` |
+| Camera opening (properties panel row) | `camera-opening-<openingId>` |
+| Camera adjust mode | `camera-adjust-global`, `camera-adjust-individual` |
+| Camera opening numeric inputs | `camera-field-<field>` (field from `CameraOpeningField`) |
+| Camera conflict message | `camera-conflict` |
+| Export buttons | `export-stl`, `export-3mf`; blocked notice `export-blocked` |
+
+The store is exposed as `window.__casestudio` when the studio URL has `?debug` (existing behaviour).
