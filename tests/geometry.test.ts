@@ -51,10 +51,11 @@ describe('parametric case generation', () => {
     expect(volumes.rugged).toBeGreaterThan(volumes.slim);
   });
 
-  it('is watertight and connected for every phone with flexible and rigid materials (slim + rugged)', async () => {
+  // one test per phone keeps each synchronous block short (runner stays responsive) and names the failing phone
+  it.each(builtinPhones.map((p) => [p.id, p] as const))('%s: watertight and connected with flexible and rigid materials (slim + rugged)', async (_id, phone) => {
     const wasm = await wasmP;
     const failures: string[] = [];
-    for (const phone of builtinPhones) {
+    {
       for (const materialId of ['tpu-95a', 'pla']) {
         for (const style of ['slim', 'rugged'] as const) {
           const s = caseStyles.find((c) => c.id === style)!;
@@ -67,15 +68,15 @@ describe('parametric case generation', () => {
     }
     if (failures.length) console.error(failures.join('\n'));
     expect(failures).toEqual([]);
-  }, 600000);
+  }, 120000);
 
-  it('is watertight and connected for every material × style on representative body types', async () => {
+  // thin (Air, S25 Edge), rounded sides (11), flat sides (14 Pro), Ultra with S Pen, circular camera, Pixel bar, compact
+  const REPS = ['apple-iphone-air', 'samsung-galaxy-s25-edge', 'apple-iphone-11', 'apple-iphone-14-pro', 'samsung-galaxy-s24-ultra', 'oneplus-13', 'google-pixel-8', 'apple-iphone-13-mini', 'xiaomi-15-ultra', 'sony-xperia-1-vi'];
+  it.each(REPS)('%s: watertight and connected for every material × style', async (phoneId) => {
     const wasm = await wasmP;
     const { builtinMaterials } = await import('@/data/materials');
     const failures: string[] = [];
-    // thin (Air, S25 Edge), rounded sides (11), flat sides (14 Pro), Ultra with S Pen, circular camera, Pixel bar, compact
-    const reps = ['apple-iphone-air', 'samsung-galaxy-s25-edge', 'apple-iphone-11', 'apple-iphone-14-pro', 'samsung-galaxy-s24-ultra', 'oneplus-13', 'google-pixel-8', 'apple-iphone-13-mini', 'xiaomi-15-ultra', 'sony-xperia-1-vi'];
-    for (const phone of builtinPhones.filter((p) => reps.includes(p.id))) {
+    for (const phone of builtinPhones.filter((p) => p.id === phoneId)) {
       for (const material of builtinMaterials) {
         for (const s of caseStyles) {
           const d = createDefaultDesign();
@@ -87,7 +88,7 @@ describe('parametric case generation', () => {
     }
     if (failures.length) console.error(failures.join('\n'));
     expect(failures).toEqual([]);
-  }, 300000);
+  }, 120000);
 
   it('applies physical textures and grip as real geometry', async () => {
     const wasm = await wasmP;

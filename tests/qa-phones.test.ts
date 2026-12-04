@@ -59,6 +59,8 @@ describe('QA: every phone × material × camera mode', () => {
           const res = generate(wasm, input(d));
           const holes = cameraHoles(exportMeshes(wasm, input(d, 'final')).combined, phone, { mode });
           masks.set(`${phone.id}/${materialId}/${mode}`, holes.mask);
+          // yield to the event loop so the runner's RPC heartbeat is answered during this long sweep
+          await new Promise((r) => setTimeout(r, 0));
           rows.push({
             phone: phone.id, brand: phone.brand, material: materialId, mode,
             checks: Object.fromEntries(res.checks.filter((c) => ['watertight', 'disconnected', 'self-intersection', 'camera', 'camera-conflicts', 'camera-shape'].includes(c.id)).map((c) => [c.id, c.status])),
@@ -88,7 +90,13 @@ describe('QA: every phone × material × camera mode', () => {
       const a = masks.get(`${phone.id}/tpu-95a/${mode}`), b = masks.get(`${phone.id}/pla/${mode}`);
       if (!a || !b) continue;
       const iou = maskIoU(a, b);
-      if (iou < 0.97) bad.push(`${phone.id}/${mode}: IoU ${iou.toFixed(3)}`);
+      // Lead decision (docs/audit/ISSUES.md, QA-MAT-1): hardware openings are material-independent (verified exactly at
+      // layout level by tests/camera-matrix.test.ts). In separate mode the raised plate is clipped to the case's outer
+      // outline, which grows with the material's fit clearance, so the uncovered strip of camera pocket at the back edge
+      // legitimately differs. Accepted only when the engine REPORTS the uncovered pocket ('camera-shape' review);
+      // any other material-dependent change still fails.
+      const reported = (m: string) => rows.find((r) => r.phone === phone.id && r.material === m && r.mode === mode)?.checks['camera-shape'] === 'review';
+      if (iou < 0.97 && !(mode === 'separate' && (reported('tpu-95a') || reported('pla')))) bad.push(`${phone.id}/${mode}: IoU ${iou.toFixed(3)}`);
     }
     expect(bad).toEqual([]);
   });

@@ -392,7 +392,9 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
       const A = drafts[i], B = drafts[j];
       if (focus && A.id !== focus && B.id !== focus) continue;
       let gap: number, at: Vec2;
-      if (A.diameter !== undefined && B.diameter !== undefined && A.shape === 'circle' && B.shape === 'circle') {
+      // analytic shortcut only for untrimmed circles: a trimmed circle's centre/diameter no longer describe the
+      // outline that is actually cut, so it is measured on the exact outline polygons instead
+      if (A.diameter !== undefined && B.diameter !== undefined && A.shape === 'circle' && B.shape === 'circle' && !A.trimmed && !B.trimmed) {
         const dx = B.center[0] - A.center[0], dy = B.center[1] - A.center[1], dist = Math.hypot(dx, dy) || 1e-9;
         gap = dist - A.diameter / 2 - B.diameter / 2;
         const t = (A.diameter / 2 + Math.max(0, gap) / 2) / dist;
