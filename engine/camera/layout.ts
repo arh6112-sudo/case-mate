@@ -15,7 +15,7 @@
  *  - Separate mode: one opening per lens, flash, sensor and microphone; the module sits in an inner pocket
  *    under a raised plate (built by case.ts from the module surround).
  */
-import { CAMERA_SHAPES, type CameraOpeningOverride, type CameraShape, type Design } from '@/types/design';
+import { CAMERA_SHAPES, DEFAULT_CAMERA_DESIGN, type CameraOpeningOverride, type CameraShape, type Design } from '@/types/design';
 import type { MaterialProfile, PhoneProfile, PrinterProfile } from '@/types/profiles';
 import type { CameraComponent, CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, ValueRange, Vec2 } from '@/types/camera';
 import { lensLayout } from '@/engine/geometry/camera';
@@ -521,6 +521,34 @@ export function currentFieldValue(layout: CameraLayoutResult, design: Design, op
 }
 
 /** Design with one opening field set (individual mode switched on). */
+/**
+ * Combined-opening groups after combining `componentIds` on purpose (QA-021). Existing groups that share a member are
+ * merged, and the group keeps absorbing any independent (non-module) opening that the merged cut-out would itself
+ * overlap or leave too thin a wall to, so the offered "Combine" actually resolves the conflict instead of moving it.
+ */
+export function combineGroups(design: Design, phone: PhoneProfile, material: MaterialProfile, printer: PrinterProfile | null, componentIds: string[]): string[][] {
+  let groups = design.camera?.combined ?? [];
+  let ids = [...componentIds];
+  for (let iter = 0; iter < 12; iter++) {
+    const touching = groups.filter((g) => g.some((x) => ids.includes(x)));
+    const merged = [...new Set([...ids, ...touching.flat()])];
+    groups = [...groups.filter((g) => !touching.includes(g)), merged];
+    const l = resolveCameraLayout({ ...design, camera: { ...(design.camera ?? DEFAULT_CAMERA_DESIGN), combined: groups } }, phone, material, printer);
+    const mine = l.openings.find((o) => o.kind === 'combined' && merged.every((c) => o.componentIds.includes(c)));
+    if (!mine) return groups;
+    const byId = new Map(l.openings.map((o) => [o.id, o]));
+    const extra = l.conflicts
+      .filter((c) => c.severity === 'error' && ['opening-overlap', 'min-wall', 'surround-overlap'].includes(c.kind) && c.openings.includes(mine.id))
+      .flatMap((c) => c.openings.filter((id) => id !== mine.id).map((id) => byId.get(id)))
+      .filter((o): o is CameraOpening => !!o && o.kind !== 'module')
+      .flatMap((o) => o.componentIds)
+      .filter((c) => !merged.includes(c));
+    if (!extra.length) return groups;
+    ids = [...merged, ...extra];
+  }
+  return groups;
+}
+
 export function withField(design: Design, openingId: string, field: CameraOpeningField, value: number): Design {
   const key = overrideKey(openingId);
   const cur = design.camera?.openings?.[key] ?? {};
@@ -545,8 +573,16 @@ export function cameraFieldRange(design: Design, phone: PhoneProfile, material: 
   if (cur === undefined) return { min: smin, max: smax, reason: 'Not applicable to this opening.' };
   const errs = (v: number) => resolveCameraLayout(withField(design, openingId, field, v), phone, material, printer, { focus: openingId }).conflicts
     .filter((c) => c.severity === 'error' && c.openings.includes(openingId));
-  const valid = (v: number) => errs(v).length === 0;
-  if (!valid(cur)) return { min: cur, max: cur, reason: errs(cur)[0]?.message };
+  const curErrs = errs(cur);
+  // When the opening is already in conflict (QA-020), the allowed range is every value that does not make it worse:
+  // no NEW error conflict (same rule as editGuard) and the worst shortfall does not grow. This keeps repair values
+  // reachable instead of freezing the field at its invalid value.
+  const shortfall = (es: CameraConflict[]) => es.reduce((m, c) => Math.min(m, c.gap - c.required), Infinity);
+  const curIds = new Set(curErrs.map((c) => c.id));
+  const curShort = shortfall(curErrs);
+  const valid = curErrs.length === 0
+    ? (v: number) => errs(v).length === 0
+    : (v: number) => { const e = errs(v); return e.length === 0 || (e.every((c) => curIds.has(c.id)) && shortfall(e) >= curShort - 1e-9); };
   const edge = (to: number) => {
     if (valid(to)) return to;
     let lo = cur, hi = to;
@@ -555,6 +591,7 @@ export function cameraFieldRange(design: Design, phone: PhoneProfile, material: 
   };
   const min = edge(smin), max = edge(smax);
   const r3 = (x: number, up: boolean) => (up ? Math.floor(x * 1000 + 1e-6) : Math.ceil(x * 1000 - 1e-6)) / 1000;
+  if (curErrs.length) return { min: Math.min(r3(min, false), cur), max: Math.max(r3(max, true), cur), reason: `${curErrs[0].message} Values in this range do not make it worse; move toward the repairing side to fix it.` };
   const reason = max < smax - 1e-6 ? errs(max + Math.max(0.002, (smax - max) * 1e-3))[0]?.message : min > smin + 1e-6 ? errs(min - 0.002)[0]?.message : undefined;
   return { min: r3(min, false), max: r3(max, true), reason };
 }

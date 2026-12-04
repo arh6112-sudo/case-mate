@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Combine, Focus, RotateCcw, Split } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
-import { cameraFieldRange } from '@/engine/camera/layout';
+import { cameraFieldRange, combineGroups } from '@/engine/camera/layout';
 import type { CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, Vec2 } from '@/types/camera';
 import { Button, Section, Slider, cx } from '@/components/glass-ui';
 import { Note } from './controls';
@@ -209,7 +209,6 @@ export function CameraOpeningEditor({ opening: o, layout }: { opening: CameraOpe
 
 /** Conflicts between two independent openings that the user can resolve by combining them on purpose. */
 function CombineOffers({ layout }: { layout: CameraLayoutResult }) {
-  const combined = useEditor((s) => s.design.camera?.combined ?? []);
   const setValue = useEditor((s) => s.setValue);
   const [error, setError] = useState<string | null>(null);
   const byId = new Map(layout.openings.map((o) => [o.id, o]));
@@ -218,10 +217,10 @@ function CombineOffers({ layout }: { layout: CameraLayoutResult }) {
   if (!offers.length) return null;
   const combine = (c: CameraConflict) => {
     const ids = c.openings.flatMap((id) => byId.get(id)!.componentIds);
-    // merge with any existing group that shares a member, so a component is never in two groups
-    const touching = combined.filter((g) => g.some((x) => ids.includes(x)));
-    const merged = [...new Set([...ids, ...touching.flat()])];
-    const r = setValue('camera.combined', [...combined.filter((g) => !touching.includes(g)), merged]);
+    // merges with any existing group sharing a member (a component is never in two groups) and absorbs openings the
+    // merged cut-out would conflict with, so the conflict is resolved rather than moved (QA-021)
+    const d = useEditor.getState().design;
+    const r = setValue('camera.combined', combineGroups(d, findPhone(d.phoneId), findMaterial(d.materialId), findPrinter(d.printerId), ids));
     setError(r.ok ? null : r.error);
   };
   return (

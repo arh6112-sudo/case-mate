@@ -10,7 +10,7 @@ All screenshots were captured in real Chrome with SwiftShader WebGL at 1440×900
 | Galaxy S23 FE | `before/local/samsung-galaxy-s23-fe-separate.jpg`: lens chain merged, no warning | `after/samsung-galaxy-s23-fe-separate.jpg`: lens 1/2 and 2/3 overlap 0.20 mm, reported as errors; export blocked | **Conflict-reported** |
 | Galaxy S26 Ultra | `before/local/samsung-galaxy-s26-ultra-separate.jpg`: 0.05 mm walls, unreported | `after/samsung-galaxy-s26-ultra-separate.jpg`: lens 1/2 and 2/3 walls of 0.05 mm, reported as errors; export blocked | **Conflict-reported** |
 
-Not one of the three default separate layouts is *corrected*: the user has to combine openings, or shrink one in individual mode. On the S25 Ultra that repair is impossible from the UI (QA-020).
+Not one of the three default separate layouts is *corrected*: the user has to combine openings, or shrink one in individual mode. On the S25 Ultra that repair is impossible from the UI (QA-020). *Update: QA-020 is fixed. The field now allows 13.60–14.70 mm on the S25 Ultra lens 1, so the wall can be repaired by shrinking it (see after/camera-collision-warning.jpg, re-captured).*
 
 ## Camera editing
 

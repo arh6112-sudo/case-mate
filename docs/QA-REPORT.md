@@ -19,7 +19,7 @@ Status per issue: [audit/ISSUES.md](audit/ISSUES.md) (section "Phase 2"). Screen
 
 | Suite | Result |
 | --- | --- |
-| `e2e/features.spec.ts` | **13/14 pass.** The one failure is product defect QA-020 (a conflicting opening cannot be repaired from its field) |
+| `e2e/features.spec.ts` (+ `after.spec.ts`) | **13/14 at QA phase 2; 14/14 after the lead fixed QA-020** (rerun on the integrated build, 2026-12-04). The QA-020 repair test now passes in Chrome |
 | `e2e/after.spec.ts` | 2/2 pass: 20 AFTER screenshots (2.0 MB), drawing + manufacturing samples |
 | `tests/qa-phones.test.ts` (368 cases) | 7/7 pass (`qa-phones-integrated.json`): 22 merged and 67 gap cases, all reported; 0 unreported thin walls; 0 covered hardware |
 | `tests/qa-export.test.ts` | 7/7 pass, no unhandled Vitest errors |

@@ -131,4 +131,75 @@ describe('camera matrix (layout level, all phones)', () => {
     if (failures.length) console.error(failures.slice(0, 20).join('\n'));
     expect(failures).toEqual([]);
   });
+
+  // QA-020: an opening that is already in conflict must stay editable towards a repair (the range used to collapse
+  // to the current value, so the UI clamped every input and the conflict could not be fixed from the field).
+  it('openings in conflict keep a usable range whose ends never add a new error conflict', () => {
+    const failures: string[] = [];
+    let conflicted = 0;
+    for (const phone of builtinPhones) {
+      const base0 = createDefaultDesign({ phoneId: phone.id });
+      const base: Design = { ...base0, params: { ...base0.params, cameraOpening: 'separate' }, camera: { ...base0.camera, adjust: 'individual' } };
+      const l0 = resolveCameraLayout(base, phone, tpu, null);
+      const errIds = new Set(l0.conflicts.filter((c) => c.severity === 'error').map((c) => c.id));
+      for (const op of l0.openings) {
+        if (!l0.conflicts.some((c) => c.severity === 'error' && c.openings.includes(op.id))) continue;
+        conflicted++;
+        const field = op.shape === 'circle' ? 'diameter' : 'width';
+        const r = cameraFieldRange(base, phone, tpu, null, op.id, field);
+        if (!(r.max > r.min)) { failures.push(`${phone.id}: ${op.id} ${field} range collapsed at ${r.min}`); continue; }
+        for (const v of [r.min, r.max]) {
+          const added = resolveCameraLayout(withField(base, op.id, field, v), phone, tpu, null).conflicts.filter((c) => c.severity === 'error' && !errIds.has(c.id));
+          if (added.length) failures.push(`${phone.id}: ${op.id} ${field}=${v} adds ${added[0].id}`);
+        }
+      }
+    }
+    if (failures.length) console.error(failures.slice(0, 20).join('\n'));
+    expect(conflicted).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  });
+
+  it('QA-020 repro: Galaxy S25 Ultra lens 1 can be shrunk to clear its min-wall conflict', () => {
+    const phone = builtinPhones.find((p) => p.id === 'samsung-galaxy-s25-ultra')!;
+    const base0 = createDefaultDesign({ phoneId: phone.id });
+    const base: Design = { ...base0, params: { ...base0.params, cameraOpening: 'separate' }, camera: { ...base0.camera, adjust: 'individual' } };
+    const l0 = resolveCameraLayout(base, phone, tpu, null);
+    const lens1 = l0.openings.find((o) => o.id === 'cam:lens-1')!;
+    const before = l0.conflicts.filter((c) => c.severity === 'error' && c.openings.includes(lens1.id));
+    expect(before.length).toBeGreaterThan(0);
+    const r = cameraFieldRange(base, phone, tpu, null, lens1.id, 'diameter');
+    expect(r.min).toBeLessThan(lens1.width);
+    const after = resolveCameraLayout(withField(base, lens1.id, 'diameter', r.min), phone, tpu, null)
+      .conflicts.filter((c) => c.severity === 'error' && c.openings.includes(lens1.id) && c.kind === 'min-wall');
+    expect(after.length).toBeLessThan(before.filter((c) => c.kind === 'min-wall').length);
+  });
+});
+
+describe('combineGroups (QA-021)', () => {
+  it('combining a conflicting pair on every phone leaves the combined opening without overlap / min-wall errors to other independent openings', async () => {
+    const { combineGroups } = await import('@/engine/camera/layout');
+    const failures: string[] = [];
+    let tried = 0;
+    for (const phone of builtinPhones) {
+      const d0 = createDefaultDesign({ phoneId: phone.id });
+      const d: Design = { ...d0, params: { ...d0.params, cameraOpening: 'separate' } };
+      const l = resolveCameraLayout(d, phone, tpu, null);
+      const byId = new Map(l.openings.map((o) => [o.id, o]));
+      const c = l.conflicts.find((x) => x.severity === 'error' && ['opening-overlap', 'min-wall', 'surround-overlap'].includes(x.kind)
+        && x.openings.length >= 2 && x.openings.every((id) => byId.get(id) && byId.get(id)!.kind !== 'module' && byId.get(id)!.kind !== 'combined'));
+      if (!c) continue;
+      tried++;
+      const groups = combineGroups(d, phone, tpu, null, c.openings.flatMap((id) => byId.get(id)!.componentIds));
+      const flat = groups.flat();
+      if (new Set(flat).size !== flat.length) failures.push(`${phone.id}: component in two groups`);
+      const l2 = resolveCameraLayout({ ...d, camera: { ...d.camera, combined: groups } }, phone, tpu, null);
+      const comb = new Set(l2.openings.filter((o) => o.kind === 'combined').map((o) => o.id));
+      const left = l2.conflicts.filter((x) => x.severity === 'error' && ['opening-overlap', 'min-wall', 'surround-overlap'].includes(x.kind)
+        && x.openings.some((id) => comb.has(id)) && x.openings.every((id) => l2.openings.find((o) => o.id === id)?.kind !== 'module'));
+      if (left.length) failures.push(`${phone.id}: ${left[0].message}`);
+    }
+    if (failures.length) console.error(failures.slice(0, 20).join('\n'));
+    expect(tried).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  });
 });

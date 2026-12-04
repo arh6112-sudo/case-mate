@@ -147,6 +147,12 @@ Evidence: `e2e/features.spec.ts` (14 tests), `e2e/after.spec.ts`, `tests/qa-phon
 ### QA-022 (P2): Contract test ids `drawing-view-panel-*` are not rendered
 - docs/CONTRACT.md lists per-view panel ids, but views can only be identified by the `data-view` attribute on dimensions and by the SVG view labels. The tests use those instead.
 
+
+### Lead resolution of phase 2 defects (2026-12-04)
+- **QA-020: fixed.** If an opening is already in conflict, `cameraFieldRange` now returns every value that makes it no worse. That means no new error conflict (the same rule as `editGuard`) and a worst shortfall that does not grow. So the repairing direction stays reachable and the worsening direction stays locked. Tests: `tests/camera-matrix.test.ts` › *openings in conflict keep a usable range …* (all phones) and › *QA-020 repro: Galaxy S25 Ultra lens 1 …*. To be confirmed in the browser by features › *S25 Ultra default separate layout …*.
+- **QA-021: fixed.** The new `combineGroups()` in `engine/camera/layout.ts` keeps adding to the combined group any independent opening that the merged cut-out would itself overlap or leave too thin a wall to. The Combine button uses it. Test: `tests/camera-matrix.test.ts` › *combineGroups (QA-021)*. With the closure disabled the test fails on the S25/S26 family (0.80 mm to Lens 3); with it, the test passes.
+- **QA-022: fixed.** `DrawingCanvas` renders an invisible, non-interactive `<rect data-testid="drawing-view-panel-<viewId>">` for each placed view. Its bounds are those of the projected geometry.
+- **Not fixed:** the stacked ⌀ callouts on the back view, and the Phone list panel staying open in 2D (cosmetic, P2).
 ### Visual notes (P2)
 Stacked ⌀ callouts on the back view, and the Phone list panel staying open in 2D (see VISUAL-REVIEW.md).
 

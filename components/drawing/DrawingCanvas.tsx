@@ -208,6 +208,11 @@ export const DrawingCanvas = forwardRef<CanvasHandle, Props>(function DrawingCan
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} style={{ touchAction: 'none', userSelect: 'none', display: 'block' }}>
         {grid && <path d={gridPath} stroke={theme.grid} strokeWidth={u} fill="none" />}
         <g style={{ opacity: stale ? 0.45 : 1, transition: 'opacity 160ms' }}>
+          {/* invisible per-view frames: stable test ids / accessible names (CONTRACT.md `drawing-view-panel-<viewId>`) */}
+          {doc.views.map((v) => {
+            const [x0, y0, x1, y1] = v.bbox;
+            return <rect key={`vp-${v.id}`} data-testid={`drawing-view-panel-${v.id}`} aria-label={v.label} x={Math.min(x0, x1)} y={-Math.max(y0, y1)} width={Math.abs(x1 - x0)} height={Math.abs(y1 - y0)} fill="none" stroke="none" pointerEvents="none" />;
+          })}
           {picks.map((q, i) => {
             let d = '';
             for (let j = 0; j < q.pts.length; j += 2) d += `${j ? 'L' : 'M'}${n(q.pts[j])} ${n(-q.pts[j + 1])}`;
