@@ -101,20 +101,4 @@ export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
 }
 
 /** Checks that must block STL / 3MF export (critical geometry or manufacturing failures). */
-export const BLOCKING_CHECKS = new Set(['watertight', 'self-intersection', 'camera', 'camera-conflicts', 'floor']);
-
-/**
- * Reasons that block manufacturing export for a generated result: failed geometry / manufacturing checks
- * (non-manifold or self-intersecting mesh, camera opening conflicts, back too thin, ...). Empty = exportable.
- * Unverified phone measurements are NOT blockers; they stay visible as warnings.
- */
-export function exportBlockers(result: EngineResult): string[] {
-  const out: string[] = [];
-  for (const c of result.checks) {
-    if (c.status !== 'fail') continue;
-    if (BLOCKING_CHECKS.has(c.id) || c.group === 'geometry') out.push(`${c.label}: ${c.detail}`);
-  }
-  if (result.camera && !result.camera.valid && !result.checks.some((c) => c.id === 'camera-conflicts' && c.status === 'fail'))
-    out.push(...result.camera.conflicts.filter((c) => c.severity === 'error').map((c) => c.message));
-  return out;
-}
+export { BLOCKING_CHECKS, exportBlockers } from './validation/exportBlockers';
