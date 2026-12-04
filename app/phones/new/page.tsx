@@ -14,8 +14,7 @@ import { getPhones, writeCustom } from '@/data/registry';
 import { builtinPhones } from '@/data/phones';
 import { createDefaultDesign } from '@/data/defaults';
 import { generateGeometry } from '@/services/geometryClient';
-import { MEASURING_GUIDE, validatePhoneProfile } from '@/engine/validation/phoneProfile';
-import { lensLayout } from '@/engine/geometry/camera';
+import { hardwareErrors, hardwareParts, MEASURING_GUIDE, validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { modifyAndOpen } from '@/store/openInStudio';
 import { saveBlob } from '@/services/download';
 import type { PhoneProfile, PhoneButton, BottomFeature } from '@/types/profiles';
@@ -25,6 +24,9 @@ const CaseScene = dynamic(() => import('@/components/editor/CaseScene'), { ssr: 
 
 const BUTTON_KINDS: PhoneButton['kind'][] = ['power', 'volume-up', 'volume-down', 'volume-rocker', 'action', 'camera-control', 'alert-slider'];
 const PORT_KINDS: BottomFeature['kind'][] = ['usb-c', 'speaker', 'microphone', 'sim-tray'];
+const FEATURE_KINDS: BackFeature['kind'][] = ['flash', 'sensor', 'microphone', 'lens'];
+type BackFeature = NonNullable<PhoneProfile['backFeatures']>[number];
+type LensSpec = NonNullable<PhoneProfile['camera']['lenses']>[number];
 
 function blank(): PhoneProfile {
   return {
@@ -56,7 +58,7 @@ function Drawings({ p }: { p: PhoneProfile }) {
   if (![W, H, T, R].every((v) => Number.isFinite(v) && v > 0)) return <p className="text-[12px] ink-3">Enter valid body dimensions to see the drawings.</p>;
   const c = p.camera;
   const pad = 6;
-  const lenses = Number.isFinite(c.width) ? lensLayout(c) : [];
+  const parts = Number.isFinite(c.width) ? hardwareParts(p) : [];
   const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 0.4 } as const;
   return (
     <div className="grid grid-cols-[auto_auto_1fr] items-start gap-4 ink-2">
@@ -64,8 +66,12 @@ function Drawings({ p }: { p: PhoneProfile }) {
         <svg viewBox={`${-W / 2 - pad} ${-H / 2 - pad} ${W + 2 * pad} ${H + 2 * pad}`} className="h-64" aria-label="Back view">
           <rect x={-W / 2} y={-H / 2} width={W} height={H} rx={Math.min(R, W / 2)} {...stroke} />
           <rect x={c.u - c.width / 2} y={-c.v - c.height / 2} width={c.width} height={c.height} rx={Math.min(c.cornerRadius, c.width / 2, c.height / 2)} fill="currentColor" fillOpacity={0.12} stroke="var(--color-accent)" strokeWidth={0.5} />
-          {lenses.map((l, i) => <circle key={i} cx={l.u} cy={-l.v} r={l.d / 2} {...stroke} />)}
-          {(p.backFeatures ?? []).map((f, i) => <circle key={`b${i}`} cx={f.u} cy={-f.v} r={f.d / 2} fill="currentColor" fillOpacity={0.4} />)}
+          {parts.map((h) => (
+            <g key={h.id}>
+              <circle cx={h.u} cy={-h.v} r={h.d / 2} {...stroke} fill={h.kind === 'lens' ? 'none' : 'currentColor'} fillOpacity={h.kind === 'lens' ? 0 : 0.4} />
+              <text x={h.u} y={-h.v + 0.9} fontSize={2.6} textAnchor="middle" fill="currentColor">{h.id.replace('lens-', 'L').replace('flash-', 'F').replace('sensor-', 'S').replace('mic-', 'M')}</text>
+            </g>
+          ))}
           {/* buttons seen from the back: left side of the screen is the RIGHT edge of the back */}
           {p.buttons.map((b) => <rect key={b.id} x={b.side === 'left' ? W / 2 : -W / 2 - 1.2} y={-H / 2 + b.fromTop - b.length / 2} width={1.2} height={b.length} fill="var(--color-accent)" />)}
           {p.magnetCenter && <circle cx={p.magnetCenter[0]} cy={-p.magnetCenter[1]} r={25.5} fill="none" stroke="currentColor" strokeWidth={0.3} strokeDasharray="2 2" />}
@@ -87,6 +93,65 @@ function Drawings({ p }: { p: PhoneProfile }) {
         </svg>
         <figcaption className="text-center text-[10.5px] ink-3">Bottom (screen up)</figcaption>
       </figure>
+    </div>
+  );
+}
+
+/**
+ * Explicit hardware editing: every lens, flash, sensor and microphone is a separate component with its own centre,
+ * diameter and protrusion. This is the ONLY place hardware positions change; case customisation never moves them.
+ * Conflicts for a component (overlap, off the back, straddling the island edge) are shown on its row.
+ */
+function HardwareEditor({ p, set }: { p: PhoneProfile; set: (v: Partial<PhoneProfile>) => void }) {
+  const ids = hardwareParts(p);
+  const errors = hardwareErrors(p);
+  const rowErrors = (id: string) => errors.filter((e) => new RegExp(`(^|\\s)${id}(\\s|$)`).test(e));
+  const lenses = p.camera.lenses ?? [];
+  const feats = p.backFeatures ?? [];
+  const setLens = (i: number, v: Partial<LensSpec>) => set({ camera: { ...p.camera, lenses: lenses.map((x, j) => (j === i ? { ...x, ...v } : x)) } });
+  const setFeat = (i: number, v: Partial<BackFeature>) => set({ backFeatures: feats.map((x, j) => (j === i ? { ...x, ...v } : x)) });
+  // removing / adding renumbers by the ordering rule, so drop explicit ids
+  const strip = <T extends { id?: string }>(xs: T[]) => xs.map(({ id: _id, ...rest }) => rest as T);
+  const row = (key: string, id: string, title: string, fields: React.ReactNode, onRemove: () => void) => (
+    <div key={key} className="field space-y-1 rounded-xl p-2">
+      <div className="flex items-end gap-2">
+        <span className="mb-2 w-16 shrink-0 text-[11.5px] font-semibold ink-2" title={title}>{id}</span>
+        <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">{fields}</div>
+        <button aria-label={`Remove ${id}`} onClick={onRemove} className="mb-1.5 ink-3 hover:text-[var(--ink)]"><Trash2 size={15} /></button>
+      </div>
+      {rowErrors(id).map((e, k) => <p key={k} className="text-[11.5px] text-[var(--color-bad)]">{e}</p>)}
+    </div>
+  );
+  return (
+    <div className="space-y-3">
+      <div className="text-[12px] ink-2">Lenses on the camera {p.camera.layout === 'rings' ? 'cluster' : 'island'} <span className="ink-3">{lenses.length ? '' : '(estimated from the island until you add one)'}</span></div>
+      <div className="space-y-2">
+        {lenses.map((l, i) => row(`l${i}`, ids[i]?.id ?? `lens-${i + 1}`, 'Lens', (
+          <>
+            <Num label="Right (u)" value={l.u} onChange={(u) => setLens(i, { u })} />
+            <Num label="Up (v)" value={l.v} onChange={(v) => setLens(i, { v })} />
+            <Num label="Diameter" value={l.d} onChange={(d) => setLens(i, { d })} />
+            <Num label="Protrusion" value={l.protrusion ?? p.camera.bump} step={0.05} onChange={(protrusion) => setLens(i, { protrusion })} />
+          </>
+        ), () => set({ camera: { ...p.camera, lenses: strip(lenses.filter((_, j) => j !== i)) } })))}
+        <Button size="sm" variant="ghost" onClick={() => set({ camera: { ...p.camera, lenses: [...strip(lenses), { u: p.camera.u, v: p.camera.v, d: 10, protrusion: p.camera.bump }] } })}><Plus size={14} />Add lens</Button>
+      </div>
+      <div className="text-[12px] ink-2">Flash, sensors, microphones and lenses outside the island</div>
+      <div className="space-y-2">
+        {feats.map((f, i) => row(`f${i}`, ids[ids.length - feats.length + i]?.id ?? f.kind, f.kind, (
+          <>
+            <label className="flex flex-col gap-1 text-[11.5px] ink-3">Type
+              <select value={f.kind} onChange={(e) => set({ backFeatures: strip(feats.map((x, j) => (j === i ? { ...x, kind: e.target.value as BackFeature['kind'] } : x))) })}
+                className="field h-8 rounded-lg px-1 text-[12.5px] text-[var(--ink)] outline-none">{FEATURE_KINDS.map((k) => <option key={k}>{k}</option>)}</select>
+            </label>
+            <Num label="Right (u)" value={f.u} onChange={(u) => setFeat(i, { u })} />
+            <Num label="Up (v)" value={f.v} onChange={(v) => setFeat(i, { v })} />
+            <Num label="Diameter" value={f.d} onChange={(d) => setFeat(i, { d })} />
+            <Num label="Protrusion" value={f.protrusion ?? (f.kind === 'lens' ? p.camera.bump : 0)} step={0.05} onChange={(protrusion) => setFeat(i, { protrusion })} />
+          </>
+        ), () => set({ backFeatures: strip(feats.filter((_, j) => j !== i)) })))}
+        <Button size="sm" variant="ghost" onClick={() => set({ backFeatures: [...strip(feats), { kind: 'flash', u: p.camera.u + p.camera.width / 2 + 5, v: p.camera.v, d: 4.5, protrusion: 0 }] })}><Plus size={14} />Add flash / sensor / mic</Button>
+      </div>
     </div>
   );
 }
@@ -194,18 +259,15 @@ function Editor() {
               <Num label="Island height" value={p.camera.height} onChange={(v) => cam('height', v)} />
               <Num label="Island corner radius" value={p.camera.cornerRadius} onChange={(v) => cam('cornerRadius', v)} />
             </div>
-            <div className="text-[12px] ink-2">Individual lenses <span className="ink-3">(optional; estimated from the island when empty)</span></div>
-            <div className="space-y-2">
-              {(p.camera.lenses ?? []).map((l, i) => (
-                <div key={i} className="field flex items-end gap-2 rounded-xl p-2">
-                  <div className="grid flex-1 grid-cols-3 gap-2">
-                    {(['u', 'v', 'd'] as const).map((k) => <Num key={k} label={k === 'd' ? 'Diameter' : k === 'u' ? 'Right (u)' : 'Up (v)'} value={l[k]} onChange={(val) => set({ camera: { ...p.camera, lenses: (p.camera.lenses ?? []).map((x, j) => (j === i ? { ...x, [k]: val } : x)) } })} />)}
-                  </div>
-                  <button aria-label="Remove lens" onClick={() => set({ camera: { ...p.camera, lenses: (p.camera.lenses ?? []).filter((_, j) => j !== i) } })} className="mb-1.5 ink-3"><Trash2 size={15} /></button>
-                </div>
-              ))}
-              <Button size="sm" variant="ghost" onClick={() => set({ camera: { ...p.camera, lenses: [...(p.camera.lenses ?? []), { u: p.camera.u, v: p.camera.v, d: 10 }] } })}><Plus size={14} />Add lens</Button>
-            </div>
+            <label className="flex flex-col gap-1 text-[11.5px] ink-3">Camera structure
+              <select value={p.camera.layout ?? 'island'} onChange={(e) => set({ camera: { ...p.camera, layout: e.target.value as 'island' | 'rings' } })}
+                className="field h-8 rounded-lg px-1 text-[12.5px] text-[var(--ink)] outline-none">
+                <option value="island">Lenses on a raised island / plateau</option>
+                <option value="rings">Separate protruding lens rings (no island)</option>
+              </select>
+            </label>
+            <HardwareEditor p={p} set={set} />
+            <p className="text-[11.5px] ink-3">{MEASURING_GUIDE.hardware}</p>
           </section>
           <section className="glass space-y-3 rounded-[24px] p-5">
             <Section title="Buttons"><p className="text-[11.5px] ink-3">{MEASURING_GUIDE.buttons}</p></Section>

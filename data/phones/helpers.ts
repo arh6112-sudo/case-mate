@@ -1,4 +1,4 @@
-import type { PhoneButton, PhoneProfile } from '@/types/profiles';
+import type { DataStatus, PhoneButton, PhoneProfile } from '@/types/profiles';
 
 /**
  * Phone profile builders.
@@ -106,6 +106,8 @@ export interface CamSpec {
   outside?: XYD[];
   flash?: XYD[];
   sensors?: XYD[];
+  /** rear microphone holes */
+  mics?: XYD[];
 }
 
 export function camFrom(W: number, H: number, c: CamSpec): { camera: Cam; backFeatures: NonNullable<PhoneProfile['backFeatures']> } {
@@ -122,9 +124,19 @@ export function camFrom(W: number, H: number, c: CamSpec): { camera: Cam; backFe
     const dmin = Math.min(...c.lenses.map((l) => l[2]));
     camera = { u: u((x0 + x1) / 2), v: v((y0 + y1) / 2), width: +(x1 - x0).toFixed(2), height: +(y1 - y0).toFixed(2), cornerRadius: dmin / 2, bump: c.bump, lenses, layout: 'rings' };
   }
-  const f = (kind: 'flash' | 'sensor' | 'lens') => ([x, y, d]: XYD) => ({ kind, u: u(x), v: v(y), d });
-  return { camera, backFeatures: [...(c.outside ?? []).map(f('lens')), ...(c.flash ?? []).map(f('flash')), ...(c.sensors ?? []).map(f('sensor'))] };
+  // stable component ids (docs/CONTRACT.md): lenses first, outside lenses continue the numbering, then flash, sensors
+  camera.lenses = lenses.map((l, i) => ({ id: `lens-${i + 1}`, ...l, protrusion: c.bump }));
+  // flash / sensor windows sit on the plate when they are on the island, flush with the back otherwise
+  const onIsland = (x: number, y: number) => !!c.island && x > c.island[0] && x < c.island[1] && y > c.island[2] && y < c.island[3];
+  const plate = c.plateau ?? Math.max(0, c.bump - 0.6);
+  const f = (kind: 'flash' | 'sensor' | 'lens' | 'microphone', first: number) => ([x, y, d]: XYD, i: number) => ({
+    id: `${kind === 'microphone' ? 'mic' : kind}-${first + i}`, kind, u: u(x), v: v(y), d, protrusion: kind === 'lens' ? c.bump : onIsland(x, y) ? plate : 0,
+  });
+  return { camera, backFeatures: [...(c.outside ?? []).map(f('lens', lenses.length + 1)), ...(c.flash ?? []).map(f('flash', 1)), ...(c.sensors ?? []).map(f('sensor', 1)), ...(c.mics ?? []).map(f('microphone', 1))] };
 }
+
+/** Android / estimated profiles: body from the published specification, everything else estimated. */
+export const ESTIMATED_STATUS: DataStatus = { body: 'published-spec', camera: 'estimated', buttons: 'estimated', ports: 'estimated' };
 
 export function phone(s: Spec): PhoneProfile {
   return {
@@ -134,5 +146,6 @@ export function phone(s: Spec): PhoneProfile {
     ...(s.cam ? camFrom(s.W, s.H, s.cam) : { camera: s.camera! }), buttons: s.buttons, bottom: s.bottom ?? bottomStandard(s.W > 74 ? 16 : 14),
     ...(s.magnet ? { magnetCenter: [0, 4] as [number, number] } : {}),
     tolerance: 0.15,
+    dataStatus: ESTIMATED_STATUS,
   };
 }
