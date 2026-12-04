@@ -86,10 +86,12 @@ export interface ComposeInput {
   shell?: { Wo: number; Ho: number; B: number; zTop: number };
   detail?: DetailSpec | null;
   textSize?: number;
+  /** annotate dimensions only in these views (compact sheets); default: every view */
+  dimViews?: ViewId[] | null;
 }
 
-const GAP = 22; // paper mm between views (before dimension margins)
-const DETAIL_ONLY_SELECTED = [':pos-u', ':pos-v', ':clearance', ':protection', ':surround'];
+const GAP = 14; // paper mm between views (before dimension margins)
+const DETAIL_ONLY_SELECTED = [':pos-u', ':pos-v', ':clearance', ':protection', ':surround', ':pitch'];
 const charW = 0.6;
 
 export function viewLabel(id: string, sectionLetter = 'A', detail?: DetailSpec | null): string {
@@ -237,7 +239,8 @@ function buildPanel(id: string, view: ViewId, proj: ViewProjection | undefined, 
     if (['front', 'back', 'left', 'right'].includes(view)) lines.push({ pts: [gb[0] - m, 0, gb[2] + m, 0], layer: 'center' });
   }
   const dimView: ViewId = extra?.section ? SECTION_VIEW[extra.section.axis] : view;
-  const dimsHere = inp.showDims ? inp.dims.filter((d) => d.views.includes(dimView) && (!inp.dimCategories || inp.dimCategories.includes(d.category))
+  const dimsAllowed = !inp.dimViews || inp.dimViews.includes(view) || id === 'section' || id === 'detail';
+  const dimsHere = inp.showDims && dimsAllowed ? inp.dims.filter((d) => d.views.includes(dimView) && (!inp.dimCategories || inp.dimCategories.includes(d.category))
     && (inp.show.cameraDetails || !DETAIL_ONLY_SELECTED.some((sfx) => d.id.endsWith(sfx)) || d.featureId === inp.selectedFeature)) : [];
   return { id, view, lines, circles, gb, scale: k, map, dimsHere };
 }
@@ -283,6 +286,7 @@ function placeDims(panel: Panel, inp: ComposeInput, ts: number): { prims: Prim[]
 
   // order: overall first (outermost stacking is computed by level), then the rest
   const order = [...panel.dimsHere].sort((a, b) => (a.category === 'overall' ? 1 : 0) - (b.category === 'overall' ? 1 : 0));
+  const callouts: { d: DimensionDef; c: P2; r: number; text: string }[] = [];
   for (const d of order) {
     const pa = panel.map(d.a), pb = panel.map(d.b);
     if (!pa || !pb) continue;
@@ -291,30 +295,7 @@ function placeDims(panel: Panel, inp: ComposeInput, ts: number): { prims: Prim[]
       const r = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
       const expected = (d.kind === 'diameter' ? d.value / 2 : d.value) * panel.scale;
       if (r < 0.2 || Math.abs(r - expected) > Math.max(0.05, expected * 0.02)) continue; // foreshortened in this view
-      let dir: P2 = [pb[0] - pa[0], pb[1] - pa[1]];
-      const l = Math.hypot(dir[0], dir[1]);
-      dir = [dir[0] / l, dir[1] / l];
-      // point the leader away from the view centre
-      const sx = pa[0] >= cxm ? 1 : -1, sy = pa[1] >= cym ? 1 : -1;
-      dir = [Math.abs(dir[0]) * sx, Math.abs(dir[1]) * sy];
-      const start: P2 = d.kind === 'diameter' ? [pa[0] + dir[0] * r, pa[1] + dir[1] * r] : [pa[0] + dir[0] * r, pa[1] + dir[1] * r];
-      let len = 6, p: P2 = [0, 0];
-      for (let tries = 0; tries < 8; tries++, len += 4) {
-        const elbow: P2 = [start[0] + dir[0] * len, start[1] + dir[1] * len];
-        p = [elbow[0] + sx * (text.length * ts * charW / 2 + 1.5), elbow[1]];
-        if (!boxes.some((b) => overlaps(b, textBox(p, text, 0)))) break;
-      }
-      const elbow: P2 = [start[0] + dir[0] * len, start[1] + dir[1] * len];
-      const sh: P2 = [elbow[0] + sx * 1.2, elbow[1]];
-      line([d.kind === 'radius' ? pa[0] : start[0], d.kind === 'radius' ? pa[1] : start[1], elbow[0], elbow[1], sh[0], sh[1]], d);
-      arrowPrim(start, d.kind === 'radius' ? dir : [-dir[0], -dir[1]], d);
-      if (d.kind === 'diameter') {
-        const opp: P2 = [pa[0] - dir[0] * r, pa[1] - dir[1] * r];
-        line([start[0], start[1], opp[0], opp[1]], d);
-        arrowPrim(opp, dir, d);
-      }
-      grow(elbow[0], elbow[1]);
-      emitText(d, [sh[0] + sx * (text.length * ts * charW / 2 + 0.6), sh[1] + ts * 0.7], text, 0);
+      callouts.push({ d, c: pa, r, text });
       continue;
     }
     const dx = pb[0] - pa[0], dy = pb[1] - pa[1];
@@ -352,7 +333,7 @@ function placeDims(panel: Panel, inp: ComposeInput, ts: number): { prims: Prim[]
       const edge = side === 'top' ? gb[3] : gb[1];
       let y = 0;
       for (;;) {
-        y = edge + sgn * (7 + levels[side] * 6.5);
+        y = edge + sgn * (6 + levels[side] * 5.5);
         levels[side]++;
         const tb = textBox([(pa[0] + pb[0]) / 2, y + sgn * 0 + ts * 0.75], text, 0);
         if (!boxes.some((b) => overlaps(b, tb)) || levels[side] > 14) break;
@@ -372,7 +353,7 @@ function placeDims(panel: Panel, inp: ComposeInput, ts: number): { prims: Prim[]
       const edge = side === 'right' ? gb[2] : gb[0];
       let x = 0;
       for (;;) {
-        x = edge + sgn * (7 + levels[side] * 6.5);
+        x = edge + sgn * (6 + levels[side] * 5.5);
         levels[side]++;
         const tb = textBox([x - ts * 0.75, (pa[1] + pb[1]) / 2], text, 90);
         if (!boxes.some((b) => overlaps(b, tb)) || levels[side] > 14) break;
@@ -387,6 +368,35 @@ function placeDims(panel: Panel, inp: ComposeInput, ts: number): { prims: Prim[]
       grow(x, ya); grow(x, yb);
       emitText(d, [x - ts * 0.85, (ya + yb) / 2 + (outside ? (yb - ya) / 2 + arrow * 2 + text.length * ts * charW / 2 + 1 : 0)], text, 90);
     }
+  }
+  // diameter / radius callouts: an aligned label column beside the view (left or right, whichever is nearer),
+  // labels ordered by height and spaced so they never overlap; one leader per circle.
+  for (const side of ['left', 'right'] as const) {
+    const sx = side === 'right' ? 1 : -1;
+    const list = callouts.filter((c) => (c.c[0] >= cxm ? 'right' : 'left') === side).sort((a, b) => b.c[1] - a.c[1]);
+    if (!list.length) continue;
+    const colX = (side === 'right' ? gb[2] : gb[0]) + sx * (6 + levels[side] * 5.5);
+    const step = ts * 1.55;
+    const ys: number[] = [];
+    for (const c of list) ys.push(ys.length ? Math.min(c.c[1], ys[ys.length - 1] - step) : c.c[1]);
+    // if the column ran below the view, shift it up as a block
+    const low = gb[1] - 2;
+    if (ys[ys.length - 1] < low) { const up = low - ys[ys.length - 1]; for (let i = 0; i < ys.length; i++) ys[i] += up; }
+    let maxW = 0;
+    list.forEach((c, i) => {
+      const y = ys[i];
+      const target: P2 = [colX, y];
+      const vx = target[0] - c.c[0], vy = target[1] - c.c[1], vl = Math.hypot(vx, vy) || 1;
+      const u: P2 = [vx / vl, vy / vl];
+      const onCircle: P2 = [c.c[0] + u[0] * c.r, c.c[1] + u[1] * c.r];
+      line([c.d.kind === 'radius' ? c.c[0] : onCircle[0], c.d.kind === 'radius' ? c.c[1] : onCircle[1], target[0], target[1], target[0] + sx * 1.2, target[1]], c.d);
+      arrowPrim(onCircle, c.d.kind === 'radius' ? u : [-u[0], -u[1]], c.d);
+      const w = c.text.length * ts * charW;
+      maxW = Math.max(maxW, w);
+      emitText(c.d, [target[0] + sx * (1.8 + w / 2), y + ts * 0.05], c.text, 0);
+      grow(target[0], target[1]);
+    });
+    levels[side] += Math.ceil((maxW + 4) / 5.5);
   }
   return { prims, placed, bounds };
 }

@@ -8,8 +8,8 @@ import { composeDrawing, fmtScale, type ComposeInput, type DrawingDoc, type Prim
 export type SheetSize = 'A4' | 'A3';
 export type Orientation = 'landscape' | 'portrait';
 export const SHEET_MM: Record<SheetSize, [number, number]> = { A4: [297, 210], A3: [420, 297] };
-/** standard scales, largest first (paper mm per model mm) */
-export const STANDARD_SCALES = [5, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.4, 1 / 3, 0.25, 0.2, 0.1];
+/** ISO 5455 scales (plus the common 1:2.5), largest first (paper mm per model mm) */
+export const STANDARD_SCALES = [5, 2, 1, 0.5, 0.4, 0.2, 0.1];
 
 export interface SheetMeta {
   project: string;
@@ -57,12 +57,18 @@ export function composeSheet(input: Omit<ComposeInput, 'scale'>, opts: SheetOpti
   let overflow = false;
   const fits = (d: DrawingDoc) => d.bounds[2] - d.bounds[0] <= aw && d.bounds[3] - d.bounds[1] <= ah;
   if (opts.scale === 'auto') {
-    for (const s of STANDARD_SCALES) {
-      const d = composeDrawing({ ...input, scale: s });
-      doc = d; scale = s;
-      if (fits(d)) break;
+    const pick = (inp: Omit<ComposeInput, 'scale'>) => {
+      let best: { d: DrawingDoc; s: number } | null = null;
+      for (const s of STANDARD_SCALES) { const d = composeDrawing({ ...inp, scale: s }); best = { d, s }; if (fits(d)) return { ...best, ok: true }; }
+      return { ...best!, ok: false };
+    };
+    let r = pick(input);
+    // a small sheet holding many views: drop the isometric view and annotate only the principal views
+    if ((r.s < 0.4 || !r.ok) && input.views.length > 3) {
+      const compact = pick({ ...input, views: input.views.filter((v) => v !== 'iso'), dimViews: ['front', 'back', 'right'] });
+      if (compact.ok && (compact.s > r.s || !r.ok)) r = compact;
     }
-    overflow = !fits(doc!);
+    doc = r.d; scale = r.s; overflow = !r.ok;
   } else {
     doc = composeDrawing({ ...input, scale });
     overflow = !fits(doc);

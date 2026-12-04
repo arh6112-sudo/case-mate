@@ -67,7 +67,7 @@ export function project(v: ViewDef, p: Vec3): [number, number, number] {
 
 /**
  * Grid cell of each view relative to the front view (column, row; row grows DOWN the sheet).
- * The iso view is placed at the top-right corner of the arrangement.
+ * The iso view is placed to the right of the back view (same row, so it does not add a tall row).
  */
 export function viewCell(view: ViewId, convention: ProjectionConvention): [number, number] {
   const first = convention === 'first-angle';
@@ -78,7 +78,7 @@ export function viewCell(view: ViewId, convention: ProjectionConvention): [numbe
     case 'left': return first ? [2, 1] : [0, 1];
     case 'right': return first ? [0, 1] : [2, 1];
     case 'back': return [3, 1];
-    case 'iso': return [3, 0];
+    case 'iso': return [4, 1];
   }
 }
 
