@@ -187,7 +187,13 @@ export function buildCase(
   /** back-frame polygon → front-frame cross-section (x = -u) */
   const csOf = (o: Vec2[]): CS => (o.length >= 3 ? wasm.CrossSection.ofPolygons([o.map(([u, v]) => [-u, v] as Vec2).reverse()] as unknown as Vec2[][], 'NonZero') : emptyCS(wasm));
   const unionCS = (list: CS[]): CS => (list.length ? wasm.CrossSection.union(list) : emptyCS(wasm));
-  let camHoleCS = unionCS(layout.openings.map((o) => csOf(o.outline)));
+  // Openings that reach past the flat back (a module hugging the edge) cross the shell's tessellated edge rounding;
+  // they are grown by an off-grid 0.0173 mm so their walls never land on existing hull edges (non-manifold slivers).
+  const flatSafe = flatBack(c, ebOuter).offset(-0.3137, 'Round');
+  let camHoleCS = unionCS(layout.openings.map((o) => {
+    const cs = csOf(o.outline);
+    return cs.subtract(flatSafe).isEmpty() ? cs : cs.offset(0.0173, 'Round', 2, q.circle);
+  }));
   cuts.push(prism(camHoleCS, -B - 20, 0.5));
   /** what the camera occupies on the inside of the back (keep-out for the magnet recess) */
   let cameraInner: CS = camHoleCS;
