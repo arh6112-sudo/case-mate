@@ -89,14 +89,29 @@ export function validate(v: ValidationInput): Check[] {
 
   // Camera & port clearance
   const acc = printer?.accuracy ?? 0.15;
-  const camOk = design.params.cameraClearance >= phone.tolerance + acc;
+  const layout = build.camera;
+  const camErrors = layout.conflicts.filter((x) => x.severity === 'error');
+  const camWarnings = layout.conflicts.filter((x) => x.severity === 'warning');
+  const minOpeningClear = layout.openings.length ? Math.min(...layout.openings.map((o) => o.clearance)) : design.params.cameraClearance;
+  const camOk = minOpeningClear >= phone.tolerance + acc;
   const lensProtected = build.cameraLipHeight + dims.B >= phone.camera.bump + 0.2;
   checks.push({
     id: 'camera', group: 'manufacturing', basis: 'geometry',
     label: 'Camera and port clearance',
-    status: camOk && lensProtected ? 'pass' : 'review',
-    detail: `${camOk ? 'Camera opening clears the island' : 'Camera clearance is below profile + printer tolerance'}; ${lensProtected ? `lip rises ${(build.cameraLipHeight + dims.B - phone.camera.bump).toFixed(2)} mm beyond the lenses` : 'lenses are not protected by the camera lip'}. USB-C opening sized for 12.5 × 6.5 mm plug housings.`,
+    status: camErrors.length ? 'fail' : camOk && lensProtected ? 'pass' : 'review',
+    detail: `${camErrors.length ? `${camErrors.length} camera opening conflict${camErrors.length > 1 ? 's' : ''} (see Camera openings). ` : ''}${camOk ? 'Every camera opening clears its hardware' : `Smallest camera opening clearance ${minOpeningClear.toFixed(2)} mm is below profile + printer tolerance`}; ${lensProtected ? `lip rises ${(build.cameraLipHeight + dims.B - phone.camera.bump).toFixed(2)} mm beyond the lenses` : 'lenses are not protected by the camera lip'}. USB-C opening sized for 12.5 × 6.5 mm plug housings.`,
     fixes: !lensProtected ? [{ label: 'Raise camera protection to 0.6 mm', patch: { kind: 'params', values: { cameraProtection: 0.6 } } }] : !camOk ? [{ label: 'Increase camera clearance', patch: { kind: 'params', values: { cameraClearance: Math.ceil((phone.tolerance + acc + 0.1) * 10) / 10 } } }] : undefined,
+  });
+
+  // Camera openings: independent openings, separating material, edge, keep-outs, profile data
+  checks.push({
+    id: 'camera-conflicts', group: 'manufacturing', basis: 'geometry',
+    label: 'Camera openings',
+    status: camErrors.length ? 'fail' : camWarnings.length ? 'review' : 'pass',
+    detail: camErrors.length || camWarnings.length
+      ? [...camErrors, ...camWarnings].slice(0, 4).map((x) => x.message).join(' ') + ` Minimum separating material: ${layout.minWallBasis}`
+      : `${layout.openings.length} independent opening${layout.openings.length === 1 ? '' : 's'}; every web between openings is at least ${layout.minWall.toFixed(2)} mm (${layout.minWallBasis})`,
+    fixes: camErrors.length && design.params.cameraOpening === 'separate' ? [{ label: 'Use one opening around the camera', patch: { kind: 'params', values: { cameraOpening: 'single' } } }] : undefined,
   });
 
   // Camera opening shape

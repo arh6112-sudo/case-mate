@@ -11,6 +11,8 @@ import { analyzeMechanics } from './validation/mechanics';
 import { validate } from './validation/validate';
 import type { EngineInput, EngineResult, ExportMeshes, Part } from '@/types/engine';
 import { DENSITY } from './cost';
+import { resolveCameraLayout } from './camera/layout';
+import { featureBoxes } from './geometry/features';
 
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -26,7 +28,9 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
   const { resolved, dims } = resolveConstruction(design, phone, material);
 
   return scoped(() => {
-    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, input.quality);
+    // one authoritative camera layout: cut by the builder, validated, returned to the UI and the 2D drawing
+    const camera = resolveCameraLayout(design, phone, material, printer);
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, input.quality, camera);
     const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
     const combined = build.combined;
     const status = combined.status();
@@ -68,17 +72,17 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
       ...mech.checks,
     ];
     stats.timeMs = now() - t0;
-    return { parts, construction: resolved, checks, stats, warnings: build.warnings };
+    return { parts, construction: resolved, checks, stats, warnings: build.warnings, camera, features: featureBoxes(design, phone, dims, resolved) };
   });
 }
 
 /** Final-quality printable meshes: one combined solid (STL) and disjoint per-colour groups (3MF). */
 export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
-  const { design, phone, material } = input;
+  const { design, phone, material, printer } = input;
   const q = QUALITY.final;
   const { resolved, dims } = resolveConstruction(design, phone, material);
   return scoped(() => {
-    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, 'final');
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, 'final', resolveCameraLayout(design, phone, material, printer));
     const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
     const combined = toMeshData(build.combined, false);
     // Parts of the same colour are spatially disjoint, so their union is a plain merge.
@@ -94,4 +98,23 @@ export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
     }));
     return { combined, groups };
   });
+}
+
+/** Checks that must block STL / 3MF export (critical geometry or manufacturing failures). */
+export const BLOCKING_CHECKS = new Set(['watertight', 'self-intersection', 'camera', 'camera-conflicts', 'floor']);
+
+/**
+ * Reasons that block manufacturing export for a generated result: failed geometry / manufacturing checks
+ * (non-manifold or self-intersecting mesh, camera opening conflicts, back too thin, ...). Empty = exportable.
+ * Unverified phone measurements are NOT blockers; they stay visible as warnings.
+ */
+export function exportBlockers(result: EngineResult): string[] {
+  const out: string[] = [];
+  for (const c of result.checks) {
+    if (c.status !== 'fail') continue;
+    if (BLOCKING_CHECKS.has(c.id) || c.group === 'geometry') out.push(`${c.label}: ${c.detail}`);
+  }
+  if (result.camera && !result.camera.valid && !result.checks.some((c) => c.id === 'camera-conflicts' && c.status === 'fail'))
+    out.push(...result.camera.conflicts.filter((c) => c.severity === 'error').map((c) => c.message));
+  return out;
 }
