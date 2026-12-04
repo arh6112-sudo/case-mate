@@ -75,4 +75,29 @@ Measurement method for camera openings: the exported solid (the same meshes STL/
 - **Correction:** split sweeps per phone group (`it.each`), or yield between cases (`await new Promise(setImmediate)`).
 - **Regression test:** full `vitest run` exits without unhandled errors.
 
-<!-- BROWSER-FINDINGS -->
+## QA-011 (P1): Valid-looking settings produce non-manifold geometry that can still be exported
+- **Reproduce:** Galaxy S25 Ultra or Motorola Edge 50 Ultra → Camera → *Separate lenses* → clearance 3.0 mm and lens protector 1.0 mm. The `watertight` check fails ("2 non-manifold edges near (24.3, 40.7, -4.4)") and export stays enabled (QA-005).
+- **Root cause (likely):** pocket, lens holes and surround prisms with coincident walls once the merged holes reach the pocket outline (`case.ts` separate branch).
+- **Correction:** the layout rewrite plus the export gate. These settings must be either rejected as a conflict or produce a manifold solid.
+- **Regression test:** `e2e/audit.spec.ts` records it (`separateEnlarged`). Add to the geometry workstream's camera matrix.
+
+## QA-012 (P2): Downloaded files are always named `untitled-case.*`
+- The project name defaults to "Untitled case", so every export in the audit was saved as `untitled-case.stl` / `.3mf`. Suggestion: include the phone model in the default name.
+
+## Sweep results (baseline, `docs/audit/qa-phones-baseline.json`, 92 phones × TPU/PLA × single/separate = 368 cases)
+| Measure | Cases |
+| --- | --- |
+| Watertight / single body / no self-intersection | 368 / 368 pass |
+| Hardware covered or obstructed by case material | 0 |
+| Separate mode: components sharing ONE opening (merged) | 22, all unreported: S23 FE, Pixel 7/7 Pro/8/8 Pro/9/9 Pro/9 Pro XL/10/10 Pro/10 Pro XL |
+| Wall between distinct openings < 0.8 mm, unreported | 46: iPhone 16/16 Plus/17 (0.5), 12 Pro (0.25), S26 Ultra (0.05), S21/S22/S24–S26 FE/A35/A54/A55 (0.3), Pixel 7a/8a/9a (0.3), Xiaomi 13/14, Redmi Note 14 Pro (0.7), OnePlus 13s (0.55) |
+| Unintended through-gaps next to the pocket | 67. All carry the engine's `camera-shape` review ("… mm² of the camera pocket is left open"), but they are still exported (QA-008) |
+| Material changes camera openings (IoU TPU vs PLA < 0.97) | 24, all in separate mode (iPhone 12–17, Air, S21/S22): the pocket gap differs by material |
+| Engine `camera` check reporting any of the above | 0 of 368 (QA-004) |
+
+The mesh measurement agrees with the engine where the engine does measure: iPhone 16 Pro separate, engine 84 mm² open pocket vs QA 84.1 mm².
+
+## Browser audit (real Chrome + WebGL via SwiftShader)
+- **Local build** (`browser-audit-local.json`): 3/3 audit tests ran. 11 representative phones (Samsung, Google, Xiaomi, OnePlus, Motorola, Sony, Apple) were picked through the phone picker. Camera *Separate lenses* and all 7 shapes were driven through the real controls; clearance/protector and PLA were also set. Every downloaded STL and 3MF passes the independent validator. Mesh inspection of the DOWNLOADED STL confirms QA-001 (Pixel 9 Pro: lens-1..3 + flash + sensor in one opening; S23 FE lenses merged) while the UI shows `camera: pass`. Undo/redo (keyboard), text layer, autosave reload, dark, 520 px and 900 px layouts work. No console errors, page errors or WebGL errors. The `ERR_ABORTED` chunk requests are prefetches cancelled by test navigation, not app errors.
+- **Live site** (`browser-audit-live.json`, https://case-mate.arh6112.workers.dev): exports and flows match the local build. The same merged openings appear in downloaded files (Pixel 9 Pro, S23 FE) and all files validate. The long representative-phone test exceeded its 8-minute budget on the live site (network + software WebGL), so per-phone live rows are incomplete; the local run covers them. `ERR_NETWORK_IO_SUSPENDED` resource errors during one page reload were network suspension on the test machine, not reproducible app errors.
+- **Screenshots:** `docs/audit/screenshots/before/local/*` (single, separate, separate-enlarged, triangle and circle per Android representative; dark, mobile, tablet). Key examples: `google-pixel-9-pro-separate.jpg` (merged lens chain, no warning) and `samsung-galaxy-s26-ultra-separate-enlarged.jpg` (merged lens slot; the periscope hole cuts the surround).
