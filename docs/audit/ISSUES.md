@@ -1,0 +1,78 @@
+# CaseStudio issue inventory: QA phase 1 baseline
+
+Baseline: commit `52c1342` (contract checkpoint, functionally identical to `5bba21a`, the deployed build) on 2026-12-04.
+Sources: independent mesh inspection of exported solids (`tests/qa-lib.ts`, `tests/qa-phones.test.ts`), the independent export validator (`scripts/validate-mesh.mjs`), a real-Chrome WebGL audit of the local static build and the live site (`e2e/audit.spec.ts`), and code review.
+Machine-readable evidence: `docs/audit/qa-phones-baseline.json`, `docs/audit/browser-audit-local.json`, `docs/audit/browser-audit-live.json`, `docs/audit/baseline-camera-wall-repro.txt`. BEFORE screenshots are in `docs/audit/screenshots/before/`.
+
+Severity levels: **P0** produces invalid or unsafe manufacturing geometry without telling the user. **P1** is a wrong or missing required behaviour, or misleading validation. **P2** is a minor or cosmetic problem, or test infrastructure.
+
+Measurement method for camera openings: the exported solid (the same meshes STL/3MF are written from) is sliced at 12 heights, from the lowest point of the camera surround up to just under the phone's back. A point counts as *open* when it is outside the material at every height, which is a straight line of sight for the lens. Open regions are labelled at 0.05 mm resolution. A hardware component (profile lens / flash / sensor / mic) must lie fully inside an open region. Two components in the same region are a *merged opening*. Walls are measured between distinct open regions, with ±0.05 mm raster tolerance. QA threshold for thin walls: 0.8 mm, which is two 0.4 mm perimeters minus tolerance. This threshold is a manufacturing rule of thumb, not a strength proof.
+
+---
+
+## QA-001 (P0): Separate lens openings silently merge into one hole
+- **Problem:** With *Separate lenses*, neighbouring lens, flash and sensor holes overlap and are cut as ONE opening. The UI and the validation still report the camera as OK.
+- **Reproduce:** Studio → Phone *Pixel 9 Pro* → Camera → *Separate lenses* → Back view. Lenses, flash and sensor form one hole. The same happens for every Pixel 7–10 profile, Galaxy S23 FE and S26 Ultra. Raising *Clearance* or *Lens protector* makes more phones merge (see `baseline-camera-wall-repro.txt`).
+- **Affected phones:** see "Sweep results" below (Google 20/26 separate cases; Samsung S23 FE, S26 Ultra; more with clearance or protector raised).
+- **Materials / styles:** all (independent of material and style).
+- **Root cause:** `engine/geometry/case.ts` (separate branch, ≈ L211–223) cuts `lensHolesCS()` from `engine/geometry/camera.ts`. That is `CrossSection.union` of circles grown by a fixed 0.6 mm (1.0 mm with a protector). Overlapping circles merge, and nothing checks the remaining wall. Ring-layout pockets (`lensHolesCS(..., clearance + protector)`) merge the same way. Back features are then added with `camHoleCS.add(featCS)`.
+- **Proposed correction:** independent per-opening outlines (`engine/camera/layout.ts` per docs/CONTRACT.md), boundary-distance conflict detection, rejection of edits that introduce conflicts, and explicitly chosen combined openings only.
+- **Regression test:** `tests/qa-phones.test.ts` › *TARGET: separate openings never merge silently*; `e2e/features.spec.ts` › *camera editing*.
+
+## QA-002 (P0): Material between camera openings far below a printable wall, unreported
+- **Problem:** Distinct openings are left with walls that are too thin to print (≈ 0–0.5 mm), and nothing warns about it.
+- **Reproduce:** e.g. *iPhone 16* separate, wall between lens openings; *Galaxy S21/S22* separate, lens column. Full list in the JSON.
+- **Root cause:** same as QA-001. There is no minimum-wall rule, and growth is fixed, not derived from nozzle, material or printer.
+- **Correction:** minimum wall derived from nozzle × perimeters and material (contract `minWall`), checked between every pair of openings and surrounds.
+- **Regression test:** `tests/qa-phones.test.ts` › *TARGET: material between distinct openings ≥ 0.8 mm unless reported*.
+
+## QA-003 (P0): Phone profiles with physically overlapping camera hardware
+- **Problem:** Several Android profiles place hardware discs on top of each other or touching. No case can then have independent openings.
+- **Examples:** the `pixelVisor()` template (`data/phones/android.ts`) used on the 72 mm wide Pixel 9 Pro / 10 / 10 Pro puts lens 3 (r 6) and the flash (r 2) 7 mm apart, an overlap of about 1 mm. Pixel visor lenses sit at a 13 mm pitch with 12–13 mm diameter, so they nearly touch. S23 FE rings use `sRings(13.5, 12.5)`, which leaves 1.0 mm between ring discs.
+- **Root cause:** generic brand templates scaled to body width, not model-specific layouts.
+- **Correction:** model-specific layouts (phone-data workstream). The engine must report `hardware-overlap` instead of silently merging.
+- **Regression test:** phone-data workstream audit test (`tests/phones-audit.test.ts` / `tests/camera-hardware.test.ts`); `tests/qa-phones.test.ts`.
+
+## QA-004 (P1): Camera validation cannot detect any of the above
+- **Problem:** The `camera` check compares only the global `cameraClearance` with profile and printer tolerance. It never inspects the cut geometry and can only return `pass` or `review`, never `fail`.
+- **Root cause:** `engine/validation/validate.ts` ≈ L90–100.
+- **Correction:** derive the check from the camera layout conflicts (contract `camera-conflicts`, `CameraLayoutResult.valid`).
+- **Regression test:** `tests/qa-phones.test.ts` (engine must report every merged / thin case).
+
+## QA-005 (P1): Export is never blocked, even with failed checks
+- **Problem:** The Export panel says "You can still export, but review them first" and enables STL/3MF with failed geometry checks.
+- **Root cause:** `components/panels/CategoryPanels.tsx` `ExportPanel`.
+- **Correction:** block STL/3MF while critical failures exist (`export-blocked` test id), and wait for current geometry before exporting.
+- **Regression test:** `e2e/features.spec.ts` › *export is blocked while a critical camera conflict exists*.
+
+## QA-006 (P1): No per-opening camera control; enlarging one enlarges all
+- **Problem:** Clearance, ring width, protection and the lens-protector allowance are global. "Enlarging a hole" enlarges every hole and moves the merge threshold for all of them. Users cannot fix one tight pair.
+- **Root cause:** `types/design.ts` v2 had only global camera params. Engine growth is applied uniformly.
+- **Correction:** schema v3 `design.camera.openings` (contract), individual mode, valid ranges from `cameraFieldRange`.
+- **Regression test:** `e2e/features.spec.ts` › *individual mode: enlarging one opening leaves the others unchanged*.
+
+## QA-007 (P1): Ring-layout "single" opening is the lens-cluster bounding box
+- **Problem:** For `layout: 'rings'` phones (Galaxy S Ultra column), the single opening is the bounding box of the lens cluster plus clearance. Back features are cut only when more than 0.5 mm² of them lies outside it, with no wall check, which leaves slivers between the box and the flash or laser-AF holes. On the S26 Ultra the flash lies partly under the pill lip.
+- **Root cause:** `engine/geometry/case.ts` `islandClear` + `featCS.subtract(camHoleCS.offset(0.05))` heuristic (≈ L186–236).
+- **Correction:** layout-derived outlines with surround-overlap and keep-out checks (contract `surround-overlap`, `keepout`).
+- **Regression test:** `tests/qa-phones.test.ts` (wall + unintended-gap targets); camera regression tests of the geometry workstream.
+
+## QA-008 (P1): Unintended through-gaps next to the camera pocket, material-dependent
+- **Problem:** In separate mode, where the pocket is deeper than the back and the raised surround plate is clipped at the flat-back boundary, small through-openings appear at the island edge. They contain no hardware: they are holes into the pocket, visible from outside. Their size changes with the material, e.g. *iPhone 16* separate: 24.6 mm² (TPU 95A) vs 15.0 mm² (PLA).
+- **Root cause (likely):** `case.ts` separate branch: `pocket` is cut through, but the surround is `surroundOutline ∩ lipClip`. Where the clip removes plate over the pocket, the pocket opens to the outside. The `cameraClippedArea` warning reports area but does not prevent it. The material dependence comes through `B` / edge sizes from `resolveConstruction`.
+- **Correction:** never cut a pocket where it cannot be covered; report as an `edge` conflict, or reduce the pocket to the hardware with a keep-out.
+- **Regression test:** `tests/qa-phones.test.ts` › *TARGET: no unintended through-gaps* and *INVARIANT: changing the material does not move camera openings*.
+
+## QA-009 (P1): Triangle and other shapes over-extend and are trimmed; incompatible shapes stay selectable
+- **Problem:** The triangle is the minimum-area triangle around the island (2× the area, apex down), so it almost always runs past the flat back and is trimmed. Shapes that collide with outside features (S Ultra periscope, flash) or run off the back stay selectable, and the only feedback is a `review` check.
+- **Root cause:** `engine/geometry/camera.ts` `cameraOutline('triangle')`. There is no compatibility model.
+- **Correction:** `cameraShapeAvailability()` (contract) disables incompatible shapes with reasons.
+- **Regression test:** geometry workstream shape × phone matrix; `e2e/audit.spec.ts` records every shape per phone.
+
+## QA-010 (P2): Vitest reports an unhandled "Timeout calling onTaskUpdate" error
+- **Problem:** The full `vitest run` ends with 1 unhandled error although all tests pass. Long synchronous geometry sweeps block the worker RPC.
+- **Root cause:** `tests/geometry.test.ts` sweeps run 35–57 s synchronously inside one test.
+- **Correction:** split sweeps per phone group (`it.each`), or yield between cases (`await new Promise(setImmediate)`).
+- **Regression test:** full `vitest run` exits without unhandled errors.
+
+<!-- BROWSER-FINDINGS -->

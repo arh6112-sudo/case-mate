@@ -1,0 +1,1919 @@
+{
+ "generated": "2026-12-04T10:14:17.163Z",
+ "findings": [
+  {
+   "kind": "env",
+   "webgl": true,
+   "url": "http://localhost:4320/studio?debug"
+  },
+  {
+   "phone": "samsung-galaxy-s25-ultra",
+   "why": "separate rings + periscope ring, flash and laser AF outside",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23408.168886758696
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 26194.919671878728
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [
+     "watertight: 0 open and 2 non-manifold edges near (24.3, 40.7, -4.4) mm (kernel status NoError)."
+    ],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 27589.530430975272
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23447.49941746615
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23400.57678183408
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22539.824313469693
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22692.319491251958
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22938.86293249124
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21622.097976033157
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22450.28470656003
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23063.158952970338
+   },
+   "plaVolumeDelta": -384.34046449581365
+  },
+  {
+   "phone": "samsung-galaxy-s26-ultra",
+   "why": "pill island + outside periscope, flash, laser AF",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 24243.214691425685
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24873.6462504118
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 26312.90797904175
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24243.214691425685
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24182.9808359842
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22969.52196923419
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23310.72399693288
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24236.178321747782
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23123.039236638095
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23140.918859587822
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23876.535625770048
+   },
+   "plaVolumeDelta": -366.6790656556368
+  },
+  {
+   "phone": "samsung-galaxy-s23-fe",
+   "why": "ring column closer than lens diameter + clearance",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 24048.649016307365
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24450.4662324943
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 25044.24819123285
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24048.649016307365
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24008.26264686087
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23012.184494134195
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23276.503596263385
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 24045.272522877047
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23366.109470547028
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23154.306245876178
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23590.194058370736
+   },
+   "plaVolumeDelta": -458.4549579366285
+  },
+  {
+   "phone": "google-pixel-9-pro",
+   "why": "visor bar, three lenses, flash + sensor",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 22169.23482261277
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 23188.011545751222
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24870.6332505375
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 22169.23482261277
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 22095.474794699938
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19833.764021092597
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 20459.926598214723
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 22161.58270168705
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21020.63818723511
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 20227.619809109943
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack",
+     "mech-sidewall"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 21658.98094949155
+   },
+   "plaVolumeDelta": -510.25387312121893
+  },
+  {
+   "phone": "google-pixel-8",
+   "why": "full-width camera bar",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 21850.709799144515
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "camera-shape",
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "review",
+    "warnings": [],
+    "volume": 23174.37005465521
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "camera-shape",
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "review",
+    "warnings": [],
+    "volume": 24504.9805293508
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 21850.709799144515
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21830.72033670553
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 17830.249875034893
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 18522.70094410412
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21843.4582034454
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21047.50863279214
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 18318.27788317897
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-crack",
+     "mech-sidewall"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 21269.40887533514
+   },
+   "plaVolumeDelta": -581.3009238093764
+  },
+  {
+   "phone": "xiaomi-15-ultra",
+   "why": "large circular module, 2×2 lenses",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23710.564513974634
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 26359.02119430854
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 28729.357811215843
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23710.564513974634
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 22985.718609464388
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 22985.718609464388
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23697.681659727346
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23700.219179451735
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19929.227416407804
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23431.84575334252
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23095.784608465165
+   },
+   "plaVolumeDelta": -614.7799055094692
+  },
+  {
+   "phone": "xiaomi-15",
+   "why": "square island",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 21190.794397247526
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 22451.0481137744
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 23704.489239225073
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 21190.794397247526
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 21139.655861567215
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 21139.655861567215
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 20803.203827669993
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 20706.27900047782
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19809.33498141557
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 20633.39150113843
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack",
+     "mech-sidewall"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 20726.75245425194
+   },
+   "plaVolumeDelta": -464.0419429955873
+  },
+  {
+   "phone": "oneplus-13",
+   "why": "circular module (OnePlus)",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23667.916463028043
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 25523.94621939094
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 27177.853134596822
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23667.916463028043
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23177.160508647416
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23177.160508647416
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23658.86760775311
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23660.522886240662
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 21096.0431794755
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23448.333936926523
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23169.553820316138
+   },
+   "plaVolumeDelta": -498.3626427119052
+  },
+  {
+   "phone": "apple-iphone-16-pro",
+   "why": "triangular lens layout on a square island (reference)",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 19708.3658435626
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "camera-shape",
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "review",
+    "warnings": [],
+    "volume": 21532.981887166905
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "camera-shape",
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "review",
+    "warnings": [],
+    "volume": 22793.159484346328
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 19708.3658435626
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19656.86109286242
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19620.43796077502
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19356.672664791568
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19165.860659593738
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 17806.579064579415
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 19196.650759968863
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack",
+     "mech-sidewall"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 19011.123820578152
+   },
+   "plaVolumeDelta": -697.2420229844465
+  },
+  {
+   "phone": "motorola-edge-50-ultra",
+   "why": "Motorola representative",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23704.334226507053
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 25175.791787563063
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [
+     "watertight: 0 open and 1 non-manifold edges near (22.2, 59.5, -4.4) mm (kernel status NoError)."
+    ],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 26269.12720445856
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23704.334226507053
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23638.8086032531
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22939.45847707675
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23159.955851303745
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 23474.482832025897
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22216.25515812097
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22972.814147000852
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 22874.74623965358
+   },
+   "plaVolumeDelta": -829.5879868534721
+  },
+  {
+   "phone": "sony-xperia-1-vi",
+   "why": "Sony representative",
+   "single": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23574.567495623305
+   },
+   "separate": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24228.714254317565
+   },
+   "separateEnlarged": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24929.449990190744
+   },
+   "shapes": {
+    "match": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23574.567495623305
+    },
+    "rectangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23536.073486413243
+    },
+    "square": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22400.06842014125
+    },
+    "circle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22714.480016972335
+    },
+    "pill": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "overhang"
+     ],
+     "camera": "pass",
+     "warnings": [],
+     "volume": 23548.55012045883
+    },
+    "triangle": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22810.44485896755
+    },
+    "hexagon": {
+     "geometryStatus": "idle",
+     "error": null,
+     "fails": [],
+     "reviews": [
+      "camera-shape",
+      "overhang"
+     ],
+     "camera": "pass",
+     "cameraShape": "review",
+     "warnings": [],
+     "volume": 22578.296084205318
+    }
+   },
+   "pla": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang",
+     "mech-insertion",
+     "mech-crack"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 23215.492308915953
+   },
+   "plaVolumeDelta": -359.07518670735226
+  },
+  {
+   "kind": "export",
+   "phone": "apple-iphone-16-pro",
+   "mode": "single",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 19655.678133935027
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 696384,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 19677.112,
+      "size": [
+       76.45,
+       152.91,
+       14.08
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 1,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3",
+      "flash-1",
+      "mic-1"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": null,
+    "minWallPair": ""
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 144222,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 18976.755,
+      "size": [
+       74.75,
+       152.91,
+       10.6
+      ]
+     },
+     {
+      "name": "Camera lip + Button covers",
+      "problems": [],
+      "volume": 700.393,
+      "size": [
+       76.45,
+       106.2529,
+       10.901
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "google-pixel-9-pro",
+   "mode": "separate",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 23280.08925948994
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 649684,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 23286.77,
+      "size": [
+       76.15,
+       156.1,
+       14.05
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 1,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3",
+      "flash-1",
+      "sensor-1"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": null,
+    "minWallPair": ""
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 138301,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 21583.229,
+      "size": [
+       75.3,
+       156.1,
+       10.85
+      ]
+     },
+     {
+      "name": "Camera surround + Button covers",
+      "problems": [],
+      "volume": 1703.517,
+      "size": [
+       67.9,
+       57.5,
+       10.746
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "samsung-galaxy-s23-fe",
+   "mode": "separate",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "cameraShape": "pass",
+    "warnings": [],
+    "volume": 24487.028114247496
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 644584,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 24498.395,
+      "size": [
+       80.65,
+       161.3,
+       12.25
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 2,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": 2.65,
+    "minWallPair": "lens-1+lens-2+lens-3 | flash-1"
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 146042,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 23958.278,
+      "size": [
+       79.8,
+       161.3,
+       10.55
+      ]
+     },
+     {
+      "name": "Camera surround + Button covers",
+      "problems": [],
+      "volume": 540.107,
+      "size": [
+       24.65,
+       63.55,
+       8.9962
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "export",
+   "phone": "samsung-galaxy-s26-ultra",
+   "mode": "single",
+   "checks": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 24210.83107212717
+   },
+   "STL": {
+    "file": "untitled-case.stl",
+    "bytes": 666184,
+    "ok": true,
+    "objects": [
+     {
+      "name": "stl",
+      "problems": [],
+      "volume": 24243.807,
+      "size": [
+       82.25,
+       166.9,
+       12.45
+      ]
+     }
+    ]
+   },
+   "cameraHoles": {
+    "holes": 4,
+    "shared": [
+     [
+      "lens-1",
+      "lens-2",
+      "lens-3"
+     ]
+    ],
+    "covered": [],
+    "obstructed": [],
+    "minWall": 0.95,
+    "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+   },
+   "3MF": {
+    "file": "untitled-case.3mf",
+    "bytes": 141827,
+    "ok": true,
+    "objects": [
+     {
+      "name": "Case body",
+      "problems": [],
+      "volume": 23698.733,
+      "size": [
+       81.4,
+       166.9,
+       10.25
+      ]
+     },
+     {
+      "name": "Camera lip + Button covers",
+      "problems": [],
+      "volume": 545.072,
+      "size": [
+       28.9,
+       68,
+       9.3462
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "flows",
+   "undoRedo": {
+    "after": 2.4,
+    "undo": 1.8,
+    "redo": 2.4
+   },
+   "text": {
+    "geometryStatus": "idle",
+    "error": null,
+    "fails": [],
+    "reviews": [
+     "overhang"
+    ],
+    "camera": "pass",
+    "warnings": [],
+    "volume": 25673.860089088877
+   },
+   "layers": 1,
+   "reload": {
+    "phone": "google-pixel-9-pro",
+    "wall": 2.4,
+    "layers": 1
+   }
+  }
+ ],
+ "diagnostics": {
+  "phones": {
+   "consoleErrors": [],
+   "pageErrors": [],
+   "failedRequests": [
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/8848.dea1552afe10dc06.js",
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/12f58d2b.9c3534640a8f6f86.js",
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/59acddb0-a1e8bce6c7e9d6ac.js",
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/cd22478f.c5c9155a42f3bb39.js",
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/b4f00b1a.cc70f5557591cf1e.js",
+    "net::ERR_ABORTED http://localhost:4320/_next/static/chunks/8689.2f5cb380abc50019.js"
+   ],
+   "webglErrors": [],
+   "notes": []
+  },
+  "exports": {
+   "consoleErrors": [],
+   "pageErrors": [],
+   "failedRequests": [],
+   "webglErrors": [],
+   "notes": []
+  },
+  "flows": {
+   "consoleErrors": [],
+   "pageErrors": [],
+   "failedRequests": [],
+   "webglErrors": [],
+   "notes": []
+  }
+ }
+}
