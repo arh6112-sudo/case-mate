@@ -7,21 +7,14 @@
  * camera conflicts. Printer-fit (build volume) and layer-feature checks stay warnings: they do not make the
  * geometry itself invalid.
  *
- * INTEGRATION NOTE: the geometry workstream adds `exportBlockers(result)` in engine/pipeline.ts. When it lands,
- * `criticalIssues` should delegate to it (it is the authoritative list) and keep only the stale-geometry rule here.
  */
 import type { EngineResult } from '@/types/engine';
 import { useEditor } from '@/store/editor';
+import { exportBlockers } from '@/engine/validation/exportBlockers';
 
-const CRITICAL_IDS = new Set(['watertight', 'self-intersection', 'disconnected', 'profile', 'floor', 'wall', 'camera', 'camera-conflicts']);
-
+/** Delegates to the engine's authoritative rule (engine/validation/exportBlockers.ts). */
 export function criticalIssues(result: EngineResult | null): string[] {
-  if (!result) return [];
-  const out = result.checks
-    .filter((c) => c.status === 'fail' && (c.group === 'geometry' || CRITICAL_IDS.has(c.id) || c.id.startsWith('camera')))
-    .map((c) => `${c.label}: ${c.detail}`);
-  for (const c of result.camera?.conflicts ?? []) if (c.severity === 'error') out.push(c.message);
-  return [...new Set(out)];
+  return result ? exportBlockers(result) : [];
 }
 
 /** Resolves once the geometry shown matches the current design (no pending regeneration). */
