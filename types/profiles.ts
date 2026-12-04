@@ -49,6 +49,32 @@ export const bottomFeatureSchema = z.object({
 });
 export type BottomFeature = z.infer<typeof bottomFeatureSchema>;
 
+/**
+ * Optional per-component hardware fields (camera lenses and back features). Additive: profiles without them stay valid.
+ *  - id: stable component id ('lens-1', 'flash-1', 'sensor-1', 'mic-1'; ordering rule in docs/CONTRACT.md).
+ *  - protrusion: how far this component stands proud of the flat phone back (mm). When absent, lenses take the
+ *    camera `bump` and flash / sensor / microphone openings are treated as flush (0).
+ *  - rotation: degrees, counter-clockwise in the back frame (round components ignore it).
+ */
+const hardwareExtras = z.object({
+  id: z.string().regex(/^(lens|flash|sensor|mic)-\d+$/).optional(),
+  protrusion: z.number().min(0).max(8).optional(),
+  rotation: z.number().min(-180).max(180).optional(),
+});
+
+/** Provenance of one group of dimensions. Never upgraded automatically. */
+export const DATA_SOURCES = ['published-spec', 'official-drawing', 'measured', 'estimated'] as const;
+export const dataSourceSchema = z.enum(DATA_SOURCES);
+export type DataSource = z.infer<typeof dataSourceSchema>;
+export const DATA_SOURCE_LABEL: Record<DataSource, string> = {
+  'published-spec': 'Published specification',
+  'official-drawing': 'Official dimensional drawing',
+  measured: 'Measured',
+  estimated: 'Estimated',
+};
+export const dataStatusSchema = z.object({ body: dataSourceSchema, camera: dataSourceSchema, buttons: dataSourceSchema, ports: dataSourceSchema });
+export type DataStatus = z.infer<typeof dataStatusSchema>;
+
 export const cameraSchema = z.object({
   /** back-frame centre of the camera island */
   u: z.number(),
@@ -59,7 +85,7 @@ export const cameraSchema = z.object({
   /** how far the camera island protrudes beyond the phone back */
   bump: z.number().nonnegative(),
   /** individual lenses (back frame centre + diameter). Estimated from the island when omitted. */
-  lenses: z.array(z.object({ u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  lenses: z.array(hardwareExtras.extend({ u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
   /**
    * island: lenses sit on a raised plate (island / plateau / visor) of the given size.
    * rings: no plate; each lens ring protrudes on its own (e.g. Galaxy S Ultra). width/height then describe
@@ -100,7 +126,11 @@ export const phoneProfileSchema = z.object({
   /** references (datasheets, drawings, measurement reports) backing the dimensions */
   sources: z.array(z.string()).optional(),
   /** flash / sensor openings in the back frame that must stay unobstructed */
-  backFeatures: z.array(z.object({ kind: z.enum(['flash', 'sensor', 'microphone', 'lens']), u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  backFeatures: z.array(hardwareExtras.extend({ kind: z.enum(['flash', 'sensor', 'microphone', 'lens']), u: z.number(), v: z.number(), d: z.number().positive() })).optional(),
+  /** provenance of each group of dimensions (absent on older / custom profiles: read `verification` + `sourceNote`) */
+  dataStatus: dataStatusSchema.optional(),
+  /** references per data group, in addition to `sources` */
+  groupSources: z.object({ body: z.array(z.string()), camera: z.array(z.string()), buttons: z.array(z.string()), ports: z.array(z.string()) }).partial().optional(),
   /** user-created profile (custom phone editor); never verified automatically */
   custom: z.boolean().optional(),
 });

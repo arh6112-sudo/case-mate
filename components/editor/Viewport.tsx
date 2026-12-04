@@ -5,11 +5,13 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 import { categoryForLayer, useEditor } from '@/store/editor';
 import type { Selection } from '@/types/design';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import { useCameraLayout } from '@/components/panels/cameraUi';
 
 const CaseScene = dynamic(() => import('./CaseScene'), { ssr: false });
 
-/** Store-connected studio viewport. */
-export function Viewport() {
+/** Store-connected studio viewport. Fills its parent; `paused` stops rendering while it is hidden. */
+export function Viewport({ paused }: { paused?: boolean } = {}) {
+  const cameraLayout = useCameraLayout();
   const design = useEditor((s) => s.design);
   const result = useEditor((s) => s.geometry);
   const status = useEditor((s) => s.geometryStatus);
@@ -63,6 +65,8 @@ export function Viewport() {
         onHover={setHovered}
         onMoveLayer={onMoveLayer}
         registerBridge
+        cameraLayout={cameraLayout}
+        paused={paused}
       />
       <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2" aria-live="polite">
         {showCalibration && (

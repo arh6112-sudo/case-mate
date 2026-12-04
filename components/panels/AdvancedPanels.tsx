@@ -20,6 +20,7 @@ import { to3MF } from '@/engine/export/threemf';
 import { LIGHTING_OPTIONS } from '@/engine/rendering/lighting';
 import { Badge, Button, Section, Segmented, Select, Slider, Toggle, VerificationBadge, cx } from '@/components/glass-ui';
 import { CameraControls, Note, ParamSlider } from './controls';
+import { CameraEditor } from './CameraEditor';
 
 // ---------------------------------------------------------------- shared fit hook
 function useFit() {
@@ -35,7 +36,8 @@ export function CameraPanel() {
   const phone = findPhone(useEditor((s) => s.design.phoneId));
   return (
     <div className="space-y-6">
-      <CameraControls />
+      <Section title="Global settings"><CameraControls /></Section>
+      <Section title="Openings"><CameraEditor /></Section>
       <Section title="Protector allowance">
         <Slider label="Lens protector thickness" value={fit.cameraProtector} min={0} max={1.5} step={0.05} reset={0} onChange={(cameraProtector) => set({ cameraProtector }, 'camProt')}
           hint="Raises the camera lip / pocket and widens separate lens holes." />

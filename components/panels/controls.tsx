@@ -1,13 +1,14 @@
 'use client';
 /** Store-bound controls shared by the category panels and the context-sensitive properties panel. */
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import { PATTERNS, type CameraShape, type CaseParams, type Construction } from '@/types/design';
 import { PATTERN_INFO } from '@/engine/geometry/patterns';
 import { defaultParams } from '@/data/case-styles';
 import { Segmented, Slider, Toggle, Select, cx } from '@/components/glass-ui';
-import { findMaterial } from '@/data/registry';
+import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import { cameraShapeAvailability } from '@/engine/camera/layout';
 
 type NumKeys = { [K in keyof CaseParams]: CaseParams[K] extends number ? K : never }[keyof CaseParams];
 type StrKeys = { [K in keyof CaseParams]: CaseParams[K] extends string ? K : never }[keyof CaseParams];
@@ -157,6 +158,12 @@ export function CameraControls() {
   const update = useEditor((s) => s.update);
   const setP = (values: Partial<CaseParams>) => update((d) => ({ ...d, params: { ...d.params, ...values } }));
   const angular = shape === 'rectangle' || shape === 'square' || shape === 'triangle' || shape === 'hexagon';
+  const design = useEditor((s) => s.design);
+  // shapes that would collide with outside lenses / flash / sensors, run off the back or leave unprintable walls
+  const availability = useMemo(() => {
+    try { return cameraShapeAvailability(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
+  }, [design]);
+  const currentBlocked = availability && availability[shape] && !availability[shape].available ? availability[shape].reason ?? 'Not compatible with this phone.' : null;
   return (
     <div className="space-y-4">
       <Segmented label="Opening" value={opening} onChange={(cameraOpening) => setP({ cameraOpening })}
@@ -164,15 +171,24 @@ export function CameraControls() {
       <div className="space-y-1.5">
         <div className="text-[13px] ink-2">{opening === 'separate' ? 'Surround shape' : 'Opening shape'}</div>
         <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Camera shape">
-          {CAMERA_SHAPE_OPTIONS.map((o) => (
-            <button key={o.id} role="radio" aria-checked={shape === o.id} title={o.label} onClick={() => setP({ cameraShape: o.id })}
+          {CAMERA_SHAPE_OPTIONS.map((o) => {
+            const av = availability?.[o.id];
+            const off = !!av && !av.available && shape !== o.id;
+            return (
+            <button key={o.id} role="radio" aria-checked={shape === o.id} aria-disabled={off} disabled={off} data-testid={`camera-shape-${o.id}`}
+              title={off ? `${o.label}: ${av?.reason ?? 'not compatible with this phone'}` : o.label} onClick={() => setP({ cameraShape: o.id })}
               className={cx('field flex flex-col items-center gap-0.5 rounded-xl py-2 text-[10.5px] transition-colors',
-                shape === o.id ? 'ring-2 ring-inset ring-[var(--color-accent)] !bg-[var(--glass-strong)] text-[var(--ink)]' : 'ink-2')}>
+                shape === o.id ? 'ring-2 ring-inset ring-[var(--color-accent)] !bg-[var(--glass-strong)] text-[var(--ink)]' : 'ink-2', off && 'cursor-not-allowed opacity-35')}>
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>{o.icon}</svg>
               {o.label}
             </button>
-          ))}
+            );
+          })}
         </div>
+        {availability && Object.values(availability).some((a) => !a.available) && (
+          <p className="text-[11px] ink-3">Dimmed shapes do not fit this phone's camera layout. Hover them for the reason.</p>
+        )}
+        {currentBlocked && <p data-testid="camera-conflict" className="text-[11.5px] text-[var(--color-bad)]">The selected shape does not fit: {currentBlocked}</p>}
       </div>
       {angular && <ParamSlider k="cameraCornerRadius" label="Corner rounding" min={0} max={12} step={0.5} />}
       <p className="text-[11.5px] ink-3">

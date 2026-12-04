@@ -1,7 +1,31 @@
 'use client';
 import Link from 'next/link';
-import { ChevronLeft, Redo2, Undo2, Save, Download, Check, Loader2, Cloud, HardDrive, History, HelpCircle } from 'lucide-react';
-import { useEditor } from '@/store/editor';
+import { ChevronLeft, Redo2, Undo2, Save, Download, Check, Loader2, Cloud, HardDrive, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
+import { useEditor, type WorkspaceView } from '@/store/editor';
+import { cx } from '@/components/glass-ui';
+
+const VIEWS: { id: WorkspaceView; label: string; title: string; icon: typeof Box }[] = [
+  { id: '3d', label: '3D', title: '3D view: the printable model', icon: Box },
+  { id: '2d', label: '2D', title: '2D drawing: engineering views and editable dimensions', icon: DraftingCompass },
+  { id: 'split', label: 'Split', title: 'Split view: drawing and 3D model side by side', icon: Columns2 },
+];
+
+/** 3D / 2D / Split selector. Every viewer shows the same design, geometry and selection. */
+export function WorkspaceViewSelector({ className }: { className?: string }) {
+  const view = useEditor((s) => s.workspaceView);
+  const setView = useEditor((s) => s.setWorkspaceView);
+  return (
+    <div role="radiogroup" aria-label="Viewer" className={cx('field flex rounded-full p-0.5 text-[11.5px] font-medium', className)}>
+      {VIEWS.map(({ id, label, title, icon: Icon }) => (
+        <button key={id} role="radio" aria-checked={view === id} data-testid={`workspace-view-${id}`} onClick={() => setView(id)} title={title} aria-label={title}
+          className={cx('flex items-center gap-1 rounded-full px-2 py-1', view === id ? 'bg-[var(--glass-strong)] text-[var(--ink)] shadow-sm' : 'ink-3 hover:text-[var(--ink-2)]')}>
+          <Icon size={13} strokeWidth={1.8} aria-hidden />
+          <span className="hidden xl:inline">{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 import { Button, IconButton } from '@/components/glass-ui';
 import { Logo, ThemeSwitch } from './SiteNav';
 
@@ -35,6 +59,7 @@ export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: {
         {state}
       </span>
       <div className="ml-auto flex items-center gap-0.5">
+        <WorkspaceViewSelector className="mr-1" />
         <div role="radiogroup" aria-label="Workspace mode" className="field mr-1 hidden rounded-full p-0.5 text-[11.5px] font-medium md:flex">
           {(['basic', 'advanced'] as const).map((w) => (
             <button key={w} role="radio" aria-checked={workspace === w} onClick={() => setWorkspace(w)} title={w === 'basic' ? 'Basic: recommended settings' : 'Advanced Engineering: all mechanical and manufacturing controls'}

@@ -17,6 +17,8 @@ import { makeCaseMaterial } from '@/engine/rendering/materials';
 import { LIGHTING } from '@/engine/rendering/lighting';
 import { registerRenderBridge } from '@/engine/rendering/bridge';
 import { fontKey, fontUrl } from '@/data/fonts';
+import type { CameraLayoutResult, CameraOpening } from '@/types/camera';
+import { openingAt } from '@/components/panels/cameraUi';
 
 export interface CaseSceneProps {
   result: EngineResult | null;
@@ -39,6 +41,10 @@ export interface CaseSceneProps {
   onMoveLayer?: (id: string, pos: [number, number], gesture: string) => void;
   registerBridge?: boolean;
   initialView?: 'three-quarter' | 'back';
+  /** camera openings (engine layout) for per-opening picking and highlighting */
+  cameraLayout?: CameraLayoutResult | null;
+  /** stop the render loop (canvas hidden, e.g. pure 2D workspace); manual renders (PNG, thumbnails) still work */
+  paused?: boolean;
 }
 
 type Props = Omit<CaseSceneProps, 'view'> & { view: ViewState };
@@ -147,7 +153,7 @@ function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { par
   const material = useMemo(() => {
     let m: THREE.Material;
     if (isPhone) {
-      m = new THREE.MeshPhysicalMaterial({ color: '#1a1b1f', roughness: 0.25, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.1, wireframe: view.wireframe,
+      m = new THREE.MeshPhysicalMaterial({ color: '#1c1e23', roughness: 0.34, metalness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color('#9aa4b8'), envMapIntensity: 1.15, wireframe: view.wireframe,
         transparent: view.ghostPhone, opacity: view.ghostPhone ? 0.28 : 1, depthWrite: !view.ghostPhone });
     } else if (isHelper) {
       m = new THREE.MeshStandardMaterial({ color: part.color, transparent: true, opacity: 0.32, depthWrite: false, emissive: part.color, emissiveIntensity: 0.35, wireframe: view.wireframe });
@@ -195,7 +201,11 @@ function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { par
           e.stopPropagation();
           if (e.delta > 4) return; // was an orbit drag
           if (view.measure) { onMeasurePoint(e.point.clone()); return; }
-          if (part.layerId) onSelect?.({ kind: 'layer', id: part.layerId });
+          const openings = props.cameraLayout?.openings ?? [];
+          const facesBack = (e.face?.normal?.z ?? 0) < -0.6 || part.region === 'camera';
+          const hitOpening = openings.length && facesBack && !part.layerId ? openingAt([-e.point.x, e.point.y], openings, part.region === 'camera' ? 4 : 1.5) : null;
+          if (hitOpening) onSelect?.({ kind: 'feature', id: hitOpening.id });
+          else if (part.layerId) onSelect?.({ kind: 'layer', id: part.layerId });
           else if (part.role === 'body') onSelect?.({ kind: 'region', region: regionFromHit(e.point, e.face?.normal, props.phone) });
           else if (part.region) onSelect?.({ kind: 'region', region: part.region });
         } : undefined}
@@ -314,6 +324,73 @@ function LayerProxy({ layer, props, backZ }: { layer: Layer; props: Props; backZ
   );
 }
 
+// ---------- Camera openings: per-opening picking and highlight (view-only; outlines are the engine's cut outlines) ----------
+
+function OpeningProxy({ o, z, props, conflicted }: { o: CameraOpening; z: number; props: Props; conflicted: boolean }) {
+  const { selection, hovered, onSelect, onHover, interactive, view } = props;
+  const selected = selection?.kind === 'feature' && selection.id === o.id;
+  const isHovered = hovered === o.id;
+  const pts = useMemo(() => {
+    const p = o.outline.map(([u, v]) => [-u, v, z] as [number, number, number]);
+    return p.length ? [...p, p[0]] : p;
+  }, [o.outline, z]);
+  const shape = useMemo(() => {
+    if (o.outline.length < 3) return null;
+    const s = new THREE.Shape(o.outline.map(([u, v]) => new THREE.Vector2(-u, v)));
+    const g = new THREE.ShapeGeometry(s);
+    g.translate(0, 0, z);
+    return g;
+  }, [o.outline, z]);
+  useEffect(() => () => shape?.dispose(), [shape]);
+  const pickable = interactive && !view.measure;
+  return (
+    <group>
+      {shape && pickable && (
+        <mesh geometry={shape}
+          onPointerOver={(e) => { e.stopPropagation(); onHover?.(o.id); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { onHover?.(null); document.body.style.cursor = ''; }}
+          onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > 4) return; onSelect?.({ kind: 'feature', id: o.id }); }}>
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+      {(selected || isHovered || conflicted) && pts.length > 1 && (
+        <Line points={pts} color={selected ? '#ff7a1a' : conflicted ? '#e5484d' : '#9aa3b5'} lineWidth={selected ? 2.6 : 1.5}
+          dashed={!selected && !conflicted} dashSize={1.2} gapSize={0.8} depthTest={false} renderOrder={12} />
+      )}
+      {selected && o.surround?.outline && o.surround.outline.length > 1 && (
+        <Line points={[...o.surround.outline, o.surround.outline[0]].map(([u, v]) => [-u, v, z] as [number, number, number])} color="#ff7a1a" lineWidth={1} dashed dashSize={0.8} gapSize={0.8} depthTest={false} renderOrder={12} transparent opacity={0.7} />
+      )}
+    </group>
+  );
+}
+
+function CameraOverlay({ props, z }: { props: Props; z: number }) {
+  const layout = props.cameraLayout;
+  if (!layout?.openings.length) return null;
+  const errors = layout.conflicts.filter((c) => c.severity === 'error');
+  const bad = new Set(errors.flatMap((c) => c.openings));
+  return (
+    <>
+      {layout.openings.map((o) => <OpeningProxy key={o.id} o={o} z={z} props={props} conflicted={bad.has(o.id)} />)}
+      {/* where each conflict is (thin wall, overlap, edge): red marker, view-only */}
+      {errors.map((c) => (
+        <mesh key={c.id} position={[-c.location[0], c.location[1], z]} renderOrder={13}>
+          <ringGeometry args={[0.9, 1.4, 24]} />
+          <meshBasicMaterial color="#e5484d" depthTest={false} side={THREE.DoubleSide} transparent opacity={0.95} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/** Centre of the camera region (front frame) for the enlarged camera view. */
+function cameraFocus(layout: CameraLayoutResult | null | undefined, phone: PhoneProfile, z: number): THREE.Vector3 {
+  const pts = layout?.openings.flatMap((o) => o.outline) ?? [];
+  if (!pts.length) return new THREE.Vector3(-phone.camera.u, phone.camera.v, z);
+  const us = pts.map((p) => p[0]), vs = pts.map((p) => p[1]);
+  return new THREE.Vector3(-(Math.min(...us) + Math.max(...us)) / 2, (Math.min(...vs) + Math.max(...vs)) / 2, z);
+}
+
 // ---------- Measurements ----------
 
 function MeasureAnnotations({ measurements, pending }: { measurements: Measurement[]; pending: THREE.Vector3 | null }) {
@@ -345,10 +422,10 @@ const lastCamera = { pos: null as THREE.Vector3 | null };
  * Camera presets orbit around the case (spherical interpolation, so the path never cuts through the
  * model) and are driven by elapsed time, so they always complete, even at low frame rates.
  */
-function CameraRig({ preset, initial }: { preset?: { name: string; nonce: number } | null; initial: string }) {
+function CameraRig({ preset, initial, focus }: { preset?: { name: string; nonce: number } | null; initial: string; focus?: THREE.Vector3 }) {
   const { camera } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
-  const anim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; t: number } | null>(null);
+  const anim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromZoom: number; toZoom: number; t: number } | null>(null);
   useEffect(() => {
     // switching perspective <-> orthographic keeps the current viewpoint
     if (lastCamera.pos) camera.position.copy(lastCamera.pos);
@@ -359,11 +436,17 @@ function CameraRig({ preset, initial }: { preset?: { name: string; nonce: number
     if (!preset) return;
     const fromTarget = controls?.target.clone() ?? new THREE.Vector3();
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromTarget));
-    const to = new THREE.Spherical().setFromVector3(new THREE.Vector3(...(VIEW_PRESETS[preset.name] ?? VIEW_PRESETS['three-quarter'])));
+    // 'camera-detail': look straight at the camera region from behind, close up
+    const detail = preset.name === 'camera-detail';
+    const toTarget = detail && focus ? focus.clone() : new THREE.Vector3();
+    const to = new THREE.Spherical().setFromVector3(detail ? new THREE.Vector3(0, 0.001, -125) : new THREE.Vector3(...(VIEW_PRESETS[preset.name] ?? VIEW_PRESETS['three-quarter'])));
+    const ortho = (camera as THREE.OrthographicCamera).isOrthographicCamera;
+    const fromZoom = ortho ? (camera as THREE.OrthographicCamera).zoom : 1;
+    const toZoom = ortho ? (detail ? 9 : Math.min(fromZoom, 2.6)) : 1;
     const dTheta = to.theta - from.theta;
     if (dTheta > Math.PI) to.theta -= 2 * Math.PI;
     else if (dTheta < -Math.PI) to.theta += 2 * Math.PI;
-    anim.current = { from, to, fromTarget, t: 0 };
+    anim.current = { from, to, fromTarget, toTarget, fromZoom, toZoom, t: 0 };
     // controls is intentionally not a dependency: only a new preset request starts an animation
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset, camera]);
@@ -375,9 +458,13 @@ function CameraRig({ preset, initial }: { preset?: { name: string; nonce: number
     const e = 1 - Math.pow(1 - a.t, 3);
     const mix = (x: number, y: number) => x + (y - x) * e;
     const s = new THREE.Spherical(mix(a.from.radius, a.to.radius), mix(a.from.phi, a.to.phi), mix(a.from.theta, a.to.theta));
-    const target = a.fromTarget.clone().multiplyScalar(1 - e);
+    const target = a.fromTarget.clone().lerp(a.toTarget, e);
     camera.position.setFromSpherical(s).add(target);
     camera.lookAt(target);
+    if ((camera as THREE.OrthographicCamera).isOrthographicCamera && a.fromZoom !== a.toZoom) {
+      (camera as THREE.OrthographicCamera).zoom = mix(a.fromZoom, a.toZoom);
+      camera.updateProjectionMatrix();
+    }
     if (controls) { controls.target.copy(target); controls.update(); }
     if (a.t >= 1) anim.current = null;
   });
@@ -444,6 +531,16 @@ function SceneContent(props: Props) {
   const backZ = -design.params.back;
   const floorY = -phone.body.height / 2 - 14;
   const minZ = result?.stats.bbox.min[2] ?? -design.params.back;
+  // outer face of the camera lip / surround (or the back), where opening outlines are drawn and picked
+  const camZ = useMemo(() => {
+    const ring = parts.find((p) => p.region === 'camera' && p.printable);
+    if (!ring) return backZ - 0.06;
+    let m = Infinity;
+    const pos = ring.mesh.positions;
+    for (let i = 2; i < pos.length; i += 3) if (pos[i] < m) m = pos[i];
+    return (Number.isFinite(m) ? m : backZ) - 0.06;
+  }, [parts, backZ]);
+  const focus = useMemo(() => cameraFocus(props.cameraLayout, phone, camZ), [props.cameraLayout, phone, camZ]);
 
   return (
     <>
@@ -468,8 +565,10 @@ function SceneContent(props: Props) {
             {design.layers.map((l) => <LayerProxy key={l.id} layer={l} props={props} backZ={backZ} />)}
           </group>
         )}
+        {!view.printPreview && !partsOverride && <CameraOverlay props={props} z={camZ} />}
         <MeasureAnnotations measurements={props.measurements ?? []} pending={pending} />
       </group>
+      <CameraRig preset={props.cameraPreset} initial={props.initialView ?? 'three-quarter'} focus={focus} />
       {view.grid && <Grid position={[0, floorY + 0.05, 0]} args={[400, 400]} cellSize={5} sectionSize={50} cellColor="#6b7280" sectionColor="#ff7a1a" cellThickness={0.6} sectionThickness={1} fadeDistance={700} infiniteGrid />}
       {ready && <ContactShadows position={[0, floorY, 0]} opacity={0.38} scale={360} blur={2.6} far={120} resolution={512} frames={view.autoRotate ? Infinity : 40} />}
       {props.registerBridge && <Bridge caseGroup={caseGroup} />}
@@ -485,6 +584,7 @@ export function CaseScene(input: CaseSceneProps) {
       // switching projection remounts the canvas; CameraRig restores the previous viewpoint
       key={props.view.ortho ? 'ortho' : 'persp'}
       shadows
+      frameloop={props.paused ? 'never' : 'always'}
       dpr={[1, 2]}
       orthographic={props.view.ortho}
       camera={props.view.ortho ? { position: lastCamera.pos?.toArray() ?? start, zoom: 2.6, near: -2000, far: 5000 } : { position: lastCamera.pos?.toArray() ?? start, fov: 32, near: 1, far: 5000 }}
@@ -507,7 +607,6 @@ export function CaseScene(input: CaseSceneProps) {
         autoRotate={props.view.autoRotate}
         autoRotateSpeed={1.2}
       />
-      <CameraRig preset={props.cameraPreset} initial={props.initialView ?? 'three-quarter'} />
     </Canvas>
   );
 }
