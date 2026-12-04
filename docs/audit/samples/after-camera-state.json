@@ -1,0 +1,87 @@
+{
+ "google-pixel-9-pro": {
+  "conflicts": [
+   {
+    "kind": "opening-overlap",
+    "severity": "error",
+    "message": "Lens 1 and Lens 2 openings overlap by 0.20 mm and would merge. Make one of them smaller, or combine them into one opening on purpose."
+   },
+   {
+    "kind": "min-wall",
+    "severity": "error",
+    "message": "Only 0.30 mm of material between Lens 2 and Lens 3; at least 0.90 mm is needed to print a continuous wall."
+   },
+   {
+    "kind": "keepout",
+    "severity": "warning",
+    "message": "The raised camera plate rises around the flash 1; a wall that close can reflect flash light into the lenses or shade the sensor. Keep 1.00 mm clear or lower / narrow the surround."
+   },
+   {
+    "kind": "keepout",
+    "severity": "warning",
+    "message": "The raised camera plate rises around the sensor 1; a wall that close can reflect flash light into the lenses or shade the sensor. Keep 0.50 mm clear or lower / narrow the surround."
+   }
+  ],
+  "openings": [
+   "cam:lens-1",
+   "cam:lens-2",
+   "cam:lens-3",
+   "cam:flash-1",
+   "cam:sensor-1"
+  ],
+  "fails": [
+   "camera",
+   "camera-conflicts"
+  ]
+ },
+ "samsung-galaxy-s23-fe": {
+  "conflicts": [
+   {
+    "kind": "opening-overlap",
+    "severity": "error",
+    "message": "Lens 1 and Lens 2 openings overlap by 0.20 mm and would merge. Make one of them smaller, or combine them into one opening on purpose."
+   },
+   {
+    "kind": "opening-overlap",
+    "severity": "error",
+    "message": "Lens 2 and Lens 3 openings overlap by 0.20 mm and would merge. Make one of them smaller, or combine them into one opening on purpose."
+   }
+  ],
+  "openings": [
+   "cam:lens-1",
+   "cam:lens-2",
+   "cam:lens-3",
+   "cam:flash-1"
+  ],
+  "fails": [
+   "camera",
+   "camera-conflicts"
+  ]
+ },
+ "samsung-galaxy-s26-ultra": {
+  "conflicts": [
+   {
+    "kind": "min-wall",
+    "severity": "error",
+    "message": "Only 0.05 mm of material between Lens 1 and Lens 2; at least 0.90 mm is needed to print a continuous wall."
+   },
+   {
+    "kind": "min-wall",
+    "severity": "error",
+    "message": "Only 0.05 mm of material between Lens 2 and Lens 3; at least 0.90 mm is needed to print a continuous wall."
+   }
+  ],
+  "openings": [
+   "cam:lens-1",
+   "cam:lens-2",
+   "cam:lens-3",
+   "cam:lens-4",
+   "cam:flash-1",
+   "cam:sensor-1"
+  ],
+  "fails": [
+   "camera",
+   "camera-conflicts"
+  ]
+ }
+}

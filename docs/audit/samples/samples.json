@@ -1,0 +1,30 @@
+{
+ "design": "OnePlus 13, TPU 95A, separate openings, lens-1 opening +0.3 mm (individual)",
+ "pdf": {
+  "bytes": 459346,
+  "head": "%PDF-1.4"
+ },
+ "svg": {
+  "bytes": 519727,
+  "head": "<?xml ve"
+ },
+ "dxf": {
+  "bytes": 1135003,
+  "head": "0\r\nSECTI"
+ },
+ "stl": {
+  "bytes": 684984,
+  "ok": true
+ },
+ "lens1Hole": {
+  "measuredArea": 154.01,
+  "expectedArea": 153.94,
+  "shared": [],
+  "minWall": 6.35,
+  "minWallPair": "lens-3 | lens-1"
+ },
+ "3mf": {
+  "bytes": 142916,
+  "ok": true
+ }
+}

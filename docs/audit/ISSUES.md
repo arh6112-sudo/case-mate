@@ -109,3 +109,46 @@ The mesh measurement agrees with the engine where the engine does measure: iPhon
 | INT-1 | A trimmed circular module opening could overlap a separate flash opening (Sony Xperia 1 VI, circle shape, 3 mm clearance) while the layout reported only a keep-out warning → merged hole exportable. | The opening-pair check used the analytic circle–circle shortcut with the circle's nominal centre/diameter, although the circle had been trimmed at the back edge (its cut outline differs). | P0 | engine/camera/layout.ts | Analytic shortcut only for untrimmed circles; otherwise exact polygon separation. | tests/camera-matrix.test.ts (all phones × shapes × modes × limits; independent brute-force wall measurement) |
 | INT-2 | Full Vitest run ended with "Timeout calling onTaskUpdate" (pre-existing since baseline). | Single tests ran 1–3 min of synchronous WASM work; the worker could not answer the runner's RPC. | P2 (infra) | vitest.config.ts, tests/setup.ts, tests/geometry.test.ts, tests/qa-phones.test.ts, tests/camera-matrix.test.ts | Per-phone test cases, event-loop yield after each test and inside the QA sweep. | full `vitest run` reports 0 errors |
 | QA-MAT-1 | Separate mode: TPU vs PLA exported camera-region masks differ (IoU 0.91–0.97, 24 island phones). Present on the baseline too. | Not an opening change: hardware openings are identical (layout-level test). The raised camera plate is clipped to the case's outer outline, which grows with the material's fit clearance, so the uncovered pocket strip at the back edge differs (e.g. iPhone Air 32 mm² TPU vs 6 mm² PLA). The engine reports it as a 'camera-shape' review. | P2 (accepted, reported) | engine/geometry/case.ts | Accepted as physically consistent; QA invariant narrowed to allow the difference only when the engine reports the uncovered pocket. Improvement option: clip the plate to a material-independent boundary. | tests/qa-phones.test.ts (material invariant), tests/camera-matrix.test.ts (exact opening equality) |
+
+---
+
+# Phase 2: resolution status on the integrated build (main `ba7d4d9`, merged into ws/qa)
+
+Evidence: `e2e/features.spec.ts` (14 tests), `e2e/after.spec.ts`, `tests/qa-phones.test.ts` → `qa-phones-integrated.json`, `tests/qa-export.test.ts`, `samples/`, `VISUAL-REVIEW.md`. "Fixed" is claimed only where a test or a measurement verifies it.
+
+| Id | Status | Evidence |
+| --- | --- | --- |
+| QA-001 silent merge | **Partially fixed.** Never silent any more, but not corrected | Sweep: 22 separate cases still merge in the exported mesh, 0 unreported (each is an error conflict with export blocked). Browser: Pixel 9 Pro, S23 FE and S26 Ultra show errors and block export (`after-camera-state.json`). At default settings 82 of 92 phones have an error conflict in separate mode, so for them "separate lenses" is not exportable without a manual repair or combine |
+| QA-002 thin walls | **Fixed (reported + blocked)** | Sweep: 0 unreported walls < 0.8 mm. Engine minimum 0.90 mm (TPU 95A, 0.4 mm nozzle) |
+| QA-003 overlapping hardware | **Partially fixed** | Reported as `opening-overlap` errors (Pixel 9 Pro 0.20 mm, S23 FE 0.20 mm). The profiles themselves are unchanged in these cases |
+| QA-004 validation blind | **Fixed** | `camera` / `camera-conflicts` checks fail on every merged or thin case (sweep `engineReports…` columns, browser state) |
+| QA-005 export never blocked | **Fixed** | features › *export is blocked while a critical camera conflict exists*: pass. STL/3MF buttons are disabled with `export-blocked` |
+| QA-006 no per-opening control | **Fixed, with QA-020 caveat** | features › *individual mode …*: iPhone 16 Pro lens 1 17.40 → 17.70 mm, every other outline identical. The 2D dimension edit (+0.4 mm) reaches the downloaded STL |
+| QA-007 ring single = bbox | Not re-verified in phase 2 | — |
+| QA-008 unintended gaps | **Open (reported)** | Sweep: 67 gaps, all reported as `camera-shape` review; still exportable (review, not error) |
+| QA-009 incompatible shapes | **Fixed (UI)** | Incompatible shapes are dimmed with a reason (`after/google-pixel-9-pro-separate.jpg`) |
+| QA-010 Vitest RPC timeout | Fixed by lead (INT-2). The QA sweep ran without the error | vitest log |
+| QA-011 non-manifold export | Not re-run with the 3.0/1.0 mm settings. Export of failing designs is blocked (QA-005) | — |
+| QA-012 `untitled-case.*` | Not re-verified | The project title still defaults to "Untitled case" (screenshots). The download file name was not re-checked |
+
+## New product defects (phase 2)
+
+### QA-020 (P1): A design with a pre-existing camera conflict cannot be repaired from the opening fields
+- **Reproduce:** Galaxy S25 Ultra → Camera → Separate lenses → Individual → Lens 1. The field shows *allowed 14.70 – 14.70 mm*, so neither larger nor smaller is possible. The default layout has a 0.80 mm wall (min 0.90) to Lens 2, and the conflict message suggests "make one of them smaller". Same on Pixel 8 (*allowed 13.20 – 13.20*, lens 1/2 overlap 0.70 mm).
+- **Expected:** values that reduce or remove the conflict (smaller diameter or clearance) are allowed. The store already accepts this: `setValue('camera.openings.lens-1.diameter', 13.7)` → `{ok:true}`.
+- **Actual:** the range is pinned to the current value and the Slider clamps every input to it.
+- **Root cause:** `engine/camera/layout.ts` `cameraFieldRange` (≈ L549): `if (!valid(cur)) return { min: cur, max: cur }`. It should search for the side on which the error count/severity decreases. `components/panels/CameraEditor.tsx` FieldControl then clamps to that range.
+- **Test:** features › *S25 Ultra default separate layout: reported conflicts can be repaired by editing the opening* (currently **fails**).
+
+### QA-021 (P2): The one-click "Combine" suggestion can create a new conflict
+- **Reproduce:** S25 Ultra separate, combine Lens 1 + Lens 2 (the button offered by the conflict card). The result is *Only 0.80 mm of material between Lens 3 and Combined opening 1*; export stays blocked.
+- **Expected:** a suggested repair resolves the conflict, or is offered only when it does. **Actual:** the conflict moves to the neighbouring lens. Reported correctly as an error, so it is not unsafe.
+
+### QA-022 (P2): Contract test ids `drawing-view-panel-*` are not rendered
+- docs/CONTRACT.md lists per-view panel ids, but views can only be identified by the `data-view` attribute on dimensions and by the SVG view labels. The tests use those instead.
+
+### Visual notes (P2)
+Stacked ⌀ callouts on the back view, and the Phone list panel staying open in 2D (see VISUAL-REVIEW.md).
+
+## Spec fixes made in phase 2 (test bugs, not product)
+Dimension `<g>` wrappers have `pointer-events: none` strokes, so tests click the label box. The PDF MediaBox regex now accepts A3 landscape 1190.55 × 841.89. The theme check reads the paper colour from the canvas wrapper. Camera fields are reached as `[data-testid=camera-field-*] input:visible`. The selection assertion is read before Escape (Escape clears the selection by design). The S25 Ultra is not used for the enlarge test (QA-020); the iPhone 16 Pro is.
