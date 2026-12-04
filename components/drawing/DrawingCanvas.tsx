@@ -41,7 +41,7 @@ export const DrawingCanvas = forwardRef<CanvasHandle, Props>(function DrawingCan
   const [vb, setVb] = useState<VB>({ x: 0, y: -100, w: 200, h: 100 });
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [pendingPt, setPendingPt] = useState<[number, number] | null>(null);
-  const drag = useRef<{ kind: 'pan' | 'label'; x0: number; y0: number; vb0: VB; key?: string; o0?: [number, number]; moved: boolean; pd?: PlacedDim } | null>(null);
+  const drag = useRef<{ kind: 'pan' | 'label'; x0: number; y0: number; vb0: VB; key?: string; o0?: [number, number]; moved: boolean; pd?: PlacedDim; feature?: string | null } | null>(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -123,7 +123,9 @@ export const DrawingCanvas = forwardRef<CanvasHandle, Props>(function DrawingCan
         return;
       }
     }
-    drag.current = { kind: 'pan', x0: e.clientX, y0: e.clientY, vb0: vb, moved: false };
+    // pointer capture retargets pointerup to the <svg>, so remember what was under the pointer now
+    const feature = target.closest('[data-feature]')?.getAttribute('data-feature') ?? null;
+    drag.current = { kind: 'pan', x0: e.clientX, y0: e.clientY, vb0: vb, moved: false, feature };
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -152,8 +154,7 @@ export const DrawingCanvas = forwardRef<CanvasHandle, Props>(function DrawingCan
       }
       return;
     }
-    const pick = (e.target as Element).closest('[data-feature]');
-    props.onPickFeature(pick ? pick.getAttribute('data-feature') : null);
+    props.onPickFeature(d.feature ?? null);
   };
 
   // ---- rendering ----

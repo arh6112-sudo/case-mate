@@ -169,10 +169,10 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     // position of the opening centre from the case edges (back view: left edge at u = -Wo/2, top edge at v = Ho/2)
     add({ id: `${idb}:pos-u`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from left edge (back view)', value: o.center[0] + Wo / 2,
       a: bf([-Wo / 2, o.center[1]], zb), b: c3, views: ['back'], role: 'driving',
-      binding: bind(`camera.openings.${cid}.offset.0`, 1, hw[0] + Wo / 2, [-10, 10], 'Moves this OPENING sideways (offset u). The phone’s camera hardware does not move.', rngShift('offsetU', hw[0] + Wo / 2)) });
+      binding: bind(`camera.openings.${cid}.offset.0`, 1, hw[0] + Wo / 2, [-5, 5], 'Moves this OPENING sideways (offset u). The phone’s camera hardware does not move.', rngShift('offsetU', hw[0] + Wo / 2)) });
     add({ id: `${idb}:pos-v`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from top edge', value: Ho / 2 - o.center[1],
       a: bf([o.center[0], Ho / 2], zb), b: c3, views: ['back'], role: 'driving',
-      binding: bind(`camera.openings.${cid}.offset.1`, -1, Ho / 2 - hw[1], [-10, 10], 'Moves this OPENING vertically (offset v). The phone’s camera hardware does not move.', rngShift('offsetV', Ho / 2 - hw[1], -1)) });
+      binding: bind(`camera.openings.${cid}.offset.1`, -1, Ho / 2 - hw[1], [-5, 5], 'Moves this OPENING vertically (offset v). The phone’s camera hardware does not move.', rngShift('offsetV', Ho / 2 - hw[1], -1)) });
     add({ id: `${idb}:clearance`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Camera clearance', value: o.clearance,
       a: bf([o.center[0] + o.width / 2 - o.clearance, o.center[1]], zb), b: bf([o.center[0] + o.width / 2, o.center[1]], zb), views: ['back'], role: 'driving',
       binding: bind(`camera.openings.${cid}.clearance`, 1, 0, [0.05, 3], 'Clearance between this opening and its hardware (sets the opening size from the hardware).', range(o, 'clearance')) });
