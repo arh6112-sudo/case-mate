@@ -116,6 +116,7 @@ function regionFromHit(point: THREE.Vector3, normal: THREE.Vector3 | undefined, 
 function isPartSelected(part: Part, sel: Selection | undefined) {
   if (!sel) return false;
   if (sel.kind === 'layer') return part.layerId === sel.id;
+  if (sel.kind === 'feature') return false; // individual features are highlighted by their own overlay
   if (part.region === sel.region) return true;
   return part.role === 'body' && ['back', 'sidewall', 'lip', 'ports', 'case'].includes(sel.region);
 }

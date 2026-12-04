@@ -1,4 +1,4 @@
-import { DEFAULT_FIT, DESIGN_VERSION, type Design, type QRLayer, type ShapeLayer, type TextLayer } from '@/types/design';
+import { DEFAULT_CAMERA_DESIGN, DEFAULT_FIT, DESIGN_VERSION, type Design, type QRLayer, type ShapeLayer, type TextLayer } from '@/types/design';
 import { defaultParams } from './case-styles';
 
 export function uid(prefix = 'l') {
@@ -29,6 +29,7 @@ export function createDefaultDesign(overrides: Partial<Design> = {}): Design {
     },
     fit: { ...DEFAULT_FIT },
     accessories: [],
+    camera: { ...DEFAULT_CAMERA_DESIGN, openings: {}, combined: [] },
     layers: [],
     ...overrides,
   };

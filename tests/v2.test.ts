@@ -28,8 +28,9 @@ describe('schema v2 and migration', () => {
     const r = designSchema.safeParse(v1);
     expect(r.success).toBe(true);
     if (!r.success) return;
-    expect(r.data.version).toBe(2);
+    expect(r.data.version).toBe(3);
     expect(r.data.fit).toEqual(DEFAULT_FIT);
+    expect(r.data.camera).toEqual({ adjust: 'global', openings: {}, combined: [] });
     expect(r.data.params.patternDepth).toBe(0.6);
     const file = parseProject(JSON.stringify({ format: 'casestudio.project', version: 1, design: v1 }));
     expect(file.ok).toBe(true);

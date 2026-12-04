@@ -240,11 +240,47 @@ export const accessorySchema = z.discriminatedUnion('kind', [
 ]);
 export type Accessory = z.infer<typeof accessorySchema>;
 
-/** Current design schema version. v1 documents are migrated on parse: new fields take neutral defaults. */
-export const DESIGN_VERSION = 2 as const;
+/**
+ * Per-opening camera overrides, keyed by camera COMPONENT id (see types/camera.ts, e.g. 'lens-1', 'flash-1',
+ * 'module'). Absent fields inherit the global camera params. Size fields (diameter / width / height) are the
+ * finished OPENING size and take precedence over `clearance`; the engine never lets an opening become smaller
+ * than its hardware plus the minimum clearance. Offsets move only the OPENING, never the phone hardware.
+ */
+export const cameraOpeningOverrideSchema = z.object({
+  diameter: z.number().min(1).max(60).optional(),
+  width: z.number().min(1).max(90).optional(),
+  height: z.number().min(1).max(120).optional(),
+  clearance: z.number().min(0.05).max(3).optional(),
+  /** back-frame (u, v) offset of the opening centre from the hardware centre (mm) */
+  offset: vec2.optional(),
+  shape: z.enum(['circle', 'rounded-rect', 'pill']).optional(),
+  rotation: z.number().min(-180).max(180).optional(),
+  cornerRadius: z.number().min(0).max(30).optional(),
+  /** surround / lip height above the hardware (mm) */
+  protection: z.number().min(0).max(3).optional(),
+  /** radial width of the raised surround (mm) */
+  surroundWidth: z.number().min(0).max(4).optional(),
+  /** rounding of the opening's top edge (mm) */
+  edgeRadius: z.number().min(0).max(1.5).optional(),
+});
+export type CameraOpeningOverride = z.infer<typeof cameraOpeningOverrideSchema>;
+export const CAMERA_OVERRIDE_FIELDS = ['diameter', 'width', 'height', 'clearance', 'offset', 'shape', 'rotation', 'cornerRadius', 'protection', 'surroundWidth', 'edgeRadius'] as const;
+
+export const cameraDesignSchema = z.object({
+  /** global: one set of camera params for every opening; individual: per-opening overrides are applied */
+  adjust: z.enum(['global', 'individual']).default('global'),
+  openings: z.record(z.string(), cameraOpeningOverrideSchema).default({}),
+  /** groups of component ids the user INTENTIONALLY chose to cut as one combined opening */
+  combined: z.array(z.array(z.string()).min(2)).default([]),
+});
+export type CameraDesign = z.infer<typeof cameraDesignSchema>;
+export const DEFAULT_CAMERA_DESIGN: CameraDesign = { adjust: 'global', openings: {}, combined: [] };
+
+/** Current design schema version. v1/v2 documents are migrated on parse: new fields take neutral defaults. */
+export const DESIGN_VERSION = 3 as const;
 
 export const designSchema = z.object({
-  version: z.union([z.literal(1), z.literal(2)]).transform((): typeof DESIGN_VERSION => DESIGN_VERSION),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]).transform((): typeof DESIGN_VERSION => DESIGN_VERSION),
   name: z.string(),
   phoneId: z.string(),
   materialId: z.string(),
@@ -255,10 +291,15 @@ export const designSchema = z.object({
   appearance: appearanceSchema,
   fit: fitSchema.default(DEFAULT_FIT),
   accessories: z.array(accessorySchema).default([]),
+  camera: cameraDesignSchema.default(DEFAULT_CAMERA_DESIGN),
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;
 
 /** What the user can select in the viewport / properties panel. */
 export type CaseRegion = 'case' | 'back' | 'sidewall' | 'lip' | 'camera' | 'buttons' | 'relief' | 'ports';
-export type Selection = { kind: 'region'; region: CaseRegion } | { kind: 'layer'; id: string } | null;
+/**
+ * Shared selection: the 3D viewport, the 2D drawing and the properties panel all read and write this.
+ * `feature` ids are the stable feature ids from types/drawing.ts, e.g. 'cam:lens-1', 'btn:pwr', 'port:usb', 'relief:left'.
+ */
+export type Selection = { kind: 'region'; region: CaseRegion } | { kind: 'layer'; id: string } | { kind: 'feature'; id: string } | null;

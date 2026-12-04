@@ -5,6 +5,9 @@
 import { create } from 'zustand';
 import type { Design, Layer, Selection } from '@/types/design';
 import type { DesignPatch, EngineResult } from '@/types/engine';
+import type { EditResult } from '@/types/drawing';
+import { setDesignValue, type DesignPath } from '@/engine/designPath';
+import { guardEdit } from '@/engine/validation/editGuard';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
 import type { CalibrationKind, CalibrationResult } from '@/engine/calibration';
@@ -31,6 +34,8 @@ export type Category =
   | 'engineering' | 'calibration' | 'check' | 'export';
 
 export type Workspace = 'basic' | 'advanced';
+/** Which viewer(s) the studio shows. All of them read the same design, selection and geometry. */
+export type WorkspaceView = '3d' | '2d' | 'split';
 export type LightingPreset = 'neutral' | 'bright' | 'cinematic' | 'daylight' | 'product' | 'inspection';
 export type Heatmap = 'none' | 'overhang' | 'clearance';
 
@@ -83,6 +88,13 @@ interface EditorState {
   projectId: string | null;
   dirty: boolean;
   savedAt: number | null;
+  workspaceView: WorkspaceView;
+  /** fraction of the stage given to the 2D drawing in split view */
+  splitRatio: number;
+  /** increments on every design change (edit, undo, redo, load) */
+  designRevision: number;
+  /** designRevision the current `geometry` was generated from (stale while < designRevision) */
+  geometryRevision: number;
 
   update: (fn: (d: Design) => Design, coalesceKey?: string) => void;
   applyPatch: (p: DesignPatch) => void;
@@ -92,6 +104,13 @@ interface EditorState {
   duplicateLayer: (id: string) => void;
   moveLayer: (id: string, dir: -1 | 1) => void;
   setStyle: (style: Design['style']) => void;
+  /**
+   * Validated single-value edit (dimension edits and camera controls). Schema-checks the value, rejects edits
+   * that introduce a camera conflict, and otherwise commits one (coalescable) undo step. Returns why it failed.
+   */
+  setValue: (path: DesignPath, value: unknown, coalesceKey?: string) => EditResult;
+  setWorkspaceView: (v: WorkspaceView) => void;
+  setSplitRatio: (r: number) => void;
   undo: () => void;
   redo: () => void;
   load: (d: Design, projectId?: string | null) => void;
@@ -100,7 +119,7 @@ interface EditorState {
   setCategory: (c: Category) => void;
   setView: (v: Partial<ViewState>) => void;
   presetCamera: (name: string) => void;
-  setGeometry: (g: EngineResult | null, status: EditorState['geometryStatus'], error?: string | null) => void;
+  setGeometry: (g: EngineResult | null, status: EditorState['geometryStatus'], error?: string | null, revision?: number) => void;
   markSaved: (projectId: string) => void;
   setWorkspace: (w: Workspace) => void;
   addMeasurement: (m: Omit<Measurement, 'id'>) => void;
@@ -129,6 +148,10 @@ export const useEditor = create<EditorState>((set, get) => ({
   projectId: null,
   dirty: false,
   savedAt: null,
+  workspaceView: '3d',
+  splitRatio: 0.5,
+  designRevision: 0,
+  geometryRevision: -1,
 
   update: (fn, coalesceKey) => {
     const { design, past, lastKey, lastAt } = get();
@@ -144,8 +167,21 @@ export const useEditor = create<EditorState>((set, get) => ({
       lastKey: coalesceKey ?? null,
       lastAt: now,
       dirty: true,
+      designRevision: get().designRevision + 1,
     });
   },
+
+  setValue: (path, value, coalesceKey) => {
+    const before = get().design;
+    const r = setDesignValue(before, path, value);
+    if (!r.ok) return { ok: false, error: r.error };
+    const guard = guardEdit(before, r.design);
+    if (!guard.ok) return guard;
+    get().update(() => r.design, coalesceKey ?? `set:${path}`);
+    return { ok: true };
+  },
+  setWorkspaceView: (workspaceView) => set({ workspaceView }),
+  setSplitRatio: (r) => set({ splitRatio: Math.min(0.8, Math.max(0.2, r)) }),
 
   applyPatch: (p) => {
     const { update } = get();
@@ -194,22 +230,25 @@ export const useEditor = create<EditorState>((set, get) => ({
   undo: () => {
     const { past, design, future } = get();
     if (!past.length) return;
-    set({ design: past[past.length - 1], past: past.slice(0, -1), future: [design, ...future], lastKey: null, dirty: true });
+    set({ design: past[past.length - 1], past: past.slice(0, -1), future: [design, ...future], lastKey: null, dirty: true, designRevision: get().designRevision + 1 });
   },
   redo: () => {
     const { past, design, future } = get();
     if (!future.length) return;
-    set({ design: future[0], future: future.slice(1), past: [...past, design], lastKey: null, dirty: true });
+    set({ design: future[0], future: future.slice(1), past: [...past, design], lastKey: null, dirty: true, designRevision: get().designRevision + 1 });
   },
 
-  load: (d, projectId = null) => set({ design: d, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null }),
+  load: (d, projectId = null) => set({ design: d, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1 }),
   select: (selection) => set({ selection }),
   setHovered: (hovered) => set({ hovered }),
   setCategory: (category) => set({ category }),
   setView: (v) => set({ view: { ...get().view, ...v } }),
   presetCamera: (name) => set({ cameraPreset: { name, nonce: Date.now() } }),
-  setGeometry: (geometry, geometryStatus, geometryError = null) =>
-    set(geometry ? { geometry, geometryStatus, geometryError } : { geometryStatus, geometryError }),
+  setGeometry: (geometry, geometryStatus, geometryError = null, revision) => {
+    // never let an outdated worker result replace geometry of a newer design
+    if (geometry && revision !== undefined && revision < get().geometryRevision) return;
+    set(geometry ? { geometry, geometryStatus, geometryError, ...(revision !== undefined ? { geometryRevision: revision } : {}) } : { geometryStatus, geometryError });
+  },
   markSaved: (projectId) => set({ projectId, dirty: false, savedAt: Date.now() }),
   setWorkspace: (workspace) => {
     try { window.localStorage.setItem(WORKSPACE_KEY, workspace); } catch { /* storage unavailable */ }

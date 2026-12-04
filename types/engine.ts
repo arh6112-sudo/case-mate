@@ -1,5 +1,6 @@
 import type { Design, CaseRegion } from './design';
 import type { MaterialProfile, PhoneProfile, PrinterProfile } from './profiles';
+import type { CameraLayoutResult } from './camera';
 
 export interface EngineInput {
   design: Design;
@@ -83,8 +84,27 @@ export interface GeometryStats {
   massGrams: number;
 }
 
+/**
+ * Semantic metadata of a non-camera opening the engine cut (or a cover it added), as an axis-aligned box in the
+ * front frame. Ids follow types/drawing.ts ('btn:<id>', 'port:<id>', 'relief:left', 'acc:<id>').
+ */
+export interface FeatureBox {
+  id: string;
+  kind: 'button-opening' | 'button-cover' | 'port-opening' | 'relief-slot' | 'accessory';
+  label: string;
+  side: 'left' | 'right' | 'top' | 'bottom' | 'back';
+  min: [number, number, number];
+  max: [number, number, number];
+  /** corner / edge radius of the cut where relevant */
+  radius?: number;
+}
+
 export interface EngineResult {
   parts: Part[];
+  /** camera openings exactly as cut (same object resolveCameraLayout returns for this design) */
+  camera?: CameraLayoutResult;
+  /** button / port / relief / accessory features as cut */
+  features?: FeatureBox[];
   construction: ResolvedConstruction;
   checks: Check[];
   stats: GeometryStats;
