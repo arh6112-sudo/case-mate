@@ -63,6 +63,21 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **Accessories:** lanyard tab (flat loop that prints without supports) and wrist-strap slots, both as real geometry. Slots that would collide with the camera or other openings are refused with a warning.
 - **Project files:** schema v2 with automatic migration of v1 projects.
 
+### Camera geometry and 2D engineering drawing (project schema v3)
+
+- **Camera openings from the hardware.** Each camera component (lens, flash, sensor, microphone, module) gets its own opening, sized from the phone profile plus clearance. Openings are never silently merged. Each layout is checked for opening overlap, minimum wall between openings (two extrusion lines, 0.9 mm with a 0.4 mm nozzle), surround overlap, back edge, keep-out zones and enclosure. Shapes and modes that cannot be built on the selected phone are disabled, and the reason is shown. Openings can be adjusted globally or one by one (size, offset, shape, rotation, corner radius, protection ring), or combined on purpose. Edits that would create a conflict are rejected, so the previous valid design is kept. See [docs/CAMERA-GEOMETRY.md](docs/CAMERA-GEOMETRY.md).
+- **3D / 2D / Split workspace.** The 2D view projects the same printable meshes that STL/3MF are written from. Available views:
+  - front, back, left, right, top, bottom and isometric, plus all views at once;
+  - sections with hatching, and detail views;
+  - first- or third-angle projection;
+  - hidden lines.
+- **Dimensions.** Driving dimensions can be edited by clicking them. The edit goes through the same validated design state as the panels, and undo and redo work. Reference dimensions, such as phone hardware or derived values, are read-only and say why. Selection is shared between 2D, 3D and the properties panel.
+- **Drawing export:** PDF, SVG, DXF and PNG, with a title block and scale.
+- **No stale or broken exports.** STL/3MF export waits for the geometry that matches the current design. It is blocked while critical errors exist: not watertight, self-intersection, camera conflicts, or floor.
+- **Projects:** schema v3. v1 and v2 projects are migrated automatically.
+
+Tests: `npm test` runs the Vitest suite. It includes an all-phone camera matrix that measures wall thickness independently of the engine, and a mesh-level QA sweep across all phones. For the browser suites (Playwright), see [e2e/README.md](e2e/README.md).
+
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [docs/CASESTUDIO-2.0-REPORT.md](docs/CASESTUDIO-2.0-REPORT.md) for the status of every requirement in the 2.0 specification.
 
 ## Honest status: unfinished and unverified
@@ -78,5 +93,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [d
 - **Topographic and Art Deco patterns** are sampled and take about 4–7 s to regenerate.
 - **Version history and calibration records** are stored in this browser only.
 - **Lens positions** for separate lens holes are estimated from each camera island's shape (profiles can specify exact lenses). Check them against your phone before printing.
+- **Separate camera holes are often unavailable.** Many phones' lenses sit too close together to leave the minimum printable wall between separate openings. The app reports this and disables the mode instead of producing thin walls or merged holes.
+- **In separate mode the uncovered camera pocket depends slightly on the material.** The openings themselves never change with material, but the raised plate is clipped to the case outline, which grows with the fit clearance. This is reported as a camera-shape review (docs/audit/ISSUES.md, QA-MAT-1).
+- **The 2D drawing is computed, not checked against a real phone.** Hidden lines come from a sampled depth buffer, so very short hidden segments can be missing or slightly misplaced. PDF scale has been checked in the file, not on paper: verify the scale bar after printing. Button and port dimensions are read-only reference dimensions in this version.
 - **Background removal** is a border flood-fill, not ML segmentation. It works for logos and plain backgrounds, not for complex photos.
 - **Curved/vertical text in "visual" mode** is previewed approximately. Printed modes (engrave/emboss/inlay) use the exact engine geometry.
