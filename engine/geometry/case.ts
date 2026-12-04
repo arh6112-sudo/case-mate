@@ -4,7 +4,10 @@
  */
 import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
-import { cameraOutline, lensHolesCS, lensLayout } from './camera';
+import { layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
+import { lensLayout } from './camera';
+import { circlePoly, insetConvex, offsetConvex, rrectPoly } from '@/engine/camera/geom2d';
+import type { CameraLayoutResult } from '@/types/camera';
 import type { Dimensions } from './construction';
 import type { Design, ImageLayer, Layer, QRLayer, ShapeLayer, TextLayer } from '@/types/design';
 import { localToFront, qrPolygons, shapeOutline } from './vector';
@@ -58,6 +61,8 @@ export interface CaseBuild {
   cameraSeparate: boolean;
   /** depth of the inner camera pocket (separate-lens mode), 0 otherwise */
   cameraPocketDepth: number;
+  /** the camera layout the openings were cut from */
+  camera: CameraLayoutResult;
   warnings: string[];
 }
 
@@ -83,11 +88,6 @@ function emptyCS(wasm: Wasm): CS {
   return sq.subtract(sq);
 }
 
-/** front-frame camera rectangle grown by `grow` */
-function cameraCS(c: Ctx, grow: number): CS {
-  const cam = c.phone.camera;
-  return rrect(c.wasm, cam.width + 2 * grow, cam.height + 2 * grow, cam.cornerRadius + grow, c.q, -cam.u, cam.v);
-}
 
 /** flat region of the back (inside the rounded bottom edge) */
 function flatBack(c: Ctx, eb: number): CS {
@@ -148,6 +148,8 @@ export function buildCase(
   k: ResolvedConstruction,
   fonts: Record<string, ArrayBuffer>,
   quality: 'preview' | 'final',
+  /** camera layout (resolveCameraLayout); computed from the dimensions when omitted */
+  cameraLayout?: CameraLayoutResult,
 ): CaseBuild {
   const c: Ctx = { wasm, q, d, design, phone, k };
   const p = design.params;
@@ -171,68 +173,52 @@ export function buildCase(
   let maxFloorRecess = 0;
 
   // ---------- Camera ----------
-  // Single opening: the chosen shape (always enclosing island + clearance) is cut through the back and a
-  // raised lip follows it. Separate lenses: the island sits in an inner pocket and only the lenses are
-  // opened; where the back is too thin to cover the pocket, a raised surround plate is added outside.
+  // All camera openings come from the camera layout (engine/camera/layout.ts): the SAME polygons that the
+  // validation, the 2D drawing and the UI use. Each opening is cut independently; overlapping openings are an
+  // error conflict reported by the layout (never merged implicitly here). Single opening mode: the module
+  // opening (chosen shape, trimmed at the flat back) with a raised lip. Separate mode: the module sits in an
+  // inner pocket under a raised plate and every lens / flash / sensor gets its own hole through it.
   const cam = phone.camera;
-  const shape = p.cameraShape ?? 'match';
   const separateLenses = p.cameraOpening === 'separate';
   /** camera lens protector allowance (Precision Fit): raises the lip / pocket and widens lens holes */
   const camProt = design.fit?.cameraProtector ?? 0;
-  const flatSafe = flatBack(c, ebOuter).offset(-0.3137, 'Round');
-  // the raised lip/plate is clipped to a DIFFERENT boundary than the opening, so their trimmed walls never
-  // coincide (coincident walls produce non-manifold edges in the exported mesh)
-  const lipClip = flatBack(c, ebOuter).offset(-0.5371, 'Round');
-  const islandClear = cameraCS(c, p.cameraClearance);
-  const openingOutline = shape === 'match' ? islandClear : cameraOutline(wasm, q, cam, shape, p.cameraClearance, p.cameraCornerRadius);
-  /** outline of the raised lip / surround; also the keep-out area for patterns and layers */
-  const surroundOutline = shape === 'match' ? cameraCS(c, p.cameraClearance + p.cameraRingWidth) : openingOutline.offset(p.cameraRingWidth, 'Round', 2, q.circle);
-  let camHoleCS: CS;
+  const layout = cameraLayout ?? resolveCameraLayoutForDims(design, phone, d);
+  const lx = layoutExtras(layout);
+  /** back-frame polygon → front-frame cross-section (x = -u) */
+  const csOf = (o: Vec2[]): CS => (o.length >= 3 ? wasm.CrossSection.ofPolygons([o.map(([u, v]) => [-u, v] as Vec2).reverse()] as unknown as Vec2[][], 'NonZero') : emptyCS(wasm));
+  const unionCS = (list: CS[]): CS => (list.length ? wasm.CrossSection.union(list) : emptyCS(wasm));
+  let camHoleCS = unionCS(layout.openings.map((o) => csOf(o.outline)));
+  cuts.push(prism(camHoleCS, -B - 20, 0.5));
   /** what the camera occupies on the inside of the back (keep-out for the magnet recess) */
-  let cameraInner: CS;
-  let cameraLipHeight: number;
-  let cameraClippedArea = 0;
+  let cameraInner: CS = camHoleCS;
+  const cameraLipHeight = lx.lipHeight ?? 0;
+  let cameraClippedArea = separateLenses ? 0 : lx.trimmedArea ?? 0;
   let pocketDepth = 0;
-  if (!separateLenses) {
-    // never cut into the rounded edge, but always keep the island itself clear
-    // Trim large shapes so they stop before the cavity's floor fillet (where the floor curves up to hug the
-    // phone's rounded back edge): cutting into it leaves paper-thin, non-manifold slivers. The trim corners
-    // are also not concentric with the shell's (shared arc centres cut along existing hull edges).
-    const fil = Math.min(e + clr, 3) + 0.4;
-    const holeClip = rrect(wasm, Wc - 2 * fil, Hc - 2 * fil, Math.max(1, R + clr - fil) + 0.613, q);
-    // the island is kept fully open even past the trim line; its outline is grown by an off-grid epsilon so the
-    // seam between trim line and island never coincides with existing hull edges (non-manifold slivers)
-    camHoleCS = shape === 'match' ? islandClear : openingOutline.intersect(holeClip).add(islandClear.offset(0.0173, 'Round', 2, q.circle));
-    cameraClippedArea = Math.max(0, openingOutline.area() - camHoleCS.area());
-    cuts.push(prism(camHoleCS, -B - 20, 0.5));
-    cameraInner = camHoleCS;
-    cameraLipHeight = Math.max(0, cam.bump + camProt - B + p.cameraProtection);
-  } else {
-    // island phones: the whole plate sits in one pocket; ring phones: one round pocket per lens
-    const pocket = cam.layout === 'rings'
-      ? lensHolesCS(wasm, q, lensLayout(cam), Math.min(p.cameraClearance, 0.6) + camProt)
-      : cameraCS(c, Math.min(p.cameraClearance, 0.6));
+  /** outline of the raised lip / plate; also the keep-out area for patterns and layers */
+  const moduleLike = [...layout.openings.filter((o) => o.kind === 'module' || (o.kind === 'combined' && o.surround)), ...(lx.plate ? [lx.plate] : [])];
+  const surroundOutline = unionCS(moduleLike.map((o) => csOf(o.surround?.outline ?? offsetConvex(lx.raw?.[o.id] ?? o.outline, p.cameraRingWidth))));
+  if (separateLenses) {
+    // island phones: the whole plate sits in one pocket; ring phones: one round pocket per lens (same polygon
+    // generator as the holes, so a pocket equal to its hole is the identical polygon, never a near-coincident one)
+    const g = Math.min(p.cameraClearance, 0.6);
+    const pocketPolys = cam.layout === 'rings'
+      ? layout.components.filter((m) => m.kind === 'lens' && !(phone.backFeatures ?? []).some((f) => f.kind === 'lens' && f.u === m.center[0] && f.v === m.center[1]))
+        .map((l) => circlePoly(l.center[0], l.center[1], l.width / 2 + g + camProt))
+      : [rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
+    const pocket = unionCS(pocketPolys.map(csOf));
     pocketDepth = cam.bump + camProt + 0.2;
     cuts.push(prism(pocket, -pocketDepth, 0.5));
-    camHoleCS = lensHolesCS(wasm, q, lensLayout(cam), camProt > 0 ? 1.0 : 0.6);
-    cuts.push(prism(camHoleCS, -B - 20, 0.5));
     cameraInner = pocket.add(camHoleCS);
-    // plate thick enough to leave 0.8 mm over the pocket, plus the user's lens protection
-    cameraLipHeight = Math.max(0, pocketDepth + 0.8 - B) + p.cameraProtection;
-    if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline.intersect(lipClip)).area();
+    if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline).area();
   }
-
-  // ---------- Flash / sensor / rear-mic openings ----------
-  // Features outside the camera opening get their own round hole, so the case never covers a flash or sensor.
-  const feats = phone.backFeatures ?? [];
-  if (feats.length) {
-    const featCS = wasm.CrossSection.union(feats.map((f) => wasm.CrossSection.circle(f.d / 2 + (f.kind === 'microphone' ? 0.6 : 0.5), q.circle).translate([-f.u, f.v])));
-    const outside = featCS.subtract(camHoleCS.offset(0.05, 'Round'));
-    if (outside.area() > 0.5) {
-      cuts.push(prism(featCS, -B - 20, 0.5));
-      camHoleCS = camHoleCS.add(featCS);
-      cameraInner = cameraInner.add(featCS);
-    }
+  // optional per-opening edge break (individual mode): a 45° chamfer around round openings at the outer surface
+  for (const o of layout.openings) {
+    const er = design.camera?.adjust === 'individual' ? design.camera.openings?.[o.id.replace(/^cam:/, '')]?.edgeRadius ?? 0 : 0;
+    if (er <= 0.05 || o.shape !== 'circle' || !o.diameter) continue;
+    const r = o.diameter / 2;
+    const onLip = separateLenses || o.kind === 'module' || o.kind === 'combined';
+    const zs = -B - (onLip ? cameraLipHeight : 0) - (o.surround && separateLenses ? o.surround.height : 0);
+    cuts.push(wasm.Manifold.cylinder(er + 0.05, r + er + 0.05, r - 0.013, q.circle).translate([-o.center[0], o.center[1], zs - 0.05]));
   }
 
   // ---------- Back openings (bumper / lattice) ----------
@@ -379,14 +365,25 @@ export function buildCase(
   const inlayCuts: M[] = [];
   const primary = a.primary.toLowerCase();
 
-  if (cameraLipHeight > 0.05) {
-    // Single opening: a lip ring whose inner edge extends 0.5 mm into the hole (the hole cutter trims it, so
-    // no faces coincide). Separate lenses: a full plate over the pocket (the lens holes are cut through it).
-    // Both are clipped to the flat part of the back so they never run onto the rounded edge or a corner bumper.
-    const inner = shape === 'match' ? cameraCS(c, Math.max(0.05, p.cameraClearance - 0.5)) : openingOutline.offset(-0.5, 'Round', 2, q.circle);
-    const ringCS = (separateLenses ? surroundOutline : surroundOutline.subtract(inner)).intersect(lipClip).simplify(0.01);
-    positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: separateLenses ? 'Camera surround' : 'Camera lip', color: a.accentTargets.camera ? a.accent : a.primary,
-      exact: prism(ringCS, -B - cameraLipHeight, -B), overlap: prism(ringCS, -B - cameraLipHeight, -B + 0.4) });
+  // Single opening: a lip ring around each module-like opening whose inner edge extends 0.5 mm into the hole (the hole
+  // cutter trims it, so no faces coincide). Separate lenses: a full plate over the pocket (the holes are cut through
+  // it), plus optional per-lens rings standing higher. Surround outlines are already clipped to the flat back.
+  const camColor = a.accentTargets.camera ? a.accent : a.primary;
+  if (separateLenses && lx.plate?.surround && cameraLipHeight > 0.05) {
+    const plateCS = csOf(lx.plate.surround.outline).simplify(0.01);
+    positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: 'Camera surround', color: camColor,
+      exact: prism(plateCS, -B - cameraLipHeight, -B), overlap: prism(plateCS, -B - cameraLipHeight, -B + 0.4) });
+  }
+  for (const o of layout.openings) {
+    if (!o.surround || o.surround.height <= 0.05) continue;
+    const inner = csOf(insetConvex(lx.raw?.[o.id] ?? o.outline, 0.5));
+    const ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
+    if (ringCS.isEmpty()) continue;
+    const z0 = separateLenses ? -B - cameraLipHeight - o.surround.height : -B - o.surround.height;
+    const zt = separateLenses ? -B - cameraLipHeight : -B;
+    const solo = o.kind !== 'module' && o.kind !== 'combined';
+    positives.push({ id: o.kind === 'module' ? 'camera-ring' : `camera-ring-${o.id.replace(/^cam:/, '')}`, role: 'accent', region: 'camera',
+      label: solo ? 'Lens ring' : 'Camera lip', color: camColor, exact: prism(ringCS, z0, zt), overlap: prism(ringCS, z0, zt + 0.4) });
   }
   if (nubs.length) {
     const raw = wasm.Manifold.union(nubs);
@@ -577,7 +574,7 @@ export function buildCase(
   // manifold, but such edges collapse into duplicate vertices once positions are stored as float32 (STL / 3MF).
   const EPS = 0.005;
   for (const part of parts) if (part.printable) part.m = part.m.simplify(EPS);
-  return { parts, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, warnings };
+  return { parts, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
 }
 
 interface Positive {

@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, PanelRightOpen, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { BASIC_CATEGORIES, readWorkspace, useEditor } from '@/store/editor';
 import { snapshot } from '@/services/history';
 import { HistoryDialog } from './HistoryDialog';
@@ -18,6 +19,96 @@ import { StatusBar } from '@/components/toolbar/StatusBar';
 import { CATEGORIES, CATEGORY_TITLE, CategoryPanel } from '@/components/panels/CategoryPanels';
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel';
 import { Viewport } from './Viewport';
+
+// the 2D drawing workspace is only loaded when it is first shown
+const DrawingWorkspace = dynamic(() => import('@/components/drawing/DrawingWorkspace').then((m) => m.DrawingWorkspace), { ssr: false });
+
+const RAIL_W = 72;
+const RIGHT_W = 310;
+
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const on = () => setDesktop(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return desktop;
+}
+
+function useStored(key: string, initial: boolean) {
+  const [v, setV] = useState(initial);
+  useEffect(() => { try { const s = localStorage.getItem(key); if (s !== null) setV(s === '1'); } catch { /* ignore */ } }, [key]);
+  const set = useCallback((next: boolean) => { setV(next); try { localStorage.setItem(key, next ? '1' : '0'); } catch { /* ignore */ } }, [key]);
+  return [v, set] as const;
+}
+
+/**
+ * The stage: one 3D viewport (never remounted, so camera and scene state survive switching) and, in 2D / split
+ * view, the drawing workspace. In 3D view the canvas stays full-bleed behind the glass panels; in 2D / split the
+ * stage is the free area between the panels. Both viewers read the same store (design, geometry, selection).
+ */
+function Stage({ insets, desktop, overlay }: { insets: { top: number; left: number; right: number; bottom: number }; desktop: boolean; overlay?: React.ReactNode }) {
+  const mode = useEditor((s) => s.workspaceView);
+  const ratio = useEditor((s) => s.splitRatio);
+  const setRatio = useEditor((s) => s.setSplitRatio);
+  const GAP = 8;
+  const { top, left, right, bottom } = insets;
+  const horizontal = desktop; // side by side on desktop, stacked on narrow screens
+  const span = horizontal ? `(100vw - ${left + right + GAP}px)` : `(100dvh - ${top + bottom + GAP}px)`;
+  const box = 'absolute overflow-hidden rounded-[var(--radius-glass)]';
+  const drawingStyle: React.CSSProperties = mode === '2d'
+    ? { top, left, right, bottom }
+    : horizontal ? { top, bottom, left, width: `calc(${span} * ${ratio})` } : { left, right, top, height: `calc(${span} * ${ratio})` };
+  const viewStyle: React.CSSProperties = mode === '3d'
+    ? { inset: 0 }
+    : mode === '2d' ? { inset: 0, visibility: 'hidden', pointerEvents: 'none' }
+      : horizontal ? { top, bottom, right, left: `calc(${left}px + ${span} * ${ratio} + ${GAP}px)` } : { left, right, bottom, top: `calc(${top}px + ${span} * ${ratio} + ${GAP}px)` };
+
+  const startDrag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const move = (ev: PointerEvent) => {
+      const r = horizontal ? (ev.clientX - left) / (window.innerWidth - left - right - GAP) : (ev.clientY - top) / (window.innerHeight - top - bottom - GAP);
+      setRatio(r);
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  return (
+    <>
+      <div className={cx(mode === '3d' ? 'absolute' : cx(box, 'glass'))} style={viewStyle} aria-hidden={mode === '2d'}>
+        <Viewport paused={mode === '2d'} />
+        {/* 3D view controls: centred between the side panels (3D view) or inside the 3D pane (split view) */}
+        {overlay && mode !== '2d' && (
+          <div className="pointer-events-none absolute z-20 flex justify-center"
+            style={mode === 'split' ? { left: 8, right: 8, bottom: 10 } : desktop ? { left: insets.left, right: insets.right, bottom: insets.bottom + 6 } : { left: 12, right: 12, bottom: insets.bottom - 18 }}>
+            <div className="pointer-events-auto max-w-full">{overlay}</div>
+          </div>
+        )}
+      </div>
+      {mode !== '3d' && (
+        <div className={cx(box, 'glass-strong')} style={drawingStyle}>
+          <DrawingWorkspace />
+        </div>
+      )}
+      {mode === 'split' && (
+        <div role="separator" aria-orientation={horizontal ? 'vertical' : 'horizontal'} aria-label="Resize split view" aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(ratio * 100)}
+          tabIndex={0} data-testid="split-divider" onPointerDown={startDrag}
+          onKeyDown={(e) => {
+            const dec = horizontal ? 'ArrowLeft' : 'ArrowUp', inc = horizontal ? 'ArrowRight' : 'ArrowDown';
+            if (e.key === dec) { e.preventDefault(); setRatio(ratio - 0.05); }
+            if (e.key === inc) { e.preventDefault(); setRatio(ratio + 0.05); }
+          }}
+          className={cx('group absolute z-[5] flex items-center justify-center outline-none', horizontal ? 'cursor-col-resize' : 'cursor-row-resize')}
+          style={horizontal ? { top, bottom, width: GAP + 8, left: `calc(${left}px + ${span} * ${ratio} - 4px)` } : { left, right, height: GAP + 8, top: `calc(${top}px + ${span} * ${ratio} - 4px)` }}>
+          <span className={cx('rounded-full bg-[var(--ink-3)]/40 transition-colors group-hover:bg-[var(--color-accent)] group-focus-visible:bg-[var(--color-accent)]', horizontal ? 'h-12 w-1' : 'h-1 w-12')} />
+        </div>
+      )}
+    </>
+  );
+}
 
 async function makeThumbnail(): Promise<string | undefined> {
   if (!hasRenderBridge()) return undefined;
@@ -76,6 +167,10 @@ export function StudioShell() {
   const [sheet, setSheet] = useState(false);
   const [history, setHistory] = useState(false);
   const [panelWidth, setPanelWidth] = useState(310);
+  const [leftCollapsed, setLeftCollapsed] = useStored('casestudio.leftCollapsed', false);
+  const [rightCollapsed, setRightCollapsed] = useStored('casestudio.rightCollapsed', false);
+  const desktop = useIsDesktop();
+  const workspaceView = useEditor((s) => s.workspaceView);
   const setWorkspace = useEditor((s) => s.setWorkspace);
   useEffect(() => { setWorkspace(readWorkspace()); }, [setWorkspace]);
   useEffect(() => {
@@ -140,11 +235,16 @@ export function StudioShell() {
   // Mobile: open the sheet when a category is picked or something is selected in 3D.
   useEffect(() => { if (selection) setSheet(true); }, [selection]);
   const label = CATEGORY_TITLE[category] ?? CATEGORIES.find((c) => c.id === category)?.label;
+  const insets = focus
+    ? { top: 12, left: 12, right: 12, bottom: 12 }
+    : desktop
+      ? { top: 76, bottom: 64, left: 12 + RAIL_W + 8 + (leftCollapsed ? 0 : panelWidth + 8), right: 12 + (rightCollapsed ? 0 : RIGHT_W + 8) }
+      : { top: 76, bottom: 150, left: 12, right: 12 };
   const panelMotion = { initial: { opacity: 0, x: -14 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -14 }, transition: spring };
 
   return (
     <div className="fixed inset-0 overflow-hidden">
-      <Viewport />
+      <Stage insets={insets} desktop={desktop} overlay={<ViewToolbar fullscreen={focus} onFullscreen={toggleFocus} />} />
 
       {/* top */}
       <AnimatePresence>
@@ -159,29 +259,41 @@ export function StudioShell() {
       <AnimatePresence>
         {!focus && (
           <motion.aside key="left" {...panelMotion} className="absolute bottom-[64px] left-3 top-[76px] z-10 hidden gap-2 lg:flex">
-            <div className="glass flex max-h-full rounded-[var(--radius-glass)] p-1.5"><Rail vertical /></div>
-            <div className="glass relative flex flex-col overflow-hidden rounded-[var(--radius-glass)]" style={{ width: panelWidth }}>
+            <div className="glass flex max-h-full rounded-[var(--radius-glass)] p-1.5" onClickCapture={() => leftCollapsed && setLeftCollapsed(false)}><Rail vertical /></div>
+            {!leftCollapsed && <div className="glass relative flex flex-col overflow-hidden rounded-[var(--radius-glass)]" style={{ width: panelWidth }}>
               <div role="separator" aria-orientation="vertical" aria-label="Resize panel" tabIndex={0} onPointerDown={startResize}
                 onKeyDown={(e) => { if (e.key === 'ArrowRight') setPanelWidth((w) => Math.min(520, w + 20)); if (e.key === 'ArrowLeft') setPanelWidth((w) => Math.max(280, w - 20)); }}
                 className="absolute inset-y-6 right-0 z-10 w-1.5 cursor-col-resize rounded-full hover:bg-[var(--color-accent)]/40 focus-visible:bg-[var(--color-accent)]/40" />
-              <h2 className="px-5 pb-2 pt-4 text-[17px] font-semibold tracking-tight">{label}</h2>
+              <div className="flex items-center justify-between pl-5 pr-2 pt-3">
+                <h2 className="pb-1 pt-1 text-[17px] font-semibold tracking-tight">{label}</h2>
+                <IconButton label="Collapse panel" onClick={() => setLeftCollapsed(true)}><ChevronsLeft size={16} /></IconButton>
+              </div>
               <div data-panel="category" className="scroll-thin flex-1 overflow-y-auto px-5 pb-5 pt-1"><CategoryPanel category={category} /></div>
-            </div>
+            </div>}
           </motion.aside>
         )}
-        {!focus && (
+        {!focus && rightCollapsed && (
+          <motion.div key="right-collapsed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute right-3 top-[76px] z-10 hidden lg:block">
+            <div className="glass rounded-full p-1"><IconButton label="Show properties panel" onClick={() => setRightCollapsed(false)}><PanelRightOpen size={16} /></IconButton></div>
+          </motion.div>
+        )}
+        {!focus && !rightCollapsed && (
           <motion.aside key="right" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 14 }} transition={spring}
             className="glass absolute bottom-[64px] right-3 top-[76px] z-10 hidden w-[310px] flex-col overflow-hidden rounded-[var(--radius-glass)] lg:flex">
-            <h2 className="px-5 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-[0.08em] ink-3">Properties</h2>
+            <div className="flex items-center justify-between pl-5 pr-2 pt-2.5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] ink-3">Properties</h2>
+              <IconButton label="Collapse properties panel" onClick={() => setRightCollapsed(true)}><ChevronsRight size={16} /></IconButton>
+            </div>
             <div data-panel="properties" className="scroll-thin flex-1 overflow-y-auto px-5 pb-5 pt-1"><PropertiesPanel /></div>
           </motion.aside>
         )}
       </AnimatePresence>
 
       {/* floating toolbar + status bar */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col items-center gap-2 lg:bottom-3">
-        <ViewToolbar fullscreen={focus} onFullscreen={toggleFocus} className="pointer-events-auto mb-[118px] lg:mb-0 lg:-translate-y-14" />
-      </div>
+      {/* pure 2D in focus mode: keep a way out of focus mode */}
+      {workspaceView === '2d' && focus && (
+        <div className="absolute bottom-3 right-3 z-20"><div className="glass rounded-full p-1"><IconButton label="Exit focus mode (F)" onClick={toggleFocus}><X size={16} /></IconButton></div></div>
+      )}
       {!focus && <div className="absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 lg:block" style={{ width: 'min(860px, calc(100vw - 720px))', minWidth: 380 }}><StatusBar /></div>}
 
       {/* mobile / tablet: rail + bottom sheet */}

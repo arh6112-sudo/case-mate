@@ -31,6 +31,16 @@ export function useKeyboardShortcuts(onSave: () => void, onFullscreen: () => voi
           return;
         }
       }
+      // selected camera opening (individual mode): arrows move the OPENING (never the hardware), guarded like any edit
+      if (sel?.kind === 'feature' && sel.id.startsWith('cam:') && !sel.id.startsWith('cam:combined-') && s.design.camera?.adjust === 'individual' && e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const cid = sel.id.slice(4);
+        const step = e.shiftKey ? 0.5 : 0.05;
+        const [u, v] = (s.design.camera.openings[cid]?.offset ?? [0, 0]) as [number, number];
+        const next: [number, number] = e.key === 'ArrowLeft' ? [u - step, v] : e.key === 'ArrowRight' ? [u + step, v] : e.key === 'ArrowUp' ? [u, v + step] : [u, v - step];
+        s.setValue(`camera.openings.${cid}.offset`, next.map((x) => Math.round(x * 1000) / 1000), `camera:${cid}:offset-key`);
+        return;
+      }
       if (e.key === 'Escape') s.select(null);
       if (e.key === '1') s.presetCamera('back');
       if (e.key === '2') s.presetCamera('front');

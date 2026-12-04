@@ -10,7 +10,7 @@ const PRESETS = [
   { name: 'three-quarter', label: '3/4', key: '4' },
 ];
 const MORE = [
-  { name: 'left', label: 'Left' }, { name: 'right', label: 'Right' }, { name: 'top', label: 'Top' }, { name: 'bottom', label: 'Bottom' }, { name: 'iso', label: 'Isometric' },
+  { name: 'left', label: 'Left' }, { name: 'right', label: 'Right' }, { name: 'top', label: 'Top' }, { name: 'bottom', label: 'Bottom' }, { name: 'iso', label: 'Isometric' }, { name: 'camera-detail', label: 'Camera close-up' },
 ];
 
 export function ViewToolbar({ fullscreen, onFullscreen, className }: { fullscreen: boolean; onFullscreen: () => void; className?: string }) {

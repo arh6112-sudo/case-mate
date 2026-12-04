@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generate } from '@/engine/pipeline';
+import { exportBlockers, generate } from '@/engine/pipeline';
+import { cameraModeAvailability, cameraShapeAvailability } from '@/engine/camera/layout';
 import { lensLayout } from '@/engine/geometry/camera';
 import { builtinPhones } from '@/data/phones';
 import { createDefaultDesign } from '@/data/defaults';
@@ -26,7 +27,7 @@ describe('camera opening settings', () => {
     }
   });
 
-  it('builds every shape × opening mode as a watertight case that clears and protects the camera', async () => {
+  it('builds every shape × opening mode as a watertight case; valid layouts pass, conflicting ones fail and block export', async () => {
     const wasm = await wasmP;
     const failures: string[] = [];
     for (const phoneId of PHONES) {
@@ -36,7 +37,19 @@ describe('camera opening settings', () => {
           const tag = `${phoneId}/${cameraShape}/${cameraOpening}`;
           for (const id of ['watertight', 'disconnected', 'self-intersection'])
             if (status(r, id) !== 'pass') failures.push(`${tag}: ${id} ${r.checks.find((c) => c.id === id)?.detail}`);
-          if (status(r, 'camera') !== 'pass') failures.push(`${tag}: camera check ${r.checks.find((c) => c.id === 'camera')?.detail}`);
+          const inp = input(withCamera(phoneId, { cameraShape, cameraOpening }));
+          if (r.camera!.valid) {
+            if (status(r, 'camera') !== 'pass') failures.push(`${tag}: camera check ${r.checks.find((c) => c.id === 'camera')?.detail}`);
+            if (exportBlockers(r).length) failures.push(`${tag}: valid layout but export blocked: ${exportBlockers(r)[0]}`);
+          } else {
+            // conflicting openings are never merged silently: the checks fail, export is blocked and the UI disables the option
+            if (status(r, 'camera') !== 'fail' || status(r, 'camera-conflicts') !== 'fail') failures.push(`${tag}: conflicts not reported as failures`);
+            if (!exportBlockers(r).length) failures.push(`${tag}: conflicting layout is exportable`);
+            const unavailable = cameraOpening === 'separate'
+              ? !cameraModeAvailability(inp.design, inp.phone, inp.material, inp.printer).separate.available
+              : !cameraShapeAvailability(inp.design, inp.phone, inp.material, inp.printer)[cameraShape].available;
+            if (!unavailable) failures.push(`${tag}: conflicting option not reported unavailable`);
+          }
         }
       }
     }

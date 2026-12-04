@@ -6,6 +6,38 @@ import { findPhone } from '@/data/registry';
 import { IconButton, Section, StatusDot } from '@/components/glass-ui';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { LayerEditor } from './LayerEditor';
+import { CameraEditor } from './CameraEditor';
+import { openingLabel, useCameraLayout } from './cameraUi';
+
+/** Feature ids (types/drawing.ts) → the region editor that owns their parameters. */
+function regionForFeature(id: string): CaseRegion | null {
+  if (id.startsWith('btn:')) return 'buttons';
+  if (id.startsWith('port:')) return 'ports';
+  if (id.startsWith('relief:')) return 'relief';
+  if (id === 'lip') return 'lip';
+  if (id === 'shell' || id === 'cavity') return 'case';
+  return null;
+}
+
+function FeatureEditor({ id }: { id: string }) {
+  const select = useEditor((s) => s.select);
+  const layout = useCameraLayout();
+  const opening = id.startsWith('cam:') ? layout.openings.find((o) => o.id === id) : undefined;
+  const region = regionForFeature(id);
+  const title = opening ? openingLabel(opening) : region ? REGION_META[region].title : id;
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          <p className="mt-0.5 text-[12px] ink-3">{opening ? 'Camera opening in the case. Selected in the 3D view, the drawing and here.' : region ? REGION_META[region].blurb : 'Selected feature.'}</p>
+        </div>
+        <IconButton label="Clear selection (Esc)" onClick={() => select(null)}><X size={16} /></IconButton>
+      </div>
+      {opening ? <CameraEditor focusId={opening.id} /> : region ? <RegionEditor region={region} /> : <Note>This feature has no editable parameters here.</Note>}
+    </div>
+  );
+}
 
 const REGION_META: Record<CaseRegion, { title: string; blurb: string }> = {
   case: { title: 'Case body', blurb: 'Overall shell parameters.' },
@@ -61,7 +93,10 @@ function RegionEditor({ region }: { region: CaseRegion }) {
       );
     case 'camera':
       return (
-        <CameraControls />
+        <div className="space-y-5">
+          <CameraControls />
+          <Section title="Openings"><CameraEditor /></Section>
+        </div>
       );
     case 'buttons':
       return (
@@ -100,6 +135,7 @@ export function PropertiesPanel() {
     const layer = layers.find((l) => l.id === selection.id);
     if (layer) return <LayerEditor key={layer.id} layer={layer} />;
   }
+  if (selection?.kind === 'feature') return <FeatureEditor key={selection.id} id={selection.id} />;
   if (selection?.kind === 'region') {
     const meta = REGION_META[selection.region];
     return (
