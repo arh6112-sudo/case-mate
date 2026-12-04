@@ -1,0 +1,40 @@
+{
+ "file": "oneplus-13-edited.stl",
+ "kind": "stl",
+ "unit": "millimeter",
+ "objects": [
+  {
+   "name": "stl",
+   "triangles": 13698,
+   "vertices": 6837,
+   "components": 1,
+   "boundaryEdges": 0,
+   "nonManifoldEdges": 0,
+   "flippedEdges": 0,
+   "degenerateTriangles": 0,
+   "volume": 25636.158,
+   "surfaceArea": 35601.692,
+   "bbox": {
+    "min": [
+     -40.75,
+     -83.1,
+     -4.6
+    ],
+    "max": [
+     40.75,
+     83.1,
+     9.45
+    ],
+    "size": [
+     81.5,
+     166.2,
+     14.05
+    ]
+   },
+   "ok": true,
+   "problems": []
+  }
+ ],
+ "build": null,
+ "ok": true
+}

@@ -1,0 +1,86 @@
+{
+ "file": "oneplus-13-edited.3mf",
+ "kind": "3mf",
+ "unit": "millimeter",
+ "objects": [
+  {
+   "name": "Case body",
+   "triangles": 10280,
+   "vertices": 5132,
+   "components": 1,
+   "boundaryEdges": 0,
+   "nonManifoldEdges": 0,
+   "flippedEdges": 0,
+   "degenerateTriangles": 0,
+   "volume": 23031.95,
+   "surfaceArea": 32268.704,
+   "bbox": {
+    "min": [
+     88.1,
+     44.9,
+     3.2
+    ],
+    "max": [
+     167.9,
+     211.1,
+     14.05
+    ],
+    "size": [
+     79.8,
+     166.2,
+     10.85
+    ]
+   },
+   "ok": true,
+   "problems": []
+  },
+  {
+   "name": "Camera surround + Button covers",
+   "triangles": 3692,
+   "vertices": 1848,
+   "components": 4,
+   "boundaryEdges": 0,
+   "nonManifoldEdges": 0,
+   "flippedEdges": 0,
+   "degenerateTriangles": 0,
+   "volume": 2604.23,
+   "surfaceArea": 4218.42,
+   "bbox": {
+    "min": [
+     87.25,
+     133.95,
+     0
+    ],
+    "max": [
+     168.75,
+     204.85,
+     10.746
+    ],
+    "size": [
+     81.5,
+     70.9,
+     10.746
+    ]
+   },
+   "ok": true,
+   "problems": []
+  }
+ ],
+ "build": {
+  "triangles": 13972,
+  "volume": 25636.18,
+  "bbox": {
+   "min": [
+    87.25,
+    44.9,
+    0
+   ],
+   "max": [
+    168.75,
+    211.1,
+    14.05
+   ]
+  }
+ },
+ "ok": true
+}
