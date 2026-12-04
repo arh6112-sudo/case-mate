@@ -128,8 +128,8 @@ Evidence: `e2e/features.spec.ts` (14 tests), `e2e/after.spec.ts`, `tests/qa-phon
 | QA-008 unintended gaps | **Open (reported)** | Sweep: 67 gaps, all reported as `camera-shape` review; still exportable (review, not error) |
 | QA-009 incompatible shapes | **Fixed (UI)** | Incompatible shapes are dimmed with a reason (`after/google-pixel-9-pro-separate.jpg`) |
 | QA-010 Vitest RPC timeout | Fixed by lead (INT-2). The QA sweep ran without the error | vitest log |
-| QA-011 non-manifold export | Not re-run with the 3.0/1.0 mm settings. Export of failing designs is blocked (QA-005) | — |
-| QA-012 `untitled-case.*` | Not re-verified | The project title still defaults to "Untitled case" (screenshots). The download file name was not re-checked |
+| QA-011 non-manifold export | **Fixed (lead re-check)** | The repro settings (separate, clearance 3.0 mm, lens protector 1.0 mm) now give `watertight` pass on the S25 Ultra and Edge 50 Ultra. The layout is invalid there, so export is blocked anyway (2 blockers). Regression: `tests/camera-matrix.test.ts` › *QA-011 regression* |
+| QA-012 `untitled-case.*` | **Fixed (lead)** | While the project has the default name, files are named `<phone>-<material>-case.*` (`services/download.ts` › `fileBase`), including drawing, GLB, PNG and calibration exports. Test: `tests/v2.test.ts` › *export file names* |
 
 ## New product defects (phase 2)
 

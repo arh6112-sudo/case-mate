@@ -12,7 +12,7 @@ import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
 import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, PrintPrepSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
-import { exportDesign, saveBlob, slug, type ExportFormat } from '@/services/download';
+import { exportDesign, saveBlob, fileBase, type ExportFormat } from '@/services/download';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
 import { parseProject } from '@/engine/export/project';
 import type { CaseStyleId } from '@/types/design';
@@ -456,8 +456,8 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
     { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => manufacturing('3mf'), primary: true, mfg: true },
     { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => manufacturing('stl'), mfg: true },
     { id: 'obj', title: 'OBJ + MTL', desc: 'Visualisation: geometry with colour materials for design tools.', action: () => file('obj') },
-    { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${slug(design.name)}.glb`, 'model/gltf-binary'); return b.byteLength; }) },
-    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${slug(design.name)}.png`, 'image/png'); return b.size; }) },
+    { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${fileBase(design)}.glb`, 'model/gltf-binary'); return b.byteLength; }) },
+    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${fileBase(design)}.png`, 'image/png'); return b.size; }) },
     { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
   ];
   return (

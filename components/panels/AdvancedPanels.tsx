@@ -14,7 +14,7 @@ import { CALIBRATION_INFO, CALIBRATION_KINDS, type CalibrationKind } from '@/eng
 import { DEFAULT_COST, estimateCost, type CostAssumptions } from '@/engine/cost';
 import { exportCalibrationGeometry, generateCalibrationGeometry } from '@/services/geometryClient';
 import { deleteRecord, listRecords, saveRecord, type CalibrationRecord } from '@/services/calibrationLog';
-import { saveBlob, slug } from '@/services/download';
+import { saveBlob, fileBase } from '@/services/download';
 import { toBinarySTL } from '@/engine/export/stl';
 import { to3MF } from '@/engine/export/threemf';
 import { LIGHTING_OPTIONS } from '@/engine/rendering/lighting';
@@ -321,7 +321,7 @@ export function CalibrationPanel() {
     setBusy(fmt); setError(null);
     try {
       const meshes = await exportCalibrationGeometry(design, { kind, offsets });
-      const name = `${slug(design.name)}-calibration-${kind}`;
+      const name = `${fileBase(design)}-calibration-${kind}`;
       if (fmt === 'stl') saveBlob(toBinarySTL(meshes.combined, name), `${name}.stl`, 'model/stl');
       else saveBlob(to3MF(meshes, { title: `${design.name} calibration (${CALIBRATION_INFO[kind].label})` }) as BlobPart, `${name}.3mf`, 'model/3mf');
     } catch (e) { setError((e as Error).message); } finally { setBusy(null); }

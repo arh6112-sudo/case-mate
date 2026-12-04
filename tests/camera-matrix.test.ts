@@ -203,3 +203,18 @@ describe('combineGroups (QA-021)', () => {
     expect(failures).toEqual([]);
   });
 });
+
+describe('QA-011 regression: separate lenses at clearance 3.0 mm + lens protector 1.0 mm', () => {
+  it.each(['samsung-galaxy-s25-ultra', 'motorola-edge-50-ultra'])('%s: the solid is manifold, or export is blocked', async (id) => {
+    const { generate, exportBlockers } = await import('@/engine/pipeline');
+    const { input, wasmP } = await import('./helpers');
+    const wasm = await wasmP;
+    const d0 = createDefaultDesign({ phoneId: id });
+    const d: Design = { ...d0, params: { ...d0.params, cameraOpening: 'separate', cameraClearance: 3 }, fit: { ...d0.fit, cameraProtector: 1 } };
+    const r = generate(wasm, input(d));
+    const watertight = r.checks.find((c) => c.id === 'watertight')?.status;
+    console.info(`QA-011 ${id}: watertight=${watertight}, cameraValid=${r.camera?.valid}, blockers=${exportBlockers(r).length}`);
+    if (watertight !== 'pass') expect(exportBlockers(r).length, `${id}: non-manifold but exportable`).toBeGreaterThan(0);
+    else expect(watertight).toBe('pass');
+  }, 120_000);
+});

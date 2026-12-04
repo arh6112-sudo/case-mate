@@ -18,11 +18,17 @@ export function saveBlob(data: BlobPart, filename: string, type: string) {
 
 export const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'case';
 
+/** File base name: the project name, or phone + material while the project still has the default name (QA-012). */
+export function fileBase(design: Pick<Design, 'name' | 'phoneId' | 'materialId'>): string {
+  const n = slug(design.name);
+  return n === 'case' || n === 'untitled-case' ? slug(`${design.phoneId}-${design.materialId}-case`) : n;
+}
+
 export type ExportFormat = 'stl' | '3mf' | 'obj' | 'project';
 
 /** Generates final-quality geometry in the worker and downloads the file. Returns the file size in bytes. */
 export async function exportDesign(design: Design, format: ExportFormat): Promise<number> {
-  const name = slug(design.name);
+  const name = fileBase(design);
   if (format === 'project') {
     const txt = serializeProject(design);
     saveBlob(txt, `${name}.casestudio.json`, 'application/json');

@@ -243,3 +243,12 @@ describe('accessories', () => {
     expect(bad.warnings.some((w) => w.includes('Strap slots'))).toBe(true);
   });
 });
+
+describe('export file names (QA-012)', () => {
+  it('uses phone + material while the project has the default name, the project name otherwise', async () => {
+    const { fileBase } = await import('@/services/download');
+    expect(fileBase({ name: 'Untitled case', phoneId: 'samsung-galaxy-s25-ultra', materialId: 'tpu-95a' })).toBe('samsung-galaxy-s25-ultra-tpu-95a-case');
+    expect(fileBase({ name: '  ', phoneId: 'google-pixel-8', materialId: 'pla' })).toBe('google-pixel-8-pla-case');
+    expect(fileBase({ name: 'My Grip Case', phoneId: 'google-pixel-8', materialId: 'pla' })).toBe('my-grip-case');
+  });
+});
