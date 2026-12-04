@@ -59,7 +59,7 @@ export const CAMERA_FIXTURES: CameraFixture[] = [
   { architecture: 'vertical-pill', profile: byId('samsung-galaxy-s26'), note: 'Vertical pill island; the flash sits just outside it.' },
   { architecture: 'circular-module', profile: byId('oneplus-13'), note: 'Large circular module offset to the left; flash outside the circle.' },
   { architecture: 'asymmetric', profile: byId('redmi-note-13-pro-plus'), note: 'One large main lens above two small lenses and the flash.' },
-  { architecture: 'separated-groups', profile: byId('samsung-galaxy-s26-ultra'), note: 'Pill island with three lenses PLUS a separate periscope ring, flash and laser AF beside it.' },
+  { architecture: 'separated-groups', profile: byId('samsung-galaxy-s26-ultra'), note: 'Pill island with three lenses PLUS a column of two small outside lenses and the flash beside it.' },
   { architecture: 'flash-outside', profile: byId('apple-iphone-17'), note: 'Vertical pill plateau with the flash just outside it (official drawing).' },
   { architecture: 'sensor-openings', profile: byId('samsung-galaxy-s25-ultra'), note: 'Ring cluster with periscope; flash and laser-AF sensor between the rings.' },
   { architecture: 'single-lens', profile: byId('apple-iphone-16e'), note: 'One protruding lens ring with flash and mic beside it (official drawing).' },

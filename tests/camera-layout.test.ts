@@ -36,7 +36,7 @@ describe('camera components (hardware)', () => {
   it('gives every lens, flash and sensor a stable id and never derives hardware from case settings', () => {
     const ph = phoneOf('samsung-galaxy-s26-ultra');
     const ids = cameraComponents(ph).map((c) => c.id);
-    expect(ids).toEqual(['module', 'lens-1', 'lens-2', 'lens-3', 'lens-4', 'flash-1', 'sensor-1']);
+    expect(ids).toEqual(['module', 'lens-1', 'lens-2', 'lens-3', 'lens-4', 'lens-5', 'flash-1']);
     const a = layout(design(ph.id)).components;
     const b = layout(design(ph.id, { cameraClearance: 2.5, cameraShape: 'circle', cameraOpening: 'separate' })).components;
     expect(b).toEqual(a);

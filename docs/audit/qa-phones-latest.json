@@ -1,6 +1,6 @@
 {
  "summary": {
-  "generated": "2026-12-04T15:51:16.073Z",
+  "generated": "2026-12-04T16:47:59.819Z",
   "cases": 368,
   "separateMerged": 22,
   "separateMergedUnreported": 0,
@@ -3507,8 +3507,8 @@
     ]
    ],
    "unintended": [],
-   "minWall": 0.95,
-   "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+   "minWall": 1.15,
+   "minWallPair": "lens-1+lens-2+lens-3 | lens-5"
   },
   {
    "phone": "samsung-galaxy-s26-ultra",
@@ -3519,18 +3519,18 @@
     "watertight": "pass",
     "self-intersection": "pass",
     "disconnected": "pass",
-    "camera": "fail",
-    "camera-conflicts": "fail",
+    "camera": "pass",
+    "camera-conflicts": "pass",
     "camera-shape": "pass"
    },
-   "engineReportsCamera": true,
+   "engineReportsCamera": false,
    "engineMinWall": 0.9,
    "holes": 6,
    "covered": [],
    "obstructed": [],
    "shared": [],
    "unintended": [],
-   "minWall": 0.05,
+   "minWall": 1.4,
    "minWallPair": "lens-3 | lens-2"
   },
   {
@@ -3558,8 +3558,8 @@
     ]
    ],
    "unintended": [],
-   "minWall": 0.95,
-   "minWallPair": "lens-1+lens-2+lens-3 | lens-4"
+   "minWall": 1.15,
+   "minWallPair": "lens-1+lens-2+lens-3 | lens-5"
   },
   {
    "phone": "samsung-galaxy-s26-ultra",
@@ -3570,18 +3570,18 @@
     "watertight": "pass",
     "self-intersection": "pass",
     "disconnected": "pass",
-    "camera": "fail",
-    "camera-conflicts": "fail",
+    "camera": "pass",
+    "camera-conflicts": "pass",
     "camera-shape": "pass"
    },
-   "engineReportsCamera": true,
+   "engineReportsCamera": false,
    "engineMinWall": 0.9,
    "holes": 6,
    "covered": [],
    "obstructed": [],
    "shared": [],
    "unintended": [],
-   "minWall": 0.05,
+   "minWall": 1.4,
    "minWallPair": "lens-3 | lens-2"
   },
   {

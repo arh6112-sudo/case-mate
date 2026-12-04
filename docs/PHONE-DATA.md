@@ -102,7 +102,7 @@ The baseline reproduction shows negative or sub-minimum walls between *case open
 | vertical pill (flash outside) | Galaxy S26 |
 | circular module | OnePlus 13 |
 | asymmetric | Redmi Note 13 Pro+ |
-| separated groups (island + outside periscope) | Galaxy S26 Ultra |
+| separated groups (island + outside lenses and flash) | Galaxy S26 Ultra (camera positions measured from a product render, ±0.8 mm; corrected 2026-12-04 after a user report: the earlier estimate had a large periscope ring where the phone has none) |
 | flash outside (drawing) | iPhone 17 |
 | sensor openings | Galaxy S25 Ultra |
 | single lens | iPhone 16e |

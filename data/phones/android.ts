@@ -41,10 +41,14 @@ const contour = (d: number, pitch: number, wHousing: number, hHousing: number, b
 
 export const samsungPhones: PhoneProfile[] = [
   phone({ id: 'samsung-galaxy-s26-ultra', brand: S, model: 'Galaxy S26 Ultra', year: 2026, W: 78.1, H: 163.6, T: 7.9, R: 9.5, e: 1.2,
-    // three lenses on a vertical pill island; 5x periscope ring, flash and laser AF outside to the right
-    cam: { island: [6.5, 24, 5.5, 55, 8.75], bump: 3.0, plateau: 1.9, lenses: [[15.25, 14.5, 14], [15.25, 30.25, 15], [15.25, 46, 14]],
-      outside: [[32.5, 40, 12.5]], flash: [[32.5, 14.5, 4.6]], sensors: [[32.5, 23, 4.2]] },
-    buttons: samsungButtons(163.6), bottom: ultraBottom(78.1), note: 'Pill island with three lenses; periscope, flash and laser AF sit outside it.' }),
+    // Three lenses on a vertical pill island. Outside, to the right, from top to bottom: a lens level with lens 1, the
+    // flash, and a second small lens level with lens 2. Positions and sizes are measured from a Samsung product render
+    // (frontal back view, scaled by the 163.6 mm body height, about ±0.8 mm). They are NOT from a dimensioned drawing.
+    // The earlier estimate put a large periscope ring at y = 40, where the phone has nothing (user report 2026-12-04).
+    cam: { island: [4.2, 25.7, 4.2, 61.7, 10.75], bump: 3.0, plateau: 1.9, lenses: [[14.8, 14.5, 15.7], [14.8, 32.8, 15.7], [14.8, 51.1, 15.7]],
+      outside: [[32.8, 14.5, 9.3], [32.8, 32.8, 9.3]], flash: [[32.8, 23.8, 3.9]] },
+    buttons: samsungButtons(163.6), bottom: ultraBottom(78.1),
+    note: 'Pill island with three lenses; outside it, a lens, the flash and a small lens in a column. Camera positions measured from a product render (±0.8 mm), not from a dimensioned drawing.' }),
   phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sPill(11.5, 13.5, 2.0), buttons: samsungButtons(158.4) }),
   phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, cam: sPill(11, 13, 2.0), buttons: samsungButtons(149.6) }),
   phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),

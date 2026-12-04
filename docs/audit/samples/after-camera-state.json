@@ -59,29 +59,15 @@
   ]
  },
  "samsung-galaxy-s26-ultra": {
-  "conflicts": [
-   {
-    "kind": "min-wall",
-    "severity": "error",
-    "message": "Only 0.05 mm of material between Lens 1 and Lens 2; at least 0.90 mm is needed to print a continuous wall."
-   },
-   {
-    "kind": "min-wall",
-    "severity": "error",
-    "message": "Only 0.05 mm of material between Lens 2 and Lens 3; at least 0.90 mm is needed to print a continuous wall."
-   }
-  ],
+  "conflicts": [],
   "openings": [
    "cam:lens-1",
    "cam:lens-2",
    "cam:lens-3",
    "cam:lens-4",
-   "cam:flash-1",
-   "cam:sensor-1"
+   "cam:lens-5",
+   "cam:flash-1"
   ],
-  "fails": [
-   "camera",
-   "camera-conflicts"
-  ]
+  "fails": []
  }
 }
