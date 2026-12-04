@@ -1,7 +1,7 @@
 # Completion report: camera geometry correction, QA and the 2D engineering viewer (2026-12-04)
 
 Scope: the two specifications "CaseStudio: parallel multi-agent development" and "CaseStudio: geometry correction, complete QA and interactive 2D engineering viewer".
-Checkpoint before the work: tag `checkpoint-before-geometry-2d-viewer` (5bba21a). All work is in local commits on `main`. **Nothing has been pushed or deployed.** The live site still runs the old version.
+Checkpoint before the work: tag `checkpoint-before-geometry-2d-viewer` (5bba21a). On 2026-12-04 the owner asked for it to go live: `main` (1952bf0) was pushed and Cloudflare rebuilt https://case-mate.arh6112.workers.dev from it.
 
 Status words used below:
 - **Implemented:** the code exists and is wired into the app.
@@ -99,12 +99,12 @@ What was done:
   - Button and port dimensions are read-only reference dimensions.
   - ⌀ callouts on the back view can stack closely, and the Phone list panel stays open in 2D (both cosmetic).
 - **P2 (remaining CaseStudio 2.0 items):** not worked on in this run. The 2.0 status remains as in docs/CASESTUDIO-2.0-REPORT.md.
-- **The live site was not re-audited.** That needs a deployment, which was not done.
+- **Live site:** the browser feature suite (14 tests) was run against the deployed site after the push, and all 14 pass. The older phase-1 audit (`-g audit`) was not re-run against it.
 
 ## 4. Externally blocked
 
 - **Android camera, button and port positions are estimates.** Manufacturers publish no dimensioned drawings, so they cannot be verified without measuring real phones (see docs/PHONE-DATA.md). The iPhone 12–17 family uses Apple's dimensional drawings.
-- **Production deployment** needs your review and approval (spec: "Do not deploy unreviewed changes to production").
+- **Production deployment:** done on the owner's request (see the top of this report).
 
 ## 5. Physically unverified: what to print and check
 
