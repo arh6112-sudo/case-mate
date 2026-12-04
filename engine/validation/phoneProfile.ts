@@ -37,6 +37,7 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   for (const f of p.backFeatures ?? []) {
     if (Math.abs(f.u) > W / 2 || Math.abs(f.v) > H / 2) errors.push(`The ${f.kind} opening lies outside the phone back.`);
   }
+  errors.push(...hardwareErrors(p));
 
   for (const b of p.buttons) {
     if (b.fromTop - b.length / 2 < R * 0.3 || b.fromTop + b.length / 2 > H - R * 0.3) errors.push(`Button "${b.id}" runs into the corner (distance from top ${b.fromTop} mm, length ${b.length} mm).`);
@@ -46,12 +47,18 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   for (const s of sides) {
     const bs = p.buttons.filter((b) => b.side === s).sort((a, b) => a.fromTop - b.fromTop);
     for (let i = 1; i < bs.length; i++) {
-      if (bs[i].fromTop - bs[i].length / 2 < bs[i - 1].fromTop + bs[i - 1].length / 2 - 0.01) warnings.push(`Buttons "${bs[i - 1].id}" and "${bs[i].id}" overlap on the ${s} side.`);
+      if (bs[i].fromTop - bs[i].length / 2 < bs[i - 1].fromTop + bs[i - 1].length / 2 - 0.01) errors.push(`Buttons "${bs[i - 1].id}" and "${bs[i].id}" overlap on the ${s} side.`);
     }
   }
   for (const f of p.bottom) {
     if (Math.abs(f.x) + f.width / 2 > W / 2 - R * 0.5) errors.push(`Bottom opening "${f.id}" runs into the corner.`);
     if (f.height > T - 0.4) errors.push(`Bottom opening "${f.id}" is taller than the phone side.`);
+  }
+  const ports = [...p.bottom].sort((a, b) => a.x - b.x);
+  for (let i = 1; i < ports.length; i++) {
+    const gap = ports[i].x - ports[i].width / 2 - (ports[i - 1].x + ports[i - 1].width / 2);
+    // bottom entries are CASE opening sizes (hardware + allowance), so touching ones simply merge into one cutout
+    if (gap < 0.5) warnings.push(`Bottom openings "${ports[i - 1].id}" and "${ports[i].id}" ${gap < 0 ? 'overlap' : `are only ${gap.toFixed(2)} mm apart`}; the case cuts them as one opening.`);
   }
   if (!p.buttons.length) warnings.push('No buttons defined. Rigid cases need button positions for the removal relief.');
   if (!p.bottom.some((f) => f.kind === 'usb-c')) warnings.push('No charging port defined; the bottom will stay closed.');
@@ -60,11 +67,95 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   return { profile: p, errors, warnings };
 }
 
+/** Smallest physical gap between two separate pieces of camera hardware a profile may contain (mm). */
+export const MIN_HARDWARE_GAP = 0.5;
+
+export interface HardwarePart {
+  id: string;
+  kind: 'lens' | 'flash' | 'sensor' | 'microphone';
+  /** back-frame centre and diameter */
+  u: number; v: number; d: number;
+  /** stands proud of the flat back (mm) */
+  protrusion: number;
+  /** listed in camera.lenses (on the island / in the ring cluster) rather than in backFeatures */
+  primary: boolean;
+}
+
+/**
+ * Camera hardware with stable component ids (docs/CONTRACT.md): lens-1..n in camera.lenses order, outside lenses
+ * continue the lens numbering, then flash-1.., sensor-1.., mic-1... Explicit profile ids win.
+ */
+export function hardwareParts(p: PhoneProfile): HardwarePart[] {
+  const c = p.camera;
+  const out: HardwarePart[] = [];
+  let n = 0;
+  for (const l of c.lenses?.length ? c.lenses : lensLayout(c)) {
+    n++;
+    const x = l as { id?: string; protrusion?: number };
+    out.push({ id: x.id ?? `lens-${n}`, kind: 'lens', u: l.u, v: l.v, d: l.d, protrusion: x.protrusion ?? c.bump, primary: true });
+  }
+  const count: Record<string, number> = { lens: n, flash: 0, sensor: 0, microphone: 0 };
+  for (const f of p.backFeatures ?? []) {
+    count[f.kind]++;
+    const prefix = f.kind === 'microphone' ? 'mic' : f.kind;
+    out.push({ id: f.id ?? `${prefix}-${count[f.kind]}`, kind: f.kind, u: f.u, v: f.v, d: f.d, protrusion: f.protrusion ?? (f.kind === 'lens' ? c.bump : 0), primary: false });
+  }
+  return out;
+}
+
+/** signed distance to a rounded rectangle centred at (cx, cy) */
+function sdRRect(x: number, y: number, cx: number, cy: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2);
+  const qx = Math.abs(x - cx) - (w / 2 - rr), qy = Math.abs(y - cy) - (h / 2 - rr);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr;
+}
+
+/**
+ * Physical plausibility of the camera hardware: separate parts must not overlap or touch, every part lies on the
+ * flat back, ids are unique, and a part is either on the camera island or clearly beside it (never straddling its
+ * edge). These are DATA errors: no case setting can fix them, so the profile has to be corrected.
+ */
+export function hardwareErrors(p: PhoneProfile): string[] {
+  const errors: string[] = [];
+  const parts = hardwareParts(p);
+  const { width: W, height: H, cornerRadius: R, edgeRadius: e } = p.body;
+  const c = p.camera;
+  const ids = new Set<string>();
+  for (const a of parts) {
+    if (ids.has(a.id)) errors.push(`Camera component id "${a.id}" is used twice.`);
+    ids.add(a.id);
+  }
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i], b = parts[j];
+      const gap = Math.hypot(a.u - b.u, a.v - b.v) - a.d / 2 - b.d / 2;
+      if (gap < MIN_HARDWARE_GAP - 1e-6) errors.push(`${a.id} and ${b.id} ${gap < 0 ? `overlap by ${(-gap).toFixed(2)} mm` : `are only ${gap.toFixed(2)} mm apart`} (physically separate parts need ≥ ${MIN_HARDWARE_GAP} mm).`);
+    }
+  }
+  // the island may run to the edge (contour-cut housings, full-width bars); individual parts must sit on the back
+  const edge = Math.max(0.5, e * 0.5);
+  for (const a of parts) {
+    if (sdRRect(a.u, a.v, 0, 0, W, H, R) + a.d / 2 > -edge) errors.push(`${a.id} runs off the flat back (keep ≥ ${edge.toFixed(1)} mm from the body edge).`);
+  }
+  if (c.layout !== 'rings') {
+    for (const a of parts) {
+      if (a.primary) continue;
+      const s = sdRRect(a.u, a.v, c.u, c.v, c.width, c.height, c.cornerRadius);
+      const inside = s + a.d / 2 <= 0.01;
+      const outside = s - a.d / 2 >= MIN_HARDWARE_GAP - 1e-6;
+      if (a.kind === 'lens' && !outside) errors.push(`${a.id} is listed as an outside lens but overlaps the camera island.`);
+      else if (!inside && !outside) errors.push(`${a.id} straddles the edge of the camera island; place it on the island or ≥ ${MIN_HARDWARE_GAP} mm beside it.`);
+    }
+  }
+  return errors;
+}
+
 /** How to measure each dimension; shown next to the fields in the editor. */
 export const MEASURING_GUIDE: Record<string, string> = {
   body: 'Use digital callipers on the bare phone (no case, no protector). Measure width and height at the widest point and thickness at the frame, excluding the camera bump. Repeat 3 times and use the average.',
   corner: 'Corner radius: place the phone on paper, trace a corner, and fit a circle template or compare with radius gauges. Edge radius is the rounding of the side frame seen from the side.',
   camera: 'Camera position is the island centre measured from the centre of the back (right and up positive while looking at the back). Bump height: callipers from the flat back to the highest lens ring.',
+  hardware: 'Each lens, flash, sensor and microphone is measured on its own: centre from the middle of the back (right and up positive while looking at the back), outer diameter of its ring or window, and how far it stands proud of the flat back. Separate parts must be at least 0.5 mm apart.',
   buttons: 'Button positions: distance from the TOP edge of the phone to the button centre, and button length along the side. Measure with the phone screen facing you.',
   ports: 'Port positions: horizontal distance from the phone centre to the opening centre, looking at the screen (right positive).',
 };

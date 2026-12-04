@@ -1,5 +1,6 @@
 import type { PhoneButton, PhoneProfile } from '@/types/profiles';
-import { appleButtons, cameraTopLeft, phone } from './helpers';
+import type { CamSpec } from './helpers';
+import { appleButtons, phone } from './helpers';
 
 /**
  * Apple iPhones.
@@ -38,7 +39,7 @@ interface Drawing {
 function fromDrawing(d: Drawing): PhoneProfile {
   const u = (x: number) => +(x - d.W / 2).toFixed(2);
   const v = (y: number) => +(d.H / 2 - y).toFixed(2);
-  const lenses = d.lenses.map(([x, y, dia]) => ({ u: u(x), v: v(y), d: dia }));
+  const lenses = d.lenses.map(([x, y, dia], i) => ({ id: `lens-${i + 1}`, u: u(x), v: v(y), d: dia, protrusion: d.bump }));
   let camera: PhoneProfile['camera'];
   if (d.island) {
     const [x0, x1, y0, y1, r] = d.island;
@@ -49,9 +50,12 @@ function fromDrawing(d: Drawing): PhoneProfile {
     camera = { u: u(x), v: v(y), width: dia, height: dia, cornerRadius: dia / 2, bump: d.bump, lenses, layout: 'rings' };
   }
   const backFeatures: NonNullable<PhoneProfile['backFeatures']> = [];
-  if (d.flash) backFeatures.push({ kind: 'flash', u: u(d.flash[0]), v: v(d.flash[1]), d: d.flash[2] });
-  if (d.sensor) backFeatures.push({ kind: 'sensor', u: u(d.sensor[0]), v: v(d.sensor[1]), d: d.sensor[2] });
-  if (d.mic) backFeatures.push({ kind: 'microphone', u: u(d.mic[0]), v: v(d.mic[1]), d: d.mic[2] });
+  // windows on the camera plateau stand at the plate height; without an island they are flush with the back glass
+  const plate = d.island ? d.plateau ?? Math.max(0, d.bump - 0.6) : 0;
+  if (d.flash) backFeatures.push({ id: 'flash-1', kind: 'flash', u: u(d.flash[0]), v: v(d.flash[1]), d: d.flash[2], protrusion: plate });
+  if (d.sensor) backFeatures.push({ id: 'sensor-1', kind: 'sensor', u: u(d.sensor[0]), v: v(d.sensor[1]), d: d.sensor[2], protrusion: plate });
+  if (d.mic) backFeatures.push({ id: 'mic-1', kind: 'microphone', u: u(d.mic[0]), v: v(d.mic[1]), d: d.mic[2], protrusion: plate });
+  const drawing = `https://developer.apple.com/download/files/accessories/dimensional-drawings/${d.file}.pdf`;
   const h = d.buttonHeight ?? 2.6;
   const btn = (side: 'left' | 'right') => ([kind, c, L]: Btn, i: number): PhoneButton => ({ id: `${side[0]}${i}-${kind}`, kind, side, fromTop: c, length: L, height: kind === 'camera-control' ? Math.min(h, 2.4) : h });
   const bottom: PhoneProfile['bottom'] = [
@@ -61,7 +65,10 @@ function fromDrawing(d: Drawing): PhoneProfile {
   return {
     id: d.id, brand: A, model: d.model, year: d.year, verification: 'dimension-verified',
     sourceNote: `Body, camera, flash, sensor, button and port geometry from Apple's official dimensional drawing (${d.file}.pdf, ${d.date}). Corner and edge radii are estimates${d.magsafe === 'est' ? '; MagSafe position estimated (not dimensioned)' : ''}. Not print-tested.${d.note ? ' ' + d.note : ''}`,
-    sources: [`https://developer.apple.com/download/files/accessories/dimensional-drawings/${d.file}.pdf`],
+    sources: [drawing],
+    // corner / edge radii are estimated (see sourceNote); every dimensioned group comes from the drawing
+    dataStatus: { body: 'official-drawing', camera: 'official-drawing', buttons: 'official-drawing', ports: 'official-drawing' },
+    groupSources: { body: [drawing], camera: [drawing], buttons: [drawing], ports: [drawing] },
     uncertainty: 0.1,
     body: { width: d.W, height: d.H, thickness: d.T, cornerRadius: d.R, edgeRadius: d.e },
     camera, backFeatures,
@@ -173,13 +180,25 @@ const drawings: Drawing[] = [
     note: 'Lens ring outer diameter Ø12.14 (turret 0.87 mm). No MagSafe.' },
 ];
 
+/**
+ * iPhone 11 family (no published drawing): estimated island, lens, flash and rear-mic positions in drawing coordinates.
+ * Earlier versions of these profiles had no flash or microphone at all, so a case would have covered the flash.
+ * Same structure as the later drawn models (11 Pro: lens triangle, flash top right, mic bottom right; 11: lens
+ * column, flash and mic to the right). Positions are estimates.
+ */
+const eleven: Record<'pro' | 'base', CamSpec> = {
+  pro: { island: [4.5, 39.5, 4.5, 40.5, 8.5], bump: 1.4, plateau: 0.8, lenses: [[13, 13.5, 13.5], [13, 31.5, 13.5], [29.5, 22.5, 13.5]], flash: [[30, 10.5, 5.5]], mics: [[31.5, 33.5, 1.2]] },
+  base: { island: [5, 35, 5, 36, 8], bump: 1.3, plateau: 0.7, lenses: [[13, 13, 12.5], [13, 28, 12.5]], flash: [[27.5, 12.5, 5]], mics: [[27.5, 21, 1.5]] },
+};
+const ELEVEN_NOTE = 'Apple no longer publishes the iPhone 11 dimensional drawings; island, lens, flash and microphone positions are estimates.';
+
 export const applePhones: PhoneProfile[] = [
   ...drawings.map(fromDrawing),
   // ---- iPhone 11 family (2019): Apple no longer publishes these drawings, so they stay estimated demonstration profiles
   phone({ id: 'apple-iphone-11-pro-max', brand: A, model: 'iPhone 11 Pro Max', year: 2019, W: 77.8, H: 158.0, T: 8.1, R: 12, e: 3.0,
-    camera: cameraTopLeft(77.8, 158.0, 35, 36, 4.5, 8.5, 1.4), buttons: appleButtons(158.0, { top: 'mute' }) }),
+    cam: eleven.pro, note: ELEVEN_NOTE, buttons: appleButtons(158.0, { top: 'mute' }) }),
   phone({ id: 'apple-iphone-11-pro', brand: A, model: 'iPhone 11 Pro', year: 2019, W: 71.4, H: 144.0, T: 8.1, R: 11, e: 3.0,
-    camera: cameraTopLeft(71.4, 144.0, 35, 36, 4.5, 8.5, 1.4), buttons: appleButtons(144.0, { top: 'mute' }) }),
+    cam: eleven.pro, note: ELEVEN_NOTE, buttons: appleButtons(144.0, { top: 'mute' }) }),
   phone({ id: 'apple-iphone-11', brand: A, model: 'iPhone 11', year: 2019, W: 75.7, H: 150.9, T: 8.3, R: 12, e: 3.0,
-    camera: cameraTopLeft(75.7, 150.9, 30, 31, 5, 8, 1.3), buttons: appleButtons(150.9, { top: 'mute' }) }),
+    cam: eleven.base, note: ELEVEN_NOTE, buttons: appleButtons(150.9, { top: 'mute' }) }),
 ];

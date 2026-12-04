@@ -89,9 +89,11 @@ const G = 'Google';
 /** Pixel 9 / 10: horizontal pill-shaped "visor" island (not edge to edge); lenses left/centre, flash + sensors on the right. */
 const pixelVisor = (W: number, lenses: number, bump: number, top = 15): CamSpec => {
   const x0 = 9, x1 = W - 9, h = 19;
-  const lx = [x0 + 10, x0 + 23, x0 + 36].slice(0, lenses);
+  // 13.5 mm lens pitch with the flash / sensor stack 8 mm from the visor end. The earlier estimate (13 mm pitch,
+  // stack at x1 − 11) made the third lens overlap the flash on 72 mm-wide models, which is physically impossible.
+  const lx = [x0 + 9.5, x0 + 23, x0 + 36.5].slice(0, lenses);
   return { island: [x0, x1, top, top + h, h / 2], bump, plateau: bump - 0.8, lenses: lx.map((x, i) => [x, top + h / 2, i === 0 ? 13 : 12] as [number, number, number]),
-    flash: [[x1 - 11, top + h / 2 - 3.2, 4]], sensors: [[x1 - 11, top + h / 2 + 3.2, 3.5]] };
+    flash: [[x1 - 8, top + h / 2 - 3.2, 4]], sensors: [[x1 - 8, top + h / 2 + 3.2, 3.5]] };
 };
 /** Pixel 7 / 8 (+ a): full-width camera bar; lenses sit in a recessed window on the bar. */
 const pixelBar = (W: number, top: number, h: number, lenses: number, bump: number): CamSpec => {
