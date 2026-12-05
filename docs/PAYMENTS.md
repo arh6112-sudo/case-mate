@@ -27,7 +27,7 @@ The code is in:
 ## 1. Supabase
 
 1. Create the project. You already have the URL and the anon key.
-2. **SQL editor:** run `supabase/migrations/001_projects.sql` (if you haven't yet), then `supabase/migrations/002_billing.sql`.
+2. **SQL editor:** run `supabase/migrations/001_projects.sql` (if you have not yet), then `002_billing.sql`, then `003_grants.sql` (table privileges: newer Supabase projects do not grant them automatically).
    - This creates `billing_customers` and `entitlements`.
    - Row-level security lets users read only their own rows.
    - No user can write them; only the webhook (service role) can.
