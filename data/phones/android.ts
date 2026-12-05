@@ -24,7 +24,18 @@ const ultraBottom = (W: number) => [...bottomStandard(15), { id: 'pen', kind: 's
 const sRings = (pitch: number, d: number, bump: number, x = 13.5, y0 = 14): CamSpec => ({
   bump, lenses: [[x, y0, d], [x, y0 + pitch, d], [x, y0 + 2 * pitch, d]], flash: [[x + d / 2 + 6, y0, 4.5]],
 });
-/** S22 Ultra – S25 Ultra: column of three rings, periscope ring to the right of the lower lenses, flash + laser AF top right. */
+/**
+ * Camera geometry taken from a manufacturer drawing: per-component ring heights (ids per docs/CONTRACT.md), the camera
+ * group marked as drawing-derived, and a note saying how it was obtained.
+ */
+const withCameraFromDrawing = (p: PhoneProfile, protrusion: Record<string, number>, note: string): PhoneProfile => ({
+  ...p,
+  camera: { ...p.camera, lenses: p.camera.lenses?.map((l) => (l.id && l.id in protrusion ? { ...l, protrusion: protrusion[l.id] } : l)) },
+  backFeatures: p.backFeatures?.map((f) => (f.id && f.id in protrusion ? { ...f, protrusion: protrusion[f.id] } : f)),
+  dataStatus: { ...p.dataStatus!, camera: 'official-drawing' },
+  sourceNote: `Width, height and depth follow the manufacturer’s published specifications. ${note} Button and port positions are estimates. Not print-tested.`,
+});
+/** S22 Ultra – S24 Ultra (estimated): column of three rings, periscope ring to the right of the lower lenses, flash + laser AF top right. */
 const ultraRings = (d: number, dMain: number, bump: number): CamSpec => ({
   bump, lenses: [[14.5, 15.5, d], [14.5, 32, dMain], [14.5, 48.5, d], [31, 40.5, d]],
   flash: [[31, 15.5, 4.6]], sensors: [[31, 24, 4.2]],
@@ -54,7 +65,16 @@ export const samsungPhones: PhoneProfile[] = [
   phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, cam: sPill(11, 13, 2.0), buttons: samsungButtons(149.6) }),
   phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),
     note: 'Width and height agree with Samsung’s accessory drawing to within 0.06 mm (coil centre 38.48 mm from the right edge and 82.83 mm from the top, d_shift 2 mm). Depth is not on the drawing and is unconfirmed. Camera positions are assumed to follow the S25 FE.' }),
-  phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2, cam: ultraRings(13.5, 15.5, 1.8), buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
+  withCameraFromDrawing(phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2,
+    // Measured from the vector geometry of Samsung's accessory drawing (S25 series, sheet "Galaxy S25 Ultra", drawn
+    // 1:1 — the printed 84.41 / 22.00 dimensions span exactly 84.41 / 22.00 mm). Back view, x from the left, y from the
+    // top: three Ø16.35 rings in a column (pitch 18.25); right column: laser-AF ring (two windows, Detail 'A'), flash,
+    // periscope ring level with lens 2. Ring heights from the side views: 2.45 mm (column), 1.55 mm (right column).
+    cam: { bump: 2.45, lenses: [[14.18, 14.18, 16.35], [14.18, 32.43, 16.35], [14.18, 50.68, 16.35]],
+      outside: [[30.98, 32.43, 9.72]], flash: [[30.98, 23.3, 3.9]], sensors: [[30.98, 14.18, 9.72]] },
+    buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
+  { 'lens-4': 1.55, 'sensor-1': 1.55 },
+  'Camera positions, diameters and ring heights measured from the vector geometry of Samsung’s 1:1 accessory drawing (Galaxy S25 Ultra sheet, 2025-01-13; ±0.05 mm). The drawing prints no camera dimensions, so these are measured, not printed, values.'),
   phone({ id: 'samsung-galaxy-s25-edge', brand: S, model: 'Galaxy S25 Edge', year: 2025, W: 75.6, H: 158.2, T: 5.8, R: 9.5, e: 0.9,
     // two lenses on a tall vertical pill island, flash outside to the right
     cam: { island: [5.5, 24.5, 5, 45, 9.5], bump: 3.4, plateau: 2.2, lenses: [[15, 14.5, 15], [15, 33, 13]], flash: [[30.5, 14.5, 4.6]] },

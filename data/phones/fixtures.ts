@@ -61,7 +61,7 @@ export const CAMERA_FIXTURES: CameraFixture[] = [
   { architecture: 'asymmetric', profile: byId('redmi-note-13-pro-plus'), note: 'One large main lens above two small lenses and the flash.' },
   { architecture: 'separated-groups', profile: byId('samsung-galaxy-s26-ultra'), note: 'Pill island with three lenses PLUS a column of two small outside lenses and the flash beside it.' },
   { architecture: 'flash-outside', profile: byId('apple-iphone-17'), note: 'Vertical pill plateau with the flash just outside it (official drawing).' },
-  { architecture: 'sensor-openings', profile: byId('samsung-galaxy-s25-ultra'), note: 'Ring cluster with periscope; flash and laser-AF sensor between the rings.' },
+  { architecture: 'sensor-openings', profile: byId('samsung-galaxy-s25-ultra'), note: 'Ring column; beside it a raised laser-AF ring, the flash and a periscope ring (from Samsung’s drawing).' },
   { architecture: 'single-lens', profile: byId('apple-iphone-16e'), note: 'One protruding lens ring with flash and mic beside it (official drawing).' },
   { architecture: 'edge-contour', profile: byId('samsung-galaxy-s22'), note: 'Contour-cut housing merged into the frame corner (island reaches the body edge).' },
   { architecture: 'tight-lens-spacing', profile: byId('samsung-galaxy-s23-fe'), note: 'Ring column with only 1.0 mm between lens rings: separate holes need very small clearances.' },

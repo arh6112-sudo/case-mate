@@ -64,6 +64,17 @@ Where it is used: the magnetic case style cuts its recess from the guide's magne
 
 Not changed: the drawings do not dimension the camera, flash, rear microphone, buttons or ports, so those groups stay `estimated` and `verification` stays `demonstration`. As printed, the S26 FE sheet gives θ_B,m = 8.4° and θ_d,A = 22.8°, where the S26 sheet gives 22.5° for both. They are recorded unchanged.
 
+**Galaxy S25 Ultra camera (2026-12-05, after a user report that it did not look right).** The sheets are vector drawings at 1:1: the printed 84.41 mm and 22.00 mm dimensions span exactly that distance at 72/25.4 pt per mm, and the body outline measures 77.65 × 162.82 mm. The camera was measured from that geometry, ±0.05 mm. Back view, x from the left, y from the top:
+
+| Part | Centre (x, y) | Ø | Height above back |
+| --- | --- | --- | --- |
+| lens-1 / lens-2 / lens-3 (column) | 14.18, 14.18 / 32.43 / 50.68 | 16.35 | 2.45 (side views) |
+| sensor-1 (laser-AF ring, two windows per Detail 'A') | 30.98, 14.18 | 9.72 | 1.55 |
+| flash-1 | 30.98, 23.30 | 3.90 | flush |
+| lens-4 (periscope ring, level with lens 2) | 30.98, 32.43 | 9.72 | 1.55 |
+
+The earlier estimate had 15.5 mm rings at a 16.5 mm pitch, the flash top right, a sensor below it and the periscope at y = 40.5, with a 1.8 mm bump. Its camera group is now `official-drawing` (measured from the drawing; the sheet prints no camera dimensions). Buttons and ports stay estimated, and the profile stays `demonstration`. The other eight sheets can be measured the same way.
+
 ## Per-component hardware fields
 
 `camera.lenses[]` and `backFeatures[]` accept optional `id`, `protrusion` (mm proud of the flat back) and `rotation` (degrees, back frame). All built-in profiles set them explicitly:

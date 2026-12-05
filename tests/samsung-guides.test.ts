@@ -82,6 +82,21 @@ describe('Samsung accessory reference guides', () => {
     }
   });
 
+  it('Galaxy S25 Ultra camera follows the drawing: ring column, then laser-AF ring, flash, periscope ring', () => {
+    const p = byId('samsung-galaxy-s25-ultra');
+    const W = 77.6, H = 162.8;
+    const at = (x: number, y: number) => ({ u: +(x - W / 2).toFixed(2), v: +(H / 2 - y).toFixed(2) });
+    expect(p.camera.layout).toBe('rings');
+    expect(p.camera.bump).toBe(2.45);
+    expect(p.camera.lenses).toEqual([14.18, 32.43, 50.68].map((y, i) => ({ id: `lens-${i + 1}`, ...at(14.18, y), d: 16.35, protrusion: 2.45 })));
+    const f = Object.fromEntries((p.backFeatures ?? []).map((b) => [b.id, b]));
+    expect(f['sensor-1']).toMatchObject({ kind: 'sensor', ...at(30.98, 14.18), d: 9.72, protrusion: 1.55 });
+    expect(f['flash-1']).toMatchObject({ kind: 'flash', ...at(30.98, 23.3), d: 3.9, protrusion: 0 });
+    expect(f['lens-4']).toMatchObject({ kind: 'lens', ...at(30.98, 32.43), d: 9.72, protrusion: 1.55 });
+    expect(p.dataStatus?.camera).toBe('official-drawing');
+    expect(validatePhoneProfile(p).errors).toEqual([]);
+  });
+
   it('sizes the recess from the guide envelope; generic ring otherwise', () => {
     expect(magnetRecessRadii(byId('samsung-galaxy-s25'))).toEqual({ rIn: 22.85, rOut: 27.7, guided: true });
     expect(magnetRecessRadii(byId('samsung-galaxy-s26-ultra'))).toEqual({ rIn: 23.05, rOut: 27.5, guided: true });

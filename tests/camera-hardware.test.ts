@@ -87,13 +87,17 @@ describe('component ids and per-component data', () => {
       for (const h of hardwareParts(p)) {
         expect(h.protrusion, `${p.id} ${h.id}`).toBeGreaterThanOrEqual(0);
         expect(h.protrusion, `${p.id} ${h.id}`).toBeLessThanOrEqual(p.camera.bump + 1e-9);
-        if (h.kind === 'lens') expect(h.protrusion, `${p.id} ${h.id}`).toBe(p.camera.bump);
+        // drawing-derived cameras carry measured per-ring heights (e.g. S25 Ultra side rings 1.55 mm vs 2.45 mm column)
+        if (h.kind === 'lens' && !CAMERA_FROM_DRAWING.includes(p.id)) expect(h.protrusion, `${p.id} ${h.id}`).toBe(p.camera.bump);
       }
     }
     const s26 = builtinPhones.find((x) => x.id === 'samsung-galaxy-s26')!;
     expect(hardwareParts(s26).find((h) => h.id === 'flash-1')!.protrusion).toBe(0);
   });
 });
+
+/** Android profiles whose camera group is taken from a manufacturer drawing (docs/PHONE-DATA.md). */
+const CAMERA_FROM_DRAWING = ['samsung-galaxy-s25-ultra'];
 
 describe('provenance', () => {
   it('every built-in profile states where each data group comes from, without upgrading anything', () => {
@@ -104,9 +108,11 @@ describe('provenance', () => {
         expect(p.groupSources?.camera?.[0], p.id).toMatch(/^https:\/\/developer\.apple\.com\//);
       } else {
         expect(p.verification, p.id).toBe('demonstration');
-        expect(p.dataStatus!.camera, p.id).toBe('estimated');
+        // camera may come from a manufacturer drawing (named exceptions); everything else stays estimated / published
+        expect(p.dataStatus!.camera, p.id).toBe(CAMERA_FROM_DRAWING.includes(p.id) ? 'official-drawing' : 'estimated');
+        if (CAMERA_FROM_DRAWING.includes(p.id)) expect(p.sourceNote, p.id).toMatch(/accessory drawing/);
         expect(Object.values(p.dataStatus!).includes('measured'), p.id).toBe(false);
-        expect(Object.values(p.dataStatus!).includes('official-drawing'), p.id).toBe(false);
+        expect([p.dataStatus!.body, p.dataStatus!.buttons, p.dataStatus!.ports].includes('official-drawing'), p.id).toBe(false);
       }
     }
     expect(builtinPhones.filter((p) => p.verification === 'dimension-verified').length).toBe(26);
