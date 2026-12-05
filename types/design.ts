@@ -272,6 +272,8 @@ export const cameraDesignSchema = z.object({
   openings: z.record(z.string(), cameraOpeningOverrideSchema).default({}),
   /** groups of component ids the user INTENTIONALLY chose to cut as one combined opening */
   combined: z.array(z.array(z.string()).min(2)).default([]),
+  /** signature of the phone camera hardware these adjustments were made for (engine/camera/layout.ts › cameraHardwareSignature) */
+  hw: z.string().optional(),
 });
 export type CameraDesign = z.infer<typeof cameraDesignSchema>;
 export const DEFAULT_CAMERA_DESIGN: CameraDesign = { adjust: 'global', openings: {}, combined: [] };

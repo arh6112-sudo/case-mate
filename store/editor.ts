@@ -3,7 +3,9 @@
  * document and (optionally coalesced) history entry, which gives undo/redo for free.
  */
 import { create } from 'zustand';
-import type { Design, Layer, Selection } from '@/types/design';
+import { DEFAULT_CAMERA_DESIGN, type Design, type Layer, type Selection } from '@/types/design';
+import { findPhone } from '@/data/registry';
+import { reconcileCameraDesign } from '@/engine/camera/layout';
 import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
 import { setDesignValue, type DesignPath } from '@/engine/designPath';
@@ -155,8 +157,12 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   update: (fn, coalesceKey) => {
     const { design, past, lastKey, lastAt } = get();
-    const next = fn(design);
+    let next = fn(design);
     if (next === design) return;
+    // per-opening camera adjustments belong to one phone's hardware: a new phone starts from the global camera settings,
+    // and fresh adjustments are stamped with the hardware signature they were made for
+    if (next.phoneId !== design.phoneId && next.camera === design.camera) next = { ...next, camera: { ...DEFAULT_CAMERA_DESIGN } };
+    next = reconcileCameraDesign(next, findPhone(next.phoneId), 'stamp');
     const now = Date.now();
     // slider edits coalesce while they keep coming; a drag gesture is always one undo step, however slow
     const coalesce = coalesceKey && coalesceKey === lastKey && (now - lastAt < COALESCE_MS || coalesceKey.includes(':drag-'));
@@ -238,7 +244,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     set({ design: future[0], future: future.slice(1), past: [...past, design], lastKey: null, dirty: true, designRevision: get().designRevision + 1 });
   },
 
-  load: (d, projectId = null) => set({ design: d, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1 }),
+  // designs from storage: camera adjustments without a hardware signature (or for other hardware) are dropped
+  load: (d, projectId = null) => set({ design: reconcileCameraDesign(d, findPhone(d.phoneId), 'drop'), past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1 }),
   select: (selection) => set({ selection }),
   setHovered: (hovered) => set({ hovered }),
   setCategory: (category) => set({ category }),

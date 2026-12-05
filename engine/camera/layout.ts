@@ -348,12 +348,12 @@ function buildOpenings(ctx: Ctx, comps: CameraComponent[]): { openings: Draft[];
  * `opts.focus` (internal, used by range searches) limits pairwise checks to conflicts involving that opening.
  */
 export function resolveCameraLayout(design: Design, phone: PhoneProfile, material: MaterialProfile, printer: PrinterProfile | null, opts: { focus?: string } = {}): CameraLayoutResult {
-  return layoutFor(makeCtx(design, phone, material, printer), opts.focus);
+  return layoutFor(makeCtx(effectiveCameraDesign(design, phone), phone, material, printer), opts.focus);
 }
 
 /** Layout from already-resolved case dimensions (geometry builder fallback when no layout is passed in). */
 export function resolveCameraLayoutForDims(design: Design, phone: PhoneProfile, d: Dimensions, minWall = 0.9): CameraLayoutResult {
-  return layoutFor(ctxFromDims(design, phone, d, minWall, `${minWall.toFixed(2)} mm (default; no material / printer given)`));
+  return layoutFor(ctxFromDims(effectiveCameraDesign(design, phone), phone, d, minWall, `${minWall.toFixed(2)} mm (default; no material / printer given)`));
 }
 
 function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
@@ -594,6 +594,41 @@ export function cameraFieldRange(design: Design, phone: PhoneProfile, material: 
   if (curErrs.length) return { min: Math.min(r3(min, false), cur), max: Math.max(r3(max, true), cur), reason: `${curErrs[0].message} Values in this range do not make it worse; move toward the repairing side to fix it.` };
   const reason = max < smax - 1e-6 ? errs(max + Math.max(0.002, (smax - max) * 1e-3))[0]?.message : min > smin + 1e-6 ? errs(min - 0.002)[0]?.message : undefined;
   return { min: r3(min, false), max: r3(max, true), reason };
+}
+
+// ---------------------------------------------------------------- hardware signature (stale per-opening adjustments)
+
+/**
+ * Fingerprint of a phone's camera hardware (component ids, kinds, centres and sizes). Per-opening adjustments in
+ * `design.camera` are keyed by component id ("lens-4"), and an id means different hardware on another phone or after
+ * a profile correction. Adjustments are therefore stamped with the signature they were made for and dropped when it
+ * no longer matches, rather than being applied to the wrong lens.
+ */
+export function cameraHardwareSignature(phone: PhoneProfile): string {
+  return cameraComponents(phone).map((c) => `${c.id}:${c.kind}:${c.center.map((v) => v.toFixed(2)).join(',')}:${c.width.toFixed(2)}x${c.height.toFixed(2)}`).join('|');
+}
+
+const hasCameraEdits = (d: Design) => !!d.camera && (Object.keys(d.camera.openings ?? {}).length > 0 || (d.camera.combined ?? []).length > 0);
+
+/** The design with stale camera adjustments removed (signature mismatch), as the layout must see it. */
+export function effectiveCameraDesign(design: Design, phone: PhoneProfile): Design {
+  const hw = design.camera?.hw;
+  if (!hw || !hasCameraEdits(design) || hw === cameraHardwareSignature(phone)) return design;
+  return { ...design, camera: { ...DEFAULT_CAMERA_DESIGN } };
+}
+
+/**
+ * Normalises `design.camera` against the phone it is used with. Adjustments with a matching signature are kept;
+ * a mismatching signature resets them. Unsigned adjustments are stamped (`'stamp'`, fresh edits in this session) or
+ * dropped (`'drop'`, designs loaded from storage whose hardware they were made for is unknown).
+ */
+export function reconcileCameraDesign(design: Design, phone: PhoneProfile, unsigned: 'stamp' | 'drop'): Design {
+  if (!hasCameraEdits(design)) return design;
+  const sig = cameraHardwareSignature(phone);
+  const hw = design.camera.hw;
+  if (hw === sig) return design;
+  if (hw || unsigned === 'drop') return { ...design, camera: { ...DEFAULT_CAMERA_DESIGN } };
+  return { ...design, camera: { ...design.camera, hw: sig } };
 }
 
 // ---------------------------------------------------------------- availability
