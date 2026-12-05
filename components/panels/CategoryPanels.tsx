@@ -24,6 +24,7 @@ import { FINISHES } from '@/types/design';
 import { FINISH_PARAMS } from '@/engine/rendering/materials';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { ACCEPTED, importImage } from './imageImport';
+import { MagnetGuideSection } from './MagnetGuide';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' }[] = [
   { id: 'phone', label: 'Phone', icon: Smartphone, group: 'device' },
@@ -161,7 +162,7 @@ function StylePanel() {
       {style === 'magnetic' && (
         <Section title="Magnet insert">
           <ParamSlider k="magnetRecessDepth" label="Recess depth" min={0} max={1.5} step={0.05} />
-          <Note>The recess is sized for a common self-adhesive magnet ring. Check the ring you will use before printing.</Note>
+          <MagnetGuideSection />
         </Section>
       )}
     </div>

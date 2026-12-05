@@ -96,6 +96,77 @@ export const cameraSchema = z.object({
   plateau: z.number().nonnegative().optional(),
 });
 
+/**
+ * Manufacturer accessory reference guide (e.g. Samsung "Reference doc for accessories" / "MPP Cover Guide").
+ * Every number is recorded AS PRINTED on the dimensioned drawing; `u` / `v` are the same points converted to the
+ * back frame. Nothing here is estimated: a value the guide does not print is left out.
+ */
+const rangeSchema = z.object({ min: z.number().nonnegative(), max: z.number().nonnegative() });
+const guidePointSchema = z.object({
+  /** as printed: distance from the top edge and from the right-hand edge, looking at the back */
+  fromTop: z.number().positive(),
+  fromRight: z.number().positive(),
+  /** back-frame centre derived from the printed values and the body size */
+  u: z.number(),
+  v: z.number(),
+});
+const guideMagnetSchema = z.object({
+  rIn: z.number().positive(),
+  rOut: z.number().positive(),
+  /** radial width */
+  width: z.number().positive(),
+  thickness: z.number().positive(),
+  /** angular size of one piece (θm / θA,m / θB,m) in degrees */
+  angle: z.number().positive().optional(),
+  grade: z.string(),
+  finish: z.string(),
+  /** magnetisation pattern as described on the sheet */
+  magnetization: z.string(),
+});
+export const accessoryGuideSchema = z.object({
+  /** documents the values come from (title, revision date, file name) */
+  documents: z.array(z.string()).min(1),
+  nfc: guidePointSchema,
+  /** wireless charging coil: centre and diameter */
+  coil: guidePointSchema.extend({ d: z.number().positive() }),
+  /** what must not be blocked or covered, as listed in the drawing's notes */
+  notes: z.array(z.string()),
+  /** magnetic (MPP / Qi2) cover guide */
+  magnet: z.object({
+    /** d_shift: the magnet centre lies this far BELOW the device centre */
+    shift: z.number(),
+    /** θ_tilt: angle from 12 o'clock to the centre of the shield slit / 'A' magnet (deg, as drawn on the back view) */
+    tilt: z.number(),
+    tiltTolerance: z.number().nonnegative(),
+    /** d_z,1: cover thickness over the magnet area */
+    coverThickness: rangeSchema,
+    /** true when d_z,1 includes the device ↔ cover air gap (S26 sheets); false when the gap is added on top (S25) */
+    coverIncludesAirGap: z.boolean(),
+    /** d_z,2: magnet ↔ outer cover surface */
+    magnetToSurface: rangeSchema,
+    /** d_air: device ↔ cover air gap, when printed separately */
+    airGap: z.number().nonnegative().optional(),
+    /** total thickness d_z,1 + d_air, when printed */
+    totalThickness: z.number().positive().optional(),
+    /** d_z,3 + d_z,air: inner cover layer plus air gap, when printed */
+    innerPlusAir: z.number().nonnegative().optional(),
+    pieces: z.number().int().positive(),
+    a: guideMagnetSchema,
+    b: guideMagnetSchema,
+    /** magnetisation / neutral zone widths and angles, keyed exactly as on the sheet (mm or deg) */
+    zones: z.record(z.string(), z.number()),
+    adhesive: z.number().nonnegative(),
+    /** T_tt: total magnet stack thickness (adhesive + magnet / shield + adhesive) */
+    stack: z.number().positive(),
+    shield: z.object({ material: z.string(), finish: z.string().optional(), rIn: z.number().positive(), rOut: z.number().positive(), width: z.number().positive(), thickness: z.number().positive(), slit: z.number().positive() }),
+    /** alternative values printed for a silicone cover */
+    silicone: z.object({ coverThickness: z.number().positive(), magnetToSurface: z.number().positive(), thicknessA: z.number().positive(), thicknessB: z.number().positive(), stack: z.number().positive() }).optional(),
+    /** sheet tolerance unless otherwise specified (±mm) */
+    tolerance: z.number().nonnegative(),
+  }),
+});
+export type AccessoryGuide = z.infer<typeof accessoryGuideSchema>;
+
 export const phoneProfileSchema = z.object({
   id: z.string(),
   brand: z.string(),
@@ -131,6 +202,8 @@ export const phoneProfileSchema = z.object({
   dataStatus: dataStatusSchema.optional(),
   /** references per data group, in addition to `sources` */
   groupSources: z.object({ body: z.array(z.string()), camera: z.array(z.string()), buttons: z.array(z.string()), ports: z.array(z.string()) }).partial().optional(),
+  /** manufacturer accessory reference guide (NFC / coil positions, magnetic cover guide), values as printed */
+  accessoryGuide: accessoryGuideSchema.optional(),
   /** user-created profile (custom phone editor); never verified automatically */
   custom: z.boolean().optional(),
 });

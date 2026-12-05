@@ -16,6 +16,7 @@ import type { ResolvedConstruction } from '@/types/engine';
 import { textToPolygons, getFont, type Poly } from '@/engine/text/text';
 import { imageToRegions } from '@/engine/images/raster';
 import { fontKey } from '@/data/fonts';
+import { magnetGuideWarnings, magnetRecessRadii } from '@/engine/validation/magnetGuide';
 import { FIELD_PATTERNS, PATTERN_INFO, cleanRegion, dropSlivers, dotGrid, hexCells, patternRegion as makePattern, stripes } from './patterns';
 
 export interface BuiltPart {
@@ -355,11 +356,14 @@ export function buildCase(
     const [mu, mv] = phone.magnetCenter ?? [0, 0];
     const depth = Math.min(p.magnetRecessDepth, B - MIN_FLOOR);
     if (depth > 0.1) {
-      const ring = wasm.CrossSection.circle(28.5, q.circle).subtract(wasm.CrossSection.circle(22.5, q.circle)).translate([-mu, mv]);
+      // sized from the manufacturer's magnet + shield envelope when the profile has an accessory guide
+      const { rIn, rOut } = magnetRecessRadii(phone);
+      const ring = wasm.CrossSection.circle(rOut, q.circle).subtract(wasm.CrossSection.circle(rIn, q.circle)).translate([-mu, mv]);
       cuts.push(prism(ring.subtract(cameraInner.offset(1.5, 'Round')), -depth, 0.5));
       maxFloorRecess = Math.max(maxFloorRecess, depth);
     }
     if (depth < p.magnetRecessDepth) warnings.push(`Magnet recess limited to ${depth.toFixed(2)} mm to keep a ${MIN_FLOOR} mm floor.`);
+    warnings.push(...magnetGuideWarnings(phone, B, Math.max(0, depth)));
   }
 
   // ---------- Positive features (accents, embosses, inlays) ----------

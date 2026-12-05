@@ -5,6 +5,7 @@
  */
 import { phoneProfileSchema, type PhoneProfile } from '@/types/profiles';
 import { lensLayout } from '@/engine/geometry/camera';
+import { magnetRecessRadii } from './magnetGuide';
 
 export interface ProfileIssues { errors: string[]; warnings: string[] }
 
@@ -62,7 +63,8 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   }
   if (!p.buttons.length) warnings.push('No buttons defined. Rigid cases need button positions for the removal relief.');
   if (!p.bottom.some((f) => f.kind === 'usb-c')) warnings.push('No charging port defined; the bottom will stay closed.');
-  if (p.magnetCenter && (Math.abs(p.magnetCenter[0]) + 28 > W / 2 || Math.abs(p.magnetCenter[1]) + 28 > H / 2)) warnings.push('The magnet ring (56 mm) does not fit on the back at that position.');
+  const mr = magnetRecessRadii(p).rOut;
+  if (p.magnetCenter && (Math.abs(p.magnetCenter[0]) + mr > W / 2 || Math.abs(p.magnetCenter[1]) + mr > H / 2)) warnings.push(`The magnet ring (${(2 * mr).toFixed(1)} mm) does not fit on the back at that position.`);
   if (p.verification !== 'demonstration' && p.custom) errors.push('Custom profiles cannot mark themselves as verified.');
   return { profile: p, errors, warnings };
 }

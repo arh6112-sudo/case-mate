@@ -2,6 +2,7 @@ import type { PhoneProfile } from '@/types/profiles';
 import {
   bottomStandard, motorolaButtons, oneplusButtons, phone, pixelButtons, samsungButtons, sonyButtons, xiaomiButtons, type CamSpec,
 } from './helpers';
+import { withAccessoryGuide } from './samsung-guides';
 
 /*
  * Android phones.
@@ -52,7 +53,7 @@ export const samsungPhones: PhoneProfile[] = [
   phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sPill(11.5, 13.5, 2.0), buttons: samsungButtons(158.4) }),
   phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, cam: sPill(11, 13, 2.0), buttons: samsungButtons(149.6) }),
   phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),
-    note: 'Body dimensions could not be confirmed from an official Samsung source; camera assumed to follow the S25 FE. Confirm before printing.' }),
+    note: 'Width and height agree with Samsung’s accessory drawing to within 0.06 mm (coil centre 38.48 mm from the right edge and 82.83 mm from the top, d_shift 2 mm). Depth is not on the drawing and is unconfirmed. Camera positions are assumed to follow the S25 FE.' }),
   phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2, cam: ultraRings(13.5, 15.5, 1.8), buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
   phone({ id: 'samsung-galaxy-s25-edge', brand: S, model: 'Galaxy S25 Edge', year: 2025, W: 75.6, H: 158.2, T: 5.8, R: 9.5, e: 0.9,
     // two lenses on a tall vertical pill island, flash outside to the right
@@ -87,7 +88,7 @@ export const samsungPhones: PhoneProfile[] = [
   phone({ id: 'samsung-galaxy-a55', brand: S, model: 'Galaxy A55', year: 2024, W: 77.4, H: 161.1, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(161.1) }),
   phone({ id: 'samsung-galaxy-a35', brand: S, model: 'Galaxy A35', year: 2024, W: 78.0, H: 161.7, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(161.7) }),
   phone({ id: 'samsung-galaxy-a54', brand: S, model: 'Galaxy A54', year: 2023, W: 76.7, H: 158.2, T: 8.2, R: 10, e: 1.6, cam: sRings(13.5, 12, 1.2), buttons: samsungButtons(158.2) }),
-];
+].map(withAccessoryGuide);
 
 const G = 'Google';
 /** Pixel 9 / 10: horizontal pill-shaped "visor" island (not edge to edge); lenses left/centre, flash + sensors on the right. */

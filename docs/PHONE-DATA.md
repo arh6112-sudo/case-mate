@@ -41,6 +41,29 @@ For the drawn iPhones, the plan-view corner radius and the side-edge radius are 
 
 Android `published-spec` values come from the manufacturers' specification pages. The page URLs were not recorded when the profiles were created, so `groupSources.body` is left empty rather than filled with unchecked links.
 
+## Samsung accessory reference guides (`accessoryGuide`)
+
+Added 2026-12-05 from four Samsung accessory documents supplied by the user (`data/phones/samsung-guides.ts`):
+
+| Document | Models |
+| --- | --- |
+| Reference doc for accessories, S25 series (sheets 2025-01-13) | S25, S25+, S25 Ultra, S25 Edge |
+| Reference doc for accessories, S25 FE (2025-01-13) | S25 FE |
+| MPP Cover Guide, S26 series (2025-12-24) | S26, S26+, S26 Ultra |
+| S26FE Series reference design guide R14 (2025-12-24) | S26 FE |
+
+Every value is transcribed **as printed**; nothing is scaled off the drawings:
+
+- NFC antenna area centre and wireless-charging coil centre (Ø42): distance from the top and from the right-hand edge, looking at the back. They are converted to the back frame as `u = W/2 − fromRight`, `v = H/2 − fromTop`.
+- Magnetic (MPP / Qi2) cover guide: d_shift (magnet centre below the device centre, which becomes `magnetCenter = [0, −d_shift]`), θ_tilt, cover thickness d_z,1, magnet-to-surface d_z,2, air gap / d_z,3 + d_z,air, the 16-piece ring with magnet A / B radii, widths, thicknesses, angles, grades, finishes and magnetisation, zone widths W_m,* and θ_d,A, adhesive, stack T_tt, the SPCC shield, and the S26 FE silicone variant.
+- The drawing notes (do not block ports, holes, camera or flash; no metal over the NFC antenna or the coil).
+
+Cross-check: on all nine models the coil centre equals the body centre shifted down by d_shift, to within 0.06 mm (`tests/samsung-guides.test.ts`). That confirms the published body width and height, including the S26 FE, which previously had no official source.
+
+Where it is used: the magnetic case style cuts its recess from the guide's magnet and shield envelope (±0.15 mm) at `magnetCenter`. It warns when the back leaves d_z,1, when the floor leaves d_z,2, or when the recess is shallower than T_tt. The Style panel lists the values and offers an *Apply guide* button.
+
+Not changed: the drawings do not dimension the camera, flash, rear microphone, buttons or ports, so those groups stay `estimated` and `verification` stays `demonstration`. As printed, the S26 FE sheet gives θ_B,m = 8.4° and θ_d,A = 22.8°, where the S26 sheet gives 22.5° for both. They are recorded unchanged.
+
 ## Per-component hardware fields
 
 `camera.lenses[]` and `backFeatures[]` accept optional `id`, `protrusion` (mm proud of the flat back) and `rotation` (degrees, back frame). All built-in profiles set them explicitly:
