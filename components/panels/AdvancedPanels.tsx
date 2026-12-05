@@ -15,6 +15,7 @@ import { DEFAULT_COST, estimateCost, type CostAssumptions } from '@/engine/cost'
 import { exportCalibrationGeometry, generateCalibrationGeometry } from '@/services/geometryClient';
 import { deleteRecord, listRecords, saveRecord, type CalibrationRecord } from '@/services/calibrationLog';
 import { saveBlob, fileBase } from '@/services/download';
+import { requestExportAccess } from '@/store/paywall';
 import { toBinarySTL } from '@/engine/export/stl';
 import { to3MF } from '@/engine/export/threemf';
 import { LIGHTING_OPTIONS } from '@/engine/rendering/lighting';
@@ -318,7 +319,9 @@ export function CalibrationPanel() {
   useEffect(() => () => setCalibration(null), [setCalibration]);
 
   const exportFile = async (fmt: 'stl' | '3mf') => {
-    setBusy(fmt); setError(null);
+    setError(null);
+    if (!(await requestExportAccess(fmt === 'stl' ? 'calibration-stl' : 'calibration-3mf'))) return;
+    setBusy(fmt);
     try {
       const meshes = await exportCalibrationGeometry(design, { kind, offsets });
       const name = `${fileBase(design)}-calibration-${kind}`;

@@ -76,6 +76,8 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **No stale or broken exports.** STL/3MF export waits for the geometry that matches the current design. It is blocked while critical errors exist: not watertight, self-intersection, camera conflicts, or floor.
 - **Projects:** schema v3. v1 and v2 projects are migrated automatically.
 
+**Export paywall (optional):** 1,50 € per design, 10 €/month or 100 €/year with Stripe and Supabase accounts. It is off until `NEXT_PUBLIC_PAYWALL=on`; see [docs/PAYMENTS.md](docs/PAYMENTS.md).
+
 Tests: `npm test` runs the Vitest suite. It includes an all-phone camera matrix that measures wall thickness independently of the engine, and a mesh-level QA sweep across all phones. For the browser suites (Playwright), see [e2e/README.md](e2e/README.md).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together and [docs/CASESTUDIO-2.0-REPORT.md](docs/CASESTUDIO-2.0-REPORT.md) for the status of every requirement in the 2.0 specification.

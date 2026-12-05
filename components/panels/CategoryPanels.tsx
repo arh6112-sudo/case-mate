@@ -13,6 +13,8 @@ import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/default
 import { SHAPES, type ShapeKind } from '@/types/design';
 import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, PrintPrepSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
 import { exportDesign, saveBlob, fileBase, type ExportFormat } from '@/services/download';
+import { requestExportAccess } from '@/store/paywall';
+import type { ExportKind } from '@/services/billing';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
 import { parseProject } from '@/engine/export/project';
 import type { CaseStyleId } from '@/types/design';
@@ -445,7 +447,10 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
     return exportDesign(useEditor.getState().design, fmt);
   });
   const run = async (id: string, fn: () => Promise<number | void>) => {
-    setBusy(id); setError(null); setDone(null);
+    setError(null); setDone(null);
+    // every format except the project file is behind the export paywall (no-op while the paywall is off)
+    if (id !== 'project' && !(await requestExportAccess(id as ExportKind))) return;
+    setBusy(id);
     try {
       const size = await fn();
       setDone(typeof size === 'number' ? `${id.toUpperCase()} downloaded (${(size / 1024).toFixed(0)} KB)` : `${id.toUpperCase()} downloaded`);

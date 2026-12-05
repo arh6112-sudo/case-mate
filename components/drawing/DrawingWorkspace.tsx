@@ -27,6 +27,7 @@ import { DrawingCanvas, type CanvasHandle } from './DrawingCanvas';
 import { DrawingToolbar } from './DrawingToolbar';
 import { DimensionList } from './DimensionList';
 import { exportDrawing, type DrawingFormat } from './exportDrawing';
+import { requestExportAccess } from '@/store/paywall';
 
 interface ProjState { key: string; revision: number; ctx: DrawingContext; views: Partial<Record<ViewId, ViewProjection>>; section: SectionProjection | null; specKey: string }
 
@@ -143,6 +144,7 @@ export function DrawingWorkspace() {
 
   const onExport = async (f: DrawingFormat) => {
     if (!shownCtx) return;
+    if (!(await requestExportAccess(`drawing-${f}`))) return;
     setExporting(f);
     try {
       const r = await exportDrawing(f, {

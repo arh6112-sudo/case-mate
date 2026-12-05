@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, RotateCcw, Copy, Trash2, GitCompare, Bookmark } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { newDesignId } from '@/types/design';
 import { compareVersions, deleteVersion, listVersions, restoreVersion, snapshot, type Version } from '@/services/history';
 import { localStore } from '@/services/projects';
 import { Button, IconButton, cx } from '@/components/glass-ui';
@@ -42,7 +43,7 @@ export function HistoryDialog({ onClose, onToast }: { onClose: () => void; onToa
   const duplicate = async (v: Version) => {
     const d = restoreVersion(v);
     if (!d) return;
-    const copy = { ...d, name: `${d.name} (from ${v.name ?? 'snapshot'})` };
+    const copy = { ...d, id: newDesignId(), name: `${d.name} (from ${v.name ?? 'snapshot'})` };
     const id = await localStore.save(copy, null);
     load(copy, id);
     onToast('Opened a copy of that version as a new project');

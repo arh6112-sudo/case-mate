@@ -7,6 +7,7 @@ import { useTheme, type Theme } from '@/hooks/useTheme';
 import { getSupabase } from '@/services/supabase';
 import { AUTOSAVE_KEY } from '@/services/projects';
 import { CUSTOM_KEYS } from '@/data/registry';
+import { BillingSection } from '@/components/billing/BillingSection';
 
 export default function AccountPage() {
   const { theme, setTheme } = useTheme();
@@ -60,6 +61,7 @@ export default function AccountPage() {
             </div>
           )}
         </section>
+        {sb && user && <BillingSection />}
         <section className="glass space-y-4 rounded-[24px] p-6 md:col-span-2">
           <h2 className="text-[17px] font-semibold">Data in this browser</h2>
           <p className="text-[13px] ink-2">Autosave ({AUTOSAVE_KEY}), local projects and custom profiles ({Object.values(CUSTOM_KEYS).join(', ')}) are stored in localStorage.</p>

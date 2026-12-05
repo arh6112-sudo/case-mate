@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Your CaseStudio sign-in link</title>
+</head>
+<body style="margin:0;padding:0;background:#eef0f5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f5;">
+  <tr>
+    <td align="center" style="padding:40px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
+        <tr>
+          <td style="padding:0 4px 20px 4px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:17px;font-weight:700;color:#0e1116;letter-spacing:-0.01em;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:#ff7a1a;margin-right:8px;vertical-align:middle;"></span>CaseStudio
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#ffffff;border-radius:24px;padding:36px 32px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-shadow:0 8px 30px rgba(14,17,22,0.06);">
+            <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;font-weight:600;color:#0e1116;letter-spacing:-0.01em;">Sign in to CaseStudio</h1>
+            <p style="margin:0 0 28px 0;font-size:15px;line-height:1.6;color:#4a5160;">
+              Click the button to sign in. It takes you straight back to your design, which is saved.
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="border-radius:999px;background:#0e1116;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;">Sign in</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:28px 0 0 0;font-size:12.5px;line-height:1.6;color:#8a91a0;">
+              The link works once and expires after a short time. If the button doesn't work, copy this link into your browser:<br>
+              <a href="{{ .ConfirmationURL }}" style="color:#ff7a1a;word-break:break-all;">{{ .ConfirmationURL }}</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 8px 0 8px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a91a0;">
+            You received this email because someone asked to sign in to CaseStudio with this address. If that wasn't you, you can ignore it.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

@@ -282,6 +282,8 @@ export const DEFAULT_CAMERA_DESIGN: CameraDesign = { adjust: 'global', openings:
 export const DESIGN_VERSION = 3 as const;
 
 export const designSchema = z.object({
+  /** stable id of this design (single-design purchases are tied to it); missing in designs saved before 2026-12-05 */
+  id: z.string().optional(),
   version: z.union([z.literal(1), z.literal(2), z.literal(3)]).transform((): typeof DESIGN_VERSION => DESIGN_VERSION),
   name: z.string(),
   phoneId: z.string(),
@@ -297,6 +299,9 @@ export const designSchema = z.object({
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;
+
+/** A new random design id. */
+export const newDesignId = (): string => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
 /** What the user can select in the viewport / properties panel. */
 export type CaseRegion = 'case' | 'back' | 'sidewall' | 'lip' | 'camera' | 'buttons' | 'relief' | 'ports';

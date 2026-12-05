@@ -12,6 +12,7 @@ import '@fontsource/bebas-neue/400.css';
 import '@fontsource/pacifico/400.css';
 import './globals.css';
 import { themeScript } from '@/hooks/useTheme';
+import { PaywallHost } from '@/components/billing/PaywallHost';
 
 export const metadata: Metadata = {
   title: { default: 'CaseStudio', template: '%s · CaseStudio' },
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="ambient min-h-dvh">{children}</body>
+      <body className="ambient min-h-dvh">{children}<PaywallHost /></body>
     </html>
   );
 }
