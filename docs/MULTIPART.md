@@ -158,12 +158,10 @@ a conflicting design cannot be exported. Real defects fixed in `engine/camera/la
 
 ## Retention in rigid materials
 
-A rigid lip holds only by what it reaches beyond the fit gap. Calculated for PLA with the wall-strain limit in the
-release branch's `construction.ts`: iPhone Air −0.03 mm and Galaxy S25 Edge −0.01 mm. The check `mech-hold` refuses
+A rigid lip holds only by what it reaches beyond the fit gap. Calculated for PLA with the wall-strain limit in
+`construction.ts`: iPhone Air −0.03 mm and Galaxy S25 Edge −0.01 mm. The check `mech-hold` refuses
 export of both. Between 0 and 0.15 mm it reports "marginal": iPhone 12 family and SE 3, Galaxy S25 / S25+ / S25 FE, S26 /
 S26+ / S26 FE, A36, A56 (0.11 to 0.13 mm). These need a printed sample. The 0.15 mm limit is a design rule.
-Without that strain limit (this branch alone) the lip is longer, the two combinations fail the insertion-strain check
-instead, and that check does not block export. The block therefore takes effect after the merge.
 
 ## Tests
 
