@@ -1,11 +1,13 @@
 /**
- * Retention of thin phones in PLA: spring arms in the long walls, lips only on the straight ends.
+ * Hard materials: lips only on the straight ends (corner relief), and the optional, experimental spring arms.
  * Calculations and geometry only; the hold itself still needs a printed test (docs/PLA-RETENTION.md).
  */
 import { describe, expect, it } from 'vitest';
 import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
 import { createDefaultDesign } from '@/data/defaults';
+import { caseStyles, defaultParams } from '@/data/case-styles';
+import { shellDefaults } from '@/engine/release/eligibility';
 import { exportMeshes, generate, exportBlockers } from '@/engine/pipeline';
 import { buildCase } from '@/engine/geometry/case';
 import { computeDimensions, resolveConstruction } from '@/engine/geometry/construction';
@@ -17,10 +19,11 @@ import { fileDefects } from '@/engine/geometry/mesh';
 import type { Design } from '@/types/design';
 import { input, wasmP } from './helpers';
 
-/** the 13 phones whose fixed lip keeps less than 0.15 mm on a phone that has slid to one side (PLA, default design) */
+/** the 13 phones whose lip on ends AND corners kept less than 0.15 mm on a phone that has slid to one side (PLA, default design) */
 export const MARGINAL = ['apple-iphone-12-pro-max', 'apple-iphone-12-pro', 'apple-iphone-12', 'apple-iphone-12-mini', 'apple-iphone-se-3',
   'samsung-galaxy-s26-plus', 'samsung-galaxy-s26', 'samsung-galaxy-s26-fe', 'samsung-galaxy-s25-plus', 'samsung-galaxy-s25', 'samsung-galaxy-s25-fe', 'samsung-galaxy-a56', 'samsung-galaxy-a36'];
 const PLA = builtinMaterials.find((m) => m.id === 'pla')!;
+const ARMS = { construction: { ...createDefaultDesign().construction, retention: 'spring-arms' as const } };
 const solve = (phoneId: string, materialId = 'pla', over: Partial<Design> = {}) => {
   const design = createDefaultDesign({ phoneId, materialId, ...over });
   const phone = builtinPhones.find((p) => p.id === phoneId)!;
@@ -29,30 +32,41 @@ const solve = (phoneId: string, materialId = 'pla', over: Partial<Design> = {}) 
   return { design, phone, material, dims, resolved, checks: analyzeMechanics(design, phone, material, null, dims, resolved).checks };
 };
 
-describe('which cases get spring arms', () => {
-  it('exactly the 13 marginal phones in PLA (default design)', () => {
-    const got = builtinPhones.filter((p) => solve(p.id).resolved.springArms).map((p) => p.id);
-    expect(got.sort()).toEqual([...MARGINAL].sort());
-  });
-  it('TPU and PETG keep their construction on every phone', () => {
-    for (const p of builtinPhones) for (const m of ['tpu-95a', 'tpu-85a', 'petg']) {
-      const r = solve(p.id, m);
-      expect(r.resolved.springArms, `${p.id}/${m}`).toBeUndefined();
-      expect(r.dims.lipOverhang).toBe(computeDimensions(r.design, r.phone, r.material, r.resolved.mode === 'rigid').lipOverhang);
+describe('what is chosen automatically', () => {
+  it('spring arms never, on any phone, material or style', () => {
+    for (const p of builtinPhones) for (const m of builtinMaterials) for (const st of caseStyles) {
+      const base = createDefaultDesign({ phoneId: p.id, materialId: m.id, style: st.id });
+      expect(resolveConstruction({ ...base, params: { ...defaultParams, ...st.defaults, ...shellDefaults(st.id, m.id) } }, p, m).resolved.springArms).toBeUndefined();
     }
   });
-  it('phones whose ends are not held at all stay refused in PLA', () => {
-    for (const id of ['apple-iphone-air', 'samsung-galaxy-s25-edge']) {
-      const r = solve(id);
-      expect(r.resolved.springArms).toBeUndefined();
-      expect(r.checks.find((c) => c.id === 'mech-hold')!.status).toBe('fail');
+  it('corner relief in PLA, ABS and ASA; TPU, PETG and nylon keep their construction', () => {
+    for (const p of builtinPhones) {
+      for (const m of ['pla', 'abs', 'asa']) expect(solve(p.id, m).resolved.cornerRelief, `${p.id}/${m}`).toBe(true);
+      for (const m of ['tpu-95a', 'tpu-85a', 'petg', 'pa']) {
+        const r = solve(p.id, m);
+        expect(r.resolved.cornerRelief, `${p.id}/${m}`).toBeUndefined();
+        expect(r.dims.lipOverhang).toBe(computeDimensions(r.design, r.phone, r.material, r.resolved.mode === 'rigid').lipOverhang);
+      }
     }
+  });
+  it('every style in PLA, ABS and ASA holds by the end lips alone, within the strain limit; only two thin phones in PLA do not', () => {
+    const bad = new Set<string>();
+    for (const p of builtinPhones) for (const m of builtinMaterials.filter((x) => x.flexibility === 'rigid')) for (const st of caseStyles) {
+      const base = createDefaultDesign({ phoneId: p.id, materialId: m.id, style: st.id });
+      const d = { ...base, params: { ...defaultParams, ...st.defaults, ...shellDefaults(st.id, m.id) } };
+      const { dims, resolved } = resolveConstruction(d, p, m);
+      const a = analyzeMechanics(d, p, m, null, dims, resolved);
+      expect(a.insertionStrain, `${p.id}/${m.id}/${st.id}`).toBeLessThanOrEqual(0.95 * m.allowableStrain + 1e-9);
+      if (a.checks.find((c) => c.id === 'mech-hold')!.status !== 'pass') bad.add(`${p.id}/${m.id}`);
+      else expect(dims.lipOverhang - Math.max(dims.cx, dims.cy)).toBeGreaterThanOrEqual(MIN_RIGID_ENGAGEMENT - 1e-6);
+    }
+    expect([...bad].sort()).toEqual(['apple-iphone-air/pla', 'samsung-galaxy-s25-edge/pla']);
   });
 });
 
 describe('layout and calculated load of the arms', () => {
   it.each(MARGINAL)('%s: one arm per long side, clear of buttons, relief, notch and corners; strain within the limit', (id) => {
-    const { design, phone, dims, resolved, checks } = solve(id);
+    const { design, phone, dims, resolved, checks } = solve(id, 'pla', ARMS);
     const arms = resolved.springArms!;
     expect(arms.map((a) => a.side).sort()).toEqual(['left', 'right']);
     const notch = notchPosition(design, phone, resolved);
@@ -65,7 +79,7 @@ describe('layout and calculated load of the arms', () => {
       expect(a.strain).toBeLessThanOrEqual(0.6 * PLA.allowableStrain + 1e-9);
       expect(a.overhang - Math.max(dims.cx, dims.cy)).toBeCloseTo(0.4, 6);
     }
-    expect(dims.lipOverhang - dims.cy).toBeGreaterThanOrEqual(MIN_RIGID_ENGAGEMENT);
+    expect(dims.lipOverhang - dims.cy).toBeGreaterThanOrEqual(MIN_RIGID_ENGAGEMENT - 1e-6);
     expect(checks.find((c) => c.id === 'mech-insertion')!.status).toBe('pass');
     expect(checks.find((c) => c.id === 'mech-hold')!.status).toBe('pass');
     // a calculation is not a test result: the arms stay "review" until a printed sample confirms them
@@ -81,9 +95,9 @@ describe('layout and calculated load of the arms', () => {
 describe('geometry', () => {
   it.each(MARGINAL)('%s: one closed solid, no collision with the phone, hooks over the screen edge, exportable', async (id) => {
     const wasm = await wasmP;
-    const d = createDefaultDesign({ phoneId: id, materialId: 'pla' });
+    const d = createDefaultDesign({ phoneId: id, materialId: 'pla', ...ARMS });
     expect(exportBlockers(generate(wasm, input(d)))).toEqual([]);
-    const { dims, resolved } = solve(id);
+    const { dims, resolved } = solve(id, 'pla', ARMS);
     const i = input(d, 'final');
     const b = buildCase(wasm, QUALITY.final, d, i.phone, dims, resolved, i.fonts, 'final');
     expect(b.combined.decompose().length).toBe(1);
@@ -101,13 +115,13 @@ describe('geometry', () => {
     expect(fileDefects(m.combined)).toMatchObject({ openEdges: 0, degenerate: 0 });
   }, 120000);
 
-  it('going in at an angle the phone meets far less rigid material than with the lip on the corners', async () => {
+  it('without lips on the corners a phone going in at an angle meets far less stiff material, with and without arms', async () => {
     const wasm = await wasmP;
-    const { design, dims, resolved } = solve('samsung-galaxy-s25');
-    const i = input(design);
-    const blocked = (arms: boolean) => {
-      const k = arms ? resolved : { ...resolved, springArms: undefined };
-      const d = arms ? dims : computeDimensions(design, i.phone, i.material, true);
+    const blocked = (kind: 'corner lips' | 'end lips' | 'arms') => {
+      const { design, dims, resolved } = solve('samsung-galaxy-s25', 'pla', kind === 'arms' ? ARMS : {});
+      const i = input(design);
+      const k = kind === 'corner lips' ? { ...resolved, cornerRelief: undefined } : resolved;
+      const d = kind === 'corner lips' ? computeDimensions(design, i.phone, i.material, true) : dims;
       const b = buildCase(wasm, QUALITY.preview, design, i.phone, d, k, i.fonts, 'preview');
       const phone = b.parts.find((x) => x.id === 'phone')!.m;
       const zone = (x0: number, x1: number, y0: number, y1: number) => wasm.Manifold.cube([x1 - x0, y1 - y0, 100], false).translate([x0, y0, -50]);
@@ -119,9 +133,9 @@ describe('geometry', () => {
         best = Math.min(best, stiff.intersect(phone.translate([0, d.H / 2, 0]).rotate([1, 0, 0]).translate([0, -d.H / 2 + dy, dz])).volume());
       return best;
     };
-    const before = blocked(false), after = blocked(true);
-    expect(before).toBeGreaterThan(10);
-    expect(after).toBeLessThan(1);
+    expect(blocked('corner lips')).toBeGreaterThan(10);
+    expect(blocked('end lips')).toBeLessThan(1);
+    expect(blocked('arms')).toBeLessThan(1);
   }, 180000);
 });
 

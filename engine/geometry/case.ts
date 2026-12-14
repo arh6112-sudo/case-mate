@@ -375,12 +375,13 @@ export function buildCase(
   }
   if (k.lip === 'partial') {
     const keep = R + 8;
-    if (hooks) {
-      // the corners cannot bend, so with spring arms the lip stays only where the ends are straight; the hooks stay
+    if (k.cornerRelief) {
+      // the corners cannot bend, so the lip stays only where the ends are straight; the hooks of spring arms stay
       const inner = rrect(wasm, Wc + 0.0137, Hc + 0.0137, R + clr + 0.0731, q);
       const ends = wasm.CrossSection.square([W - 2 * R, Ho + 4], true);
       const sides = wasm.CrossSection.square([Wo + 4, 2 * (H / 2 - keep)], true);
-      cuts.push(prism(inner.subtract(ends.subtract(sides)), T * 0.4, zTop + 1).subtract(hooks));
+      const free = prism(inner.subtract(ends.subtract(sides)), T * 0.4, zTop + 1);
+      cuts.push(hooks ? free.subtract(hooks) : free);
     } else if (H / 2 - keep > 5) cuts.push(box(wasm, [-Wc / 2, -(H / 2 - keep), T * 0.4], [Wc / 2, H / 2 - keep, zTop + 1]));
   }
   for (const arm of arms) {
