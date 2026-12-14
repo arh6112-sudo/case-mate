@@ -2,14 +2,16 @@
  * Manufacturing downloads: the complete-case package (one ZIP, every printable part in its own STL, the print plate
  * 3MF, component information and the assembly guide) and single multipart files.
  *
- * Every download re-checks, in this order: the feature stage through the central gate (services/multipartAccess,
- * wired to the release registry at integration), the export permit (paywall / export credit: completed only when the
- * file was written, cancelled on any failure), that the geometry on screen matches the design, the engine's export
- * blockers, and each part's own validation. Files are built from final-quality geometry generated for this request.
+ * Every download runs in this order: the release gate (services/multipartAccess), the phone's export release, the engine's
+ * export blockers on geometry that matches the design, the complete build with each part's own validation, and only then
+ * the export permit (store/paywall.ts: nothing, an account or a plan, as the release state says). So nobody is asked for
+ * anything for a case that cannot be manufactured. Files use final-quality geometry generated for this request.
  */
 import type { Design } from '@/types/design';
 import type { AssemblyExport } from '@/types/assembly';
 import type { EngineResult } from '@/types/engine';
+import { zipSync } from 'fflate';
+import { exportStep, trackExport } from '@/store/exports';
 import { assertExportable, exportGeometry } from './geometryClient';
 import { fileBase, saveBlob } from './download';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
@@ -29,27 +31,20 @@ export interface MultipartDeps {
   current: () => Promise<EngineResult | null>;
 }
 
-// ---------------------------------------------------------------- permit (paywall / export credit)
+// ---------------------------------------------------------------- permit
 
-/**
- * 'package' = the complete case (ZIP or a multipart 3MF), 'part' = one component. Both are checked by the server under
- * multipart.export; the ordinary stl / 3mf permits belong to one-piece files. Only complete() counts an export.
- * The phone's own export release is checked first, so nobody is asked to pay for a file that cannot be built.
- */
-async function permitFor(design: Design, kind: 'package' | 'part', parts = 1): Promise<ExportPermit | null> {
-  assertExportable(design, 'multipart.export');
-  return requestExportAccess(kind, { parts });
-}
+/** 'package' = the complete case (ZIP or a multipart 3MF), 'part' = one component. Asked for when the files are ready to save. */
+const permitFor = (kind: 'package' | 'part', parts = 1): Promise<ExportPermit | null> => requestExportAccess(kind, { parts });
 
 /** Final-quality meshes for this request; the feature id lets the release branch authorise the worker call. */
 const finalMeshes = (design: Design) => exportGeometry(design, 'multipart.export');
 /** Saves a file; the feature id lets the release branch record the download. */
-const save = (data: BlobPart, name: string, type: string) => saveBlob(data, name, type, 'multipart.export');
+const save = (data: Uint8Array, name: string, type: string) => saveBlob(data, name, type, 'multipart.export');
 
 // ---------------------------------------------------------------- package (the complete-case export)
 
 export interface PackagePlan {
-  parts: { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; ok: boolean; problem?: string }[];
+  parts: { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; /** case-frame size (mm) */ size?: [number, number, number]; ok: boolean; problem?: string }[];
   files: { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; detail: string }[];
   massGrams: number | null;
   ready: boolean;
@@ -89,7 +84,7 @@ export function planPackage(design: Design, geometry: EngineResult | null): Pack
   const p = planFromComponents(parts, info.bed);
   const problems = [...(geometry ? exportBlockers(geometry) : []), ...(p.error ? [p.error] : [])];
   return {
-    parts: parts.map((c) => ({ id: c.id, name: c.name, materialId: c.materialId, materialName: info.materialName(c.materialId), color: c.color, massGrams: c.massGrams ?? null, ok: c.exportable, ...(c.exportable ? {} : { problem: p.skipped.find((s) => s.id === c.id)?.reason ?? c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') }) })),
+    parts: parts.map((c) => ({ id: c.id, name: c.name, materialId: c.materialId, materialName: info.materialName(c.materialId), color: c.color, massGrams: c.massGrams ?? null, size: c.size, ok: c.exportable, ...(c.exportable ? {} : { problem: p.skipped.find((s) => s.id === c.id)?.reason ?? c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') }) })),
     files: p.files.map((f) => ({ name: f.name, kind: f.kind === 'manifest' ? 'info' : f.kind, detail: f.detail })),
     massGrams: parts.filter((c) => c.exportable).reduce((s, c) => s + (c.massGrams ?? 0), 0),
     ready: !problems.length,
@@ -110,18 +105,21 @@ export function packageFromMeshes(design: Design, meshes: { combined: import('@/
 }
 
 /** Downloads the complete-case package. Returns the bytes written (0 when access was not granted). */
-export async function downloadPackage(design: Design, deps: MultipartDeps): Promise<number> {
+export const downloadPackage = (design: Design, deps: MultipartDeps) => trackExport('package', () => packageDownload(design, deps));
+async function packageDownload(design: Design, deps: MultipartDeps): Promise<number> {
   assertMultipart('multipart.export');
-  const geometry0 = await deps.current();
-  const parts = previewParts(design, geometry0)?.filter((c) => c.exportable).length ?? 1;
-  const permit = await permitFor(design, 'package', parts);
+  assertExportable(design, 'multipart.export');
+  exportStep('Checking the design');
+  const plan = planPackage(design, await deps.current());
+  if (!plan.ready) throw new MultipartExportError(plan.problems.join(' '));
+  exportStep('Generating every part in final quality');
+  const meshes = await finalMeshes(design);
+  exportStep('Writing the print files and the guide');
+  const pkg = packageFromMeshes(design, meshes);
+  const permit = await permitFor('package', plan.parts.filter((p) => p.ok).length);
   if (!permit) return 0;
   try {
-    const geometry = await deps.current();
-    const plan = planPackage(design, geometry);
-    if (!plan.ready) throw new MultipartExportError(plan.problems.join(' '));
-    const pkg = packageFromMeshes(design, await finalMeshes(design));
-    save(pkg.data as BlobPart, pkg.name, 'application/zip');
+    save(pkg.data, pkg.name, 'application/zip');
     await permit.complete();
     return pkg.data.byteLength;
   } catch (e) {
@@ -147,19 +145,26 @@ export function multipartBlockers(design: Design, geometry: EngineResult | null)
 }
 
 /** Builds and downloads the requested file. Returns the bytes written. */
-export async function exportMultipart(design: Design, target: MultipartTarget, deps: MultipartDeps): Promise<number> {
+export function exportMultipart(design: Design, target: MultipartTarget, deps: MultipartDeps): Promise<number> {
   if (target.kind === 'zip') return downloadPackage(design, deps);
+  return trackExport(target.kind === 'stl' ? 'part' : `3mf-${target.mode}`, () => multipartDownload(design, target, deps));
+}
+async function multipartDownload(design: Design, target: Exclude<MultipartTarget, { kind: 'zip' }>, deps: MultipartDeps): Promise<number> {
   assertMultipart('multipart.export');
-  const permit = target.kind === 'stl' ? await permitFor(design, 'part') : await permitFor(design, 'package', (await deps.current())?.assembly?.components.filter((c) => c.exportable).length ?? 1);
+  assertExportable(design, 'multipart.export');
+  exportStep('Checking the design');
+  const geometry = await deps.current();
+  const blockers = target.kind === 'stl' ? singlePartBlockers(design, geometry, target.componentId) : multipartBlockers(design, geometry);
+  if (blockers.length) throw new MultipartExportError(blockers.join(' '));
+  exportStep('Generating the parts in final quality');
+  const a = (await finalMeshes(design)).assembly;
+  if (!a) throw new MultipartExportError('The parts could not be generated.');
+  exportStep('Writing the file');
+  const files = bundle(buildMultipartFiles(design, a, target), `${fileBase(design)}__separate-parts.zip`);
+  const permit = target.kind === 'stl' ? await permitFor('part') : await permitFor('package', a.components.filter((c) => c.exportable).length);
   if (!permit) return 0;
   try {
-    const geometry = await deps.current();
-    const blockers = target.kind === 'stl' ? singlePartBlockers(design, geometry, target.componentId) : multipartBlockers(design, geometry);
-    if (blockers.length) throw new MultipartExportError(blockers.join(' '));
-    const a = (await finalMeshes(design)).assembly;
-    if (!a) throw new MultipartExportError('The parts could not be generated.');
-    const files = buildMultipartFiles(design, a, target);
-    for (const f of files) save(f.data as BlobPart, f.name, f.type);
+    for (const f of files) save(f.data, f.name, f.type);
     await permit.complete();
     return files.reduce((s, f) => s + f.data.byteLength, 0);
   } catch (e) {
@@ -179,6 +184,10 @@ function singlePartBlockers(design: Design, geometry: EngineResult | null, id: s
 
 /** Refuses to write a part whose final mesh is not closed (the permit is then cancelled by the caller). */
 const closed = (c: AssemblyExport['components']) => { try { assertClosed(c); } catch (e) { throw new MultipartExportError((e as Error).message); } };
+
+/** Several plates leave as one ZIP: browsers block a second automatic download. */
+const bundle = (files: { name: string; type: string; data: Uint8Array }[], name: string) =>
+  files.length < 2 ? files : [{ name, type: 'application/zip', data: zipSync(Object.fromEntries(files.map((f) => [f.name, [f.data, { level: 0 as const }]]))) }];
 
 /** Pure part: the single files for an stl / 3mf target (also used by the tests). */
 export function buildMultipartFiles(design: Design, a: AssemblyExport, target: Exclude<MultipartTarget, { kind: 'zip' }>): { name: string; type: string; data: Uint8Array }[] {

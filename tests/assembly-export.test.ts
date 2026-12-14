@@ -152,11 +152,11 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
 }
 
 describe('multipart export access', () => {
-  it('is locked unless the multipart stage allows exports, before anything is generated', async () => {
+  it('is locked while the registry does not allow exports, before anything is generated', async () => {
     vi.resetModules();
-    vi.stubEnv('NEXT_PUBLIC_RELEASE_STAGE', '0'); // public preview: viewing is open, files are not
     const { exportMultipart } = await import('@/services/multipartExport');
     const { MultipartLockedError, setMultipartGate } = await import('@/services/multipartAccess');
+    setMultipartGate((f) => f !== 'multipart.export');
     const current = vi.fn(async () => null);
     const d = createDefaultDesign({ assembly: { enabled: true, components: {} } });
     await expect(exportMultipart(d, { kind: 'zip' }, { current })).rejects.toBeInstanceOf(MultipartLockedError);
@@ -165,7 +165,6 @@ describe('multipart export access', () => {
     setMultipartGate(() => { throw new Error('registry unavailable'); });
     await expect(exportMultipart(d, { kind: '3mf', mode: 'separate' }, { current })).rejects.toBeInstanceOf(MultipartLockedError);
     expect(current).not.toHaveBeenCalled();
-    vi.unstubAllEnvs();
   });
 
   it('refuses geometry with failing parts even when exports are allowed', async () => {

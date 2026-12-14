@@ -4,14 +4,13 @@ import { PenLine } from 'lucide-react';
 import { PageShell } from '@/components/navigation/SiteNav';
 import { Button, StatusDot } from '@/components/glass-ui';
 import { Viewport } from '@/components/editor/Viewport';
-import { ExportPanel } from '@/components/panels/CategoryPanels';
+import { ExportPanel } from '@/components/export/ExportPanel';
 import { ConstructionSummary } from '@/components/panels/controls';
 import { useGeometry } from '@/hooks/useGeometry';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useEditor } from '@/store/editor';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 
-/** Always open: before the launch it shows what the package will contain, with the download locked (owner decision 2026-12-14). */
 export default function ExportCenter() {
   return <ExportCenterContent />;
 }
@@ -29,7 +28,7 @@ function ExportCenterContent() {
   g?.checks.forEach((c) => counts[c.status]++);
 
   return (
-    <PageShell title="Export center" subtitle="One ZIP per case: a print file for every part, the complete 3MF, component information and assembly instructions."
+    <PageShell title="Export center" subtitle="Printing files, 3D models, drawings and pictures of your case, always made from the latest version of your design."
       actions={<Link href="/studio"><Button><PenLine size={15} />Back to studio</Button></Link>}>
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">

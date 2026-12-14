@@ -23,7 +23,7 @@ const session = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ su
 
 interface Mock { stage: number; config?: Record<string, unknown>; stateStatus?: number; admin?: boolean; authorize?: string; calls: { fn: string; body: Record<string, unknown> }[] }
 const mock = (m: Partial<Mock>): Mock => ({ stage: 0, calls: [], ...m });
-const config = (m: Mock) => ({ stage: m.stage, fundingReached: [], approvedFeatures: [], disabledFeatures: [], approvedDevices: [], deviceGroups: {}, checkoutEnabled: false, campaignUrl: null, ...m.config });
+const config = (m: Mock) => ({ stage: m.stage, fundingReached: [], approvedFeatures: [], disabledFeatures: [], approvedDevices: [], deviceGroups: {}, checkoutEnabled: false, exportAccess: 'metered', campaignUrl: null, ...m.config });
 
 async function start(page: Page, m: Mock, path: string, signedIn = false) {
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -62,16 +62,20 @@ for (const [name, m] of [['unreachable', mock({ stage: 1, stateStatus: 500 })], 
     await start(page, m, '/studio?debug', true);
     await expect(page.getByTestId('preview-badge').filter({ visible: true })).toBeVisible();
     await openCategory(page, 'Export');
-    await expect(page.getByTestId('export-locked')).toBeVisible();
+    // in the preview nothing asks the server for permission
+    await expect(page.getByTestId('export-stl').first()).toBeEnabled();
+    if (name !== 'preview') { // the server's answer was not usable: the built-in state applies, with free downloads
+      await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId('export-stl').first().click()]);
+      expect(m.calls.filter((c) => c.fn === 'authorize_export')).toEqual([]);
+    }
   });
 }
 
-test('launch: STL and 3MF export only, counted once the file exists', async ({ page }) => {
+test('paid downloads: every export is counted once the file exists', async ({ page }) => {
   const m = mock({ stage: 1 });
   await start(page, m, '/studio?debug', true);
   await expect(page.getByTestId('preview-badge')).toHaveCount(0);
   await openCategory(page, 'Export');
-  for (const f of ['obj', 'glb', 'png', 'project']) await expect(page.getByTestId(`export-${f}`)).toHaveCount(0);
   await shot(page, 'launch-export');
   for (const f of ['stl', '3mf']) {
     const [d] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId(`export-${f}`).first().click()]);

@@ -153,7 +153,7 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
   }
   const sides = (['left', 'right'] as const).map((side) => {
     const open = k.reliefSpans.filter((s) => s.side === side).reduce((a, s) => a + s.y1 - s.y0, 0)
-      + (k.buttons === 'cutouts' ? phone.buttons.filter((b) => b.side === side).reduce((a, b) => a + buttonOpening(design, b, d).length, 0) : 0);
+      + (k.buttons === 'cutouts' ? phone.buttons.filter((b) => b.side === side).reduce((a, b) => a + buttonOpening(design, phone, b, d).length, 0) : 0);
     return open / d.H;
   });
   const worst = Math.max(...sides);

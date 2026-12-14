@@ -52,6 +52,11 @@ export function assertClosed(components: Pick<Comp, 'name' | 'mesh' | 'print' | 
   if (open.length) throw new Error(`Not exported: the surface of ${open.map((c) => c.name).join(', ')} is not closed. Change the camera clearance or contour slightly and try again.`);
 }
 
+/** The same check for the meshes of a one-piece case. */
+export function assertMeshClosed(meshes: MeshData[]) {
+  if (meshes.some((m) => !m.indices.length || fileDefects(m).openEdges > 0)) throw new Error('Not exported: the surface of the case is not closed. Change the pattern or the camera clearance slightly and try again.');
+}
+
 export interface PlateItem { id: string; transform: Transform; /** footprint on the bed */ rect: [number, number, number, number] }
 export interface Plates { plates: PlateItem[][]; oversize: string[]; bed: [number, number, number] }
 

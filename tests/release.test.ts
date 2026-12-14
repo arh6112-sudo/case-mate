@@ -4,7 +4,7 @@ import { FEATURES, feature, fundingFor } from '@/data/release/features';
 import { STAGE_IDS, STAGES } from '@/data/release/stages';
 import { DEFAULT_DEVICE_GROUP, GROUP_STAGE } from '@/data/release/devices';
 import { BASELINE, buildOverride, releaseStateSchema, type ReleaseState } from '@/data/release/state';
-import { availability, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
+import { availability, dimensionLock, pathFeature, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
 import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
 import { caseStyles } from '@/data/case-styles';
@@ -79,8 +79,10 @@ describe.each(STAGE_IDS.map((s) => [s]))('stage %i', (stage) => {
 
 describe('stage 0: public preview', () => {
   const s = at(0);
-  it('has no export, sharing or checkout', () => {
-    for (const f of FEATURES.filter((x) => x.id.startsWith('export.') || x.id.startsWith('commerce.') || x.id.startsWith('sharing.'))) expect(isAvailable(f.id, s), f.id).toBe(false);
+  it('has no sharing or checkout; downloads are open except files of unreleased tools', () => {
+    for (const f of FEATURES.filter((x) => x.id.startsWith('commerce.') || x.id.startsWith('sharing.'))) expect(isAvailable(f.id, s), f.id).toBe(false);
+    expect(FEATURES.filter((x) => x.id.startsWith('export.') && isAvailable(x.id, s)).map((x) => x.id).sort()).toEqual(['export.3mf', 'export.drawing', 'export.project', 'export.stl', 'export.visual']);
+    expect(isAvailable('multipart.export', s)).toBe(true);
   });
   it('offers 12 phones, 5 styles, the core materials and 6 patterns', () => {
     expect(builtinPhones.filter((p) => isDeviceAvailable(p.id, s))).toHaveLength(12);
@@ -111,7 +113,8 @@ describe('stage 0: public preview', () => {
     ['perforated pattern', withParams({ pattern: 'hex', patternMode: 'perforate' }), 'patterns.perforated'],
     ['texture depth', withParams({ texture: 'dots', textureDepth: 0.8 }), 'geometry.engrave-emboss'],
     ['magnet', withParams({ magnetRecessDepth: 0.5 }), 'styles.magnetic'],
-    ['fit', { ...fresh(), fit: { ...fresh().fit, left: 0.2 } as Design['fit'] }, 'engineering.precision-fit'],
+    ['shrinkage', fresh({ fit: { ...fresh().fit, shrinkageOverride: 1 } }), 'engineering.precision-fit'],
+    ['unknown fit value', { ...fresh(), fit: { ...fresh().fit, left: 0.2 } as Design['fit'] }, 'engineering.precision-fit'],
     ['lip', withParams({ screenLip: 2 }), 'engineering.construction'],
     ['construction mode', { ...fresh(), construction: { ...fresh().construction, mode: 'rigid' } }, 'engineering.construction'],
     ['text', fresh({ layers: [createTextLayer({ mode: 'inlay' })] }), 'personalization.text'],
@@ -124,9 +127,9 @@ describe('stage 0: public preview', () => {
 
 describe('stage 1: official launch', () => {
   const s = at(1);
-  it('opens STL and 3MF but no other format', () => {
-    expect((Object.keys(FORMAT_FEATURE) as ExportFormat[]).filter((f) => isAvailable(FORMAT_FEATURE[f], s))).toEqual(['stl', '3mf']);
-    for (const id of ['export.visual', 'export.project', 'export.drawing', 'export.calibration', 'export.phone-profile']) expect(isAvailable(id, s), id).toBe(false);
+  it('keeps every format of the preview; calibration prints and phone profiles stay with their unreleased tools', () => {
+    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) expect(isAvailable(FORMAT_FEATURE[f], s), f).toBe(true);
+    for (const id of ['export.calibration', 'export.phone-profile']) expect(isAvailable(id, s), id).toBe(false);
   });
   it('has 30+ phones; phones with estimated dimensions stay blocked for export until approved', () => {
     const open = builtinPhones.filter((p) => isDeviceAvailable(p.id, s));
@@ -147,19 +150,16 @@ describe('stage 1: official launch', () => {
 describe('multipart release assignment (owner, 2026-12-14)', () => {
   const mp = (components: Record<string, object> = {}) => ({ ...fresh(), assembly: { enabled: true, components } }) as Design;
   const approved = (stage: number, ids: string[]) => at(stage, { approvedFeatures: ids });
-  it('viewing is open in the preview; export (goal 1) and dimensions (goal 2) also need approval', () => {
+  it('viewing and export are open in the preview; dimensions need goal 2 and approval', () => {
     expect(feature('multipart.view').stage).toBe(0);
-    expect(feature('multipart.export').stage).toBe(1);
+    expect(feature('multipart.export')).toMatchObject({ stage: 0, readiness: 'ready' });
     expect(feature('multipart.dimensions').stage).toBe(2);
-    for (const id of ['multipart.export', 'multipart.dimensions']) expect(feature(id).readiness).toBe('needs-approval');
-    expect(isAvailable('multipart.view', at(0))).toBe(true);
-    expect(availability('multipart.export', at(1))).toBe('awaiting-approval');
-    // the preview never exports, shares or sells, even with every approval
-    const all = approved(0, ['multipart.view', 'multipart.export', 'multipart.dimensions']);
-    for (const id of ['multipart.export', 'multipart.dimensions', 'export.stl', 'export.3mf', 'sharing.links', 'commerce.subscriptions']) expect(isAvailable(id, all), id).toBe(false);
-    expect(isAvailable('multipart.export', at(1))).toBe(false);
-    expect(isAvailable('multipart.export', approved(1, ['multipart.export']))).toBe(true);
-    expect(isAvailable('multipart.export', at(1, { approvedFeatures: ['multipart.export'], disabledFeatures: ['multipart.view'] }))).toBe(false); // depends on view
+    expect(feature('multipart.dimensions').readiness).toBe('needs-approval');
+    for (const id of ['multipart.view', 'multipart.export']) expect(isAvailable(id, at(0)), id).toBe(true);
+    // the preview never shares or sells, even with every approval
+    const all = allApproved(0);
+    for (const id of ['multipart.dimensions', 'sharing.links', 'commerce.subscriptions']) expect(isAvailable(id, all), id).toBe(false);
+    expect(isAvailable('multipart.export', at(1, { disabledFeatures: ['multipart.view'] }))).toBe(false); // depends on view
     expect(isAvailable('multipart.dimensions', approved(1, ['multipart.view', 'multipart.dimensions']))).toBe(false);
     expect(isAvailable('multipart.dimensions', approved(2, ['multipart.view', 'multipart.dimensions']))).toBe(true);
     // advanced engineering inspection stays unassigned
@@ -184,6 +184,41 @@ describe('multipart release assignment (owner, 2026-12-14)', () => {
     const copy = compatibleCopy(mp({ 'main-contour': { color: '#00ff00', materialId: other } }), at(0)) as typeof view;
     expect(copy.assembly?.components['main-contour']).toEqual({ color: '#00ff00' });
     expect((d as unknown as { assembly: { components: Record<string, object> } }).assembly.components['main-contour']).toEqual({ color: '#00ff00', height: 1.2, clearance: 0.3 });
+  });
+});
+
+describe('dimension corrections in the 2D viewer (owner decision 2026-12-14)', () => {
+  const s = at(0), off = at(0, { disabledFeatures: ['engineering.dimension-edit'] });
+  const base = fresh();
+  const corrections: [string, Design, string][] = [
+    ['fit', fresh({ fit: { ...base.fit, clearanceX: 0.1 } }), 'engineering.precision-fit'],
+    ['relief', fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, margin: 8 } } }), 'engineering.construction'],
+    ['button opening', fresh({ openings: { 'btn:pwr': { length: 3 } } }), 'engineering.construction'],
+    ['camera opening', fresh({ camera: { adjust: 'individual', openings: { module: { clearance: 1, offset: [0.2, 0] } }, combined: [] } }), 'engineering.camera-openings'],
+  ];
+  it.each(corrections)('%s: free in the preview, for nobody once switched off', (_n, d, id) => {
+    expect(ids(d, s)).toEqual([]);
+    expect(ids(d, off)).toEqual([id]);
+    expect(designViolations(compatibleCopy(d, off), off)).toEqual([]);
+  });
+  it('does not open the neighbouring features', () => {
+    for (const f of ['shell.thickness', 'shell.edges', 'camera.protection-shape', 'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'multipart.dimensions', 'engineering.advanced-mode']) expect(isAvailable(f, s), f).toBe(false);
+    const cam = (o: object, combined: string[][] = []) => fresh({ camera: { adjust: 'individual', openings: { module: o }, combined } });
+    for (const d of [cam({ protection: 1 }), cam({ surroundWidth: 2 }), cam({ shape: 'pill' }), cam({}, [['lens-1', 'lens-2']])]) expect(ids(d, s)).toEqual(['engineering.camera-openings']);
+    expect(ids(fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, notch: false } } }), s)).toEqual(['engineering.construction']);
+  });
+  it('a crowdfunding lock cannot be bypassed through the 2D drawing, and opens in both places together', () => {
+    const PATHS = ['params.wall', 'params.back', 'params.edgeRadius', 'params.cameraProtection', 'assembly.components.main-contour.clearance', 'assembly.components.main-contour.height', 'assembly.components.main-contour.width'];
+    set(s); useEditor.getState().load(fresh());
+    for (const p of PATHS) {
+      expect(dimensionLock(p, s), p).toContain('goal 2');
+      expect(isAvailable(pathFeature(p)!, s), p).toBe(false); // the same feature id hides the slider in the panels
+      expect(dimensionLock(p, allApproved(2)), p).toBeNull();
+      expect(isAvailable(pathFeature(p)!, allApproved(2)), p).toBe(true);
+    }
+    const before = useEditor.getState().design;
+    for (const [p, v] of [['params.wall', 2.2], ['params.back', 2.2]] as const) expect(useEditor.getState().setValue(p as never, v).ok, p).toBe(false);
+    expect(useEditor.getState().design).toBe(before);
   });
 });
 
@@ -227,12 +262,12 @@ describe('the editor and the services enforce the release', () => {
 
   it('refuses locked edits and explains why', () => {
     const d = st().design;
-    st().update((x) => ({ ...x, params: { ...x.params, wall: 3 } }));
+    st().update((x) => ({ ...x, params: { ...x.params, edgeShape: 'flat' } }));
     expect(st().design).toBe(d);
-    expect(useRelease.getState().notice).toBe('shell.thickness');
+    expect(useRelease.getState().notice).toBe('shell.edges');
     st().addLayer(createTextLayer()); expect(st().design.layers).toHaveLength(0);
-    st().applyPatch({ kind: 'params', values: { back: 3 } }); expect(st().design).toBe(d);
-    expect(st().setValue('params.wall' as never, 3).ok).toBe(false);
+    st().applyPatch({ kind: 'params', values: { cameraProtection: 1.5 } }); expect(st().design).toBe(d);
+    expect(st().setValue('params.screenLip' as never, 2).ok).toBe(false);
     st().update((x) => ({ ...x, phoneId: 'google-pixel-9' })); expect(st().design.phoneId).toBe(d.phoneId);
     expect(st().past).toHaveLength(0);
   });
@@ -257,10 +292,10 @@ describe('the editor and the services enforce the release', () => {
     for (const c of Object.keys(CATEGORY_FEATURE) as Category[]) { st().setCategory(c); expect(st().category, c).not.toBe(c); }
   });
   it('a project with locked features opens read-only and is never changed', () => {
-    const d = withParams({ wall: 3 }, { layers: [createTextLayer()] });
+    const d = withParams({ edgeShape: 'flat' }, { layers: [createTextLayer()] });
     const before = JSON.stringify(d);
     st().load(d, 'p1');
-    expect(st().releaseReview!.violations.map((v) => v.featureId)).toEqual(['shell.thickness', 'personalization.text', 'geometry.engrave-emboss']);
+    expect(st().releaseReview!.violations.map((v) => v.featureId)).toEqual(['shell.edges', 'personalization.text', 'geometry.engrave-emboss']);
     st().update((x) => ({ ...x, name: 'changed' }));
     expect(st().design.name).toBe(d.name);
     const original = st().continueWithCopy()!;
@@ -270,7 +305,7 @@ describe('the editor and the services enforce the release', () => {
   });
   it('rolling the release back locks an open design without changing it', () => {
     set(allApproved(2));
-    st().update((x) => ({ ...x, params: { ...x.params, wall: 3 } }));
+    st().update((x) => ({ ...x, params: { ...x.params, edgeShape: 'flat' } }));
     const d = st().design;
     set(at(0));
     expect(st().releaseReview).not.toBeNull();
@@ -282,18 +317,19 @@ describe('the editor and the services enforce the release', () => {
     st().load(templates.find((t) => t.id === 'mag')!.build());
     expect(st().releaseReview).not.toBeNull();
   });
-  it('no download function writes a file at stage 0', async () => {
+  it('a format that is switched off cannot be written by any download function', async () => {
+    set(at(0, { disabledFeatures: FEATURES.filter((f) => f.id.startsWith('export.')).map((f) => f.id) }));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
-    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) await expect(exportDesign(fresh(), f), f).rejects.toThrow(FeatureLockedError);
+    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) await expect(exportDesign(fresh(), f, async () => null), f).rejects.toThrow(FeatureLockedError);
     for (const f of FEATURES.filter((x) => x.id.startsWith('export.'))) expect(() => saveBlob('x', 'x', 'text/plain', f.id), f.id).toThrow(FeatureLockedError);
     await expect(exportGeometry(fresh(), 'export.stl')).rejects.toThrow(FeatureLockedError);
     await expect(exportCalibrationGeometry(fresh(), {} as never)).rejects.toThrow(FeatureLockedError);
     expect(create).not.toHaveBeenCalled();
     create.mockRestore();
   });
-  it('at launch, locked features and unverified phones still cannot be exported', async () => {
-    set(at(1));
-    await expect(exportGeometry(withParams({ wall: 3 }), 'export.stl')).rejects.toThrow(FeatureLockedError);
+  it.each([0, 1])('at stage %i, locked features and unverified phones cannot be exported', async (stage) => {
+    set(at(stage));
+    await expect(exportGeometry(withParams({ edgeShape: 'flat' }), 'export.stl')).rejects.toThrow(FeatureLockedError);
     await expect(exportGeometry(fresh({ phoneId: 'samsung-galaxy-s25-ultra' }), 'export.3mf')).rejects.toThrow(/files for printing are not released/);
   });
 });

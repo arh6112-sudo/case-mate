@@ -13,7 +13,7 @@ import type { EngineResult } from '@/types/engine';
 import { findMaterial } from '@/data/registry';
 import { can, showComingSoon } from '@/store/release';
 
-export interface PackagePart { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; ok: boolean; problem?: string }
+export interface PackagePart { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; size?: [number, number, number]; ok: boolean; problem?: string }
 export interface PackageFile { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; detail: string }
 export interface PackagePlan { parts: PackagePart[]; files: PackageFile[]; massGrams: number | null; ready: boolean; problems: string[]; /** the ZIP's file name */ archive?: string }
 

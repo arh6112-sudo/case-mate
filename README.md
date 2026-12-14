@@ -1,10 +1,10 @@
 # CASEVO
 
-Design your own 3D-printable phone case in the browser: pick a phone, a style, colours, a pattern and a material, see the case in real-time 3D, and (from the official launch) export STL / multicolour 3MF that reflects the real, material-dependent geometry. (The code base was called CaseStudio; internal storage keys keep that name so saved work survives.)
+Design your own 3D-printable phone case in the browser: pick a phone, a style, colours, a pattern and a material, see the case in real-time 3D, and download printing files, 3D models and drawings that reflect the real, material-dependent geometry. (The code base was called CaseStudio; internal storage keys keep that name so saved work survives.)
 
 ## Releases
 
-Features open in the order of the crowdfunding plan. **The public site is a preview** until an administrator authorizes the launch: designing works, exports, sharing and purchases do not. How releases work, what is open, the feature inventory and the decisions still open for the owner: [docs/release/README.md](docs/release/README.md).
+Features open in the order of the crowdfunding plan. **The public site is a preview** until an administrator authorizes the launch: designing and downloading are free, sharing and purchases are closed. Formats and the download setting: [docs/EXPORTS.md](docs/EXPORTS.md). How releases work, what is open, the feature inventory and the decisions still open for the owner: [docs/release/README.md](docs/release/README.md).
 
 - Production builds: leave `NEXT_PUBLIC_RELEASE_STAGE` unset (the server decides; without a server the site is the preview).
 - QA builds: `NEXT_PUBLIC_RELEASE_STAGE=internal` unlocks everything implemented, `0`–`10` fixes a stage.
@@ -54,7 +54,7 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **Images:** PNG/JPG/WebP/SVG upload and drag-and-drop, width, rotation, crop, background removal, threshold, and conversion to a silhouette, stepped relief or multicolour regions, printed as engrave / emboss / inlay. Opacity affects the preview only.
 - **Viewer:** orbit, zoom, pan, camera presets, auto-rotate, case-only, exploded, wireframe, print preview (printable parts only, simulated layer lines), toggle for helpers, focus/fullscreen mode, PBR materials, a local studio environment and contact shadows.
 - **Validation (re-run on every change):** watertightness, self-intersection, disconnected bodies, build volume, wall and floor thickness, camera clearance, material/printer compatibility, multicolour capacity, minimum feature size (morphological opening with the extrusion width), layer/opening conflicts, overhangs, plus mechanical checks (insertion strain, cracking risk, removal, retention, lip, relief access, stress near openings, sidewall integrity, button access, tolerances). Some checks offer one-click fixes. Every check states whether it was computed from the mesh, estimated by a model, or taken from profile data.
-- **Export:** 3MF (one object per filament colour), binary STL, OBJ+MTL, GLB (visual only), PNG render, and a project file (`.casestudio.json`) that can be re-imported. Final-quality geometry is regenerated at export time in millimetres. There is no G-code generation by design.
+- **Export:** 3MF (one object per filament colour), binary STL, OBJ+MTL, GLB (visual only), PNG render, and a project file (`.casevo.json`) that can be re-imported. Final-quality geometry is regenerated at export time in millimetres. There is no G-code generation by design.
 - **Engineering:** undo/redo with slider coalescing, debounced autosave and session restore, keyboard shortcuts (see Help), light/dark/system themes.
 
 ### New in 2.0
@@ -84,7 +84,7 @@ The app is a fully static site (`output: 'export'`): all 3D rendering, geometry 
 - **No stale or broken exports.** STL/3MF export waits for the geometry that matches the current design. It is blocked while critical errors exist: not watertight, self-intersection, camera conflicts, or floor.
 - **Projects:** schema v3. v1 and v2 projects are migrated automatically.
 
-**Export paywall (optional):** 1,50 € per design, 10 €/month or 100 €/year with Stripe and Supabase accounts. It is off until `NEXT_PUBLIC_PAYWALL=on`; see [docs/PAYMENTS.md](docs/PAYMENTS.md).
+**Paid downloads:** prepared but off. Downloads are free; see [docs/EXPORTS.md](docs/EXPORTS.md).
 
 Tests: `npm test` runs the Vitest suite. It includes an all-phone camera matrix that measures wall thickness independently of the engine, and a mesh-level QA sweep across all phones. For the browser suites (Playwright), see [e2e/README.md](e2e/README.md).
 

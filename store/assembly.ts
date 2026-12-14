@@ -79,8 +79,11 @@ export function editComponent(id: string, patch: Partial<ComponentOverride>, coa
   }, coalesce ? `assembly:${id}:${Object.keys(patch).join(',')}` : undefined);
   useAssemblyView.getState().set({ notice: null });
   const rev = useEditor.getState().designRevision;
+  let started = false;
   const unsub = useEditor.subscribe((s) => {
-    if (s.geometryStatus === 'working' || s.geometryRevision < rev) return;
+    if (s.geometryStatus === 'working') { started = true; return; }
+    // a failed generation keeps the older geometry (and its revision): it is still the answer to this edit
+    if (s.geometryRevision < rev && !(started && s.geometryStatus === 'error')) return;
     unsub();
     if (ticket !== pending) return;
     const why = s.geometryStatus === 'error' ? s.geometryError ?? 'Generation failed.' : rejectEdit(prevResult, s.geometry?.assembly, id);

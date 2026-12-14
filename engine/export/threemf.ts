@@ -8,10 +8,13 @@ import type { ExportMeshes, MeshData } from '@/types/engine';
 
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
 
+/** Full float32 precision: rounding to 0.1 µm would merge vertices of thin pattern edges and open the surface. */
+export const coord = (v: number) => String(+v.toPrecision(9));
+
 function meshXml(mesh: MeshData): string {
   const parts: string[] = ['<mesh><vertices>'];
   const p = mesh.positions;
-  for (let i = 0; i < p.length; i += 3) parts.push(`<vertex x="${p[i].toFixed(4)}" y="${p[i + 1].toFixed(4)}" z="${p[i + 2].toFixed(4)}"/>`);
+  for (let i = 0; i < p.length; i += 3) parts.push(`<vertex x="${coord(p[i])}" y="${coord(p[i + 1])}" z="${coord(p[i + 2])}"/>`);
   parts.push('</vertices><triangles>');
   const idx = mesh.indices;
   for (let t = 0; t < idx.length; t += 3) parts.push(`<triangle v1="${idx[t]}" v2="${idx[t + 1]}" v3="${idx[t + 2]}"/>`);

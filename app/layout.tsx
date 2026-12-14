@@ -17,7 +17,7 @@ import { ReleaseHost } from '@/components/release';
 
 export const metadata: Metadata = {
   title: { default: 'CASEVO: design your own phone case in 3D', template: '%s · CASEVO' },
-  description: 'Design your own phone case in 3D: pick your phone, colours, pattern and material. Export and printing open with the official launch.',
+  description: 'Design your own phone case in 3D: pick your phone, colours, pattern and material. Download the files and print it yourself.',
   applicationName: 'CASEVO',
   openGraph: { title: 'CASEVO', description: 'Design your own phone case in 3D.', siteName: 'CASEVO', type: 'website' },
 };

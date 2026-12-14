@@ -71,7 +71,7 @@ test('preview: the studio shows launch tools only, and they work', async ({ page
   expect(d.consoleErrors).toEqual([]);
 });
 
-test('preview: the 2D viewer is public; dimensions of unreleased parameters are reference values', async ({ page }) => {
+test('preview: the 2D viewer is public; corrections are edited in it, locked and impossible values are not', async ({ page }) => {
   const d = monitor(page);
   await studio(page);
   await page.getByTestId('workspace-view-2d').click();
@@ -79,15 +79,35 @@ test('preview: the 2D viewer is public; dimensions of unreleased parameters are 
   await expect(page.getByTestId('drawing-workspace')).toHaveAttribute('data-stale', 'false', { timeout: 30_000 });
   await expect(page.getByTestId('drawing-dimensions-button')).toBeVisible();
   await shot(page, 'drawing-2d');
-  // the side wall is a goal-2 parameter: clicking its dimension explains instead of opening an input
-  const wall = page.getByTestId('dim-walls:side').first().locator('[data-dim-label] text');
-  await wall.click();
-  await expect(page.getByTestId('dim-input')).toHaveCount(0);
+  // owner decision: ordinary corrections are typed into the drawing, without an account or a payment
+  const settled = () => expect(page.getByTestId('drawing-workspace')).toHaveAttribute('data-stale', 'false', { timeout: 30_000 });
+  const power = page.locator('g[data-testid^="dim-btn:"][data-testid*="power"][data-testid$=":length"]').first();
+  const id = (await power.getAttribute('data-testid'))!.slice('dim-'.length, -':length'.length);
+  const type = async (value: string) => {
+    await power.locator('[data-dim-label] text').click();
+    await page.getByTestId('dim-input').fill(value);
+    await page.getByTestId('dim-input').press('Enter');
+  };
+  const start = Number(await power.getAttribute('data-value'));
+  await type(String(start + 1));
+  await expect.poll(async () => (await design(page)).openings?.[id]?.length).toBeGreaterThan(0);
+  await settled();
+  await expect(power).toHaveAttribute('data-value', String(+(start + 1).toFixed(2)));
+  await shot(page, 'drawing-2d-edited');
+  // outside the range: refused in place with the reason, nothing changes
+  const before = JSON.stringify(await design(page));
+  await type('90');
+  await expect(page.getByTestId('dim-error')).toBeVisible();
+  await page.getByTestId('dim-input').press('Escape');
+  // a size that belongs to a later goal is locked in the drawing as everywhere else, and says so
+  await expect(page.getByTestId('dim-walls:side').first()).toHaveAttribute('data-role', 'reference');
+  await page.getByTestId('dim-walls:side').first().locator('[data-dim-label] text').click();
   await expect(page.getByTestId('dim-readonly')).toContainText('goal 2');
-  const before = (await design(page)).params.wall;
-  // drawing files are not released
-  await expect(page.getByTestId('drawing-export-button')).toHaveCount(0);
-  expect((await design(page)).params.wall).toBe(before);
+  await expect(page.getByTestId('dim-input')).toHaveCount(0);
+  await shot(page, 'drawing-2d-locked');
+  await expect(page.getByTestId('paywall-auth')).toHaveCount(0);
+  await expect(page.getByTestId('drawing-export-button')).toBeVisible(); // downloads: e2e/exports.spec.ts
+  expect(JSON.stringify(await design(page))).toBe(before);
   await page.getByTestId('workspace-view-split').click();
   await expect(page.getByTestId('drawing-workspace')).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
@@ -95,36 +115,29 @@ test('preview: the 2D viewer is public; dimensions of unreleased parameters are 
   expect(d.pageErrors).toEqual([]);
 });
 
-test('preview: nothing can be exported', async ({ page }) => {
-  let downloads = 0;
-  page.on('download', () => { downloads++; });
+test('preview: the export center offers every released format for free; other locked pages stay locked', async ({ page }) => {
   await studio(page, {}, '&stage=10&release=internal');
   await page.getByRole('banner').getByRole('button', { name: 'Export' }).click();
-  await expect(page.getByTestId('export-locked')).toBeVisible();
-  for (const f of ['stl', '3mf', 'obj', 'glb', 'png', 'project']) await expect(page.getByTestId(`export-${f}`)).toHaveCount(0);
-  await shot(page, 'export-locked');
-  await expect(page.getByTestId('package-card')).toContainText('Complete case package');
-  await expect(page.getByTestId('package-download')).toBeDisabled();
+  for (const f of ['stl', '3mf', 'obj', 'glb', 'png', 'project', 'drawing-pdf', 'drawing-svg', 'drawing-dxf', 'drawing-png']) await expect(page.getByTestId(`export-${f}`).first(), f).toBeEnabled();
+  await page.keyboard.press('Escape');
   await page.goto('/export');
-  // the export center shows what the package will contain; the download stays locked
-  await expect(page.getByTestId('package-card')).toBeVisible();
+  await expect(page.getByTestId('package-card')).toContainText('Complete case package');
   await expect(page.getByTestId('package-files')).toContainText('Complete_Print_Plate.3mf');
-  await expect(page.getByTestId('package-download')).toBeDisabled();
-  await page.getByTestId('package-download').click({ force: true });
+  await expect(page.getByTestId('package-download')).toBeEnabled({ timeout: 120_000 });
+  await expect(page.locator('main')).not.toContainText(/€|credit|subscription|Subscribe/i);
   await shot(page, 'export-center');
   await page.goto('/phones/new');
   await expect(page.getByTestId('locked-page')).toBeVisible();
   await page.goto('/admin');
   await expect(page.getByTestId('admin-denied')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
-  expect(downloads).toBe(0);
 });
 
 test('preview: scripts, storage and shortcuts cannot unlock a feature', async ({ page }) => {
   await studio(page, { 'casestudio.workspace': 'advanced', 'casestudio.release': '{"stage":10,"internal":true}', 'casestudio.customPhones': '[]' });
   const before = JSON.stringify(await design(page));
-  await store(page, `(s) => s.update((d) => ({ ...d, params: { ...d.params, wall: 3.2 } }))`);
-  await expect(page.getByRole('dialog')).toContainText('Wall and back thickness');
+  await store(page, `(s) => s.update((d) => ({ ...d, params: { ...d.params, edgeShape: 'flat' } }))`);
+  await expect(page.getByRole('dialog')).toContainText('Edge forms');
   await page.keyboard.press('Escape');
   await store(page, `(s) => { s.setWorkspace('advanced'); s.setCategory('engineering'); }`);
   await page.keyboard.press('Escape');
@@ -135,9 +148,9 @@ test('preview: scripts, storage and shortcuts cannot unlock a feature', async ({
 test('preview: a project with locked features opens read-only and stays intact', async ({ page }) => {
   await studio(page);
   const d = await design(page);
-  const old = JSON.stringify({ design: { ...d, name: 'Old project', params: { ...d.params, wall: 3 } }, projectId: null });
+  const old = JSON.stringify({ design: { ...d, name: 'Old project', params: { ...d.params, edgeShape: 'flat' } }, projectId: null });
   await studio(page, { 'casestudio.autosave': old });
-  await expect(page.getByTestId('release-review')).toContainText('wall');
+  await expect(page.getByTestId('release-review')).toContainText('edge form');
   await shot(page, 'read-only-project');
   await page.getByRole('button', { name: 'View only' }).click();
   await expect(page.getByRole('button', { name: /Save project/ })).toBeDisabled();
@@ -146,9 +159,9 @@ test('preview: a project with locked features opens read-only and stays intact',
   await page.getByTestId('readonly-banner').click();
   await page.getByRole('button', { name: 'Edit a copy' }).click();
   await waitGeometry(page);
-  expect((await design(page)).params.wall).not.toBe(3);
+  expect((await design(page)).params.edgeShape).not.toBe('flat');
   const stored = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('casestudio.project.')).map(([, v]) => JSON.parse(v)));
-  expect(stored.find((p) => p.name === 'Old project')?.params.wall).toBe(3);
+  expect(stored.find((p) => p.name === 'Old project')?.params.edgeShape).toBe('flat');
 });
 
 test('preview: designs autosave and survive a reload', async ({ page }) => {
@@ -189,9 +202,7 @@ test('preview: public pages, light, dark and mobile', async ({ page }) => {
   expect(d.pageErrors).toEqual([]);
 });
 
-test('preview: separate parts can be viewed, exploded and coloured, but not downloaded', async ({ page }) => {
-  let downloads = 0;
-  page.on('download', () => { downloads++; });
+test('preview: separate parts can be viewed, exploded, coloured and downloaded', async ({ page }) => {
   const d = monitor(page);
   await studio(page);
   await page.getByRole('button', { name: 'Separate parts' }).first().click();
@@ -208,8 +219,7 @@ test('preview: separate parts can be viewed, exploded and coloured, but not down
   const after = await parts();
   for (const c of after) expect(c.color.toLowerCase()).toBe(c.id === 'main-contour' ? '#3a6df0' : before.find((b) => b.id === c.id)!.color.toLowerCase());
   await expect(panel.getByText('Protection height')).toHaveCount(0); // part dimensions: goal 2
-  await expect(panel.getByText('They come with the official launch')).toBeVisible();
-  await expect(panel.getByRole('button', { name: /ZIP|3MF|STL/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /ZIP/ }).first()).toBeEnabled();
   await shot(page, 'parts-exploded');
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, 'parts-mobile');
@@ -220,10 +230,9 @@ test('preview: separate parts can be viewed, exploded and coloured, but not down
   await page.keyboard.press('Escape');
   await page.goto('/export');
   await expect(page.getByTestId('package-parts').locator('li')).toHaveCount(before.length);
-  await expect(page.getByTestId('package-download')).toBeDisabled();
+  await expect(page.getByTestId('package-download')).toBeEnabled({ timeout: 120_000 });
   await page.getByTestId('package-files').locator('summary').click();
-  await shot(page, 'export-package-locked');
-  expect(downloads).toBe(0);
+  await shot(page, 'export-package');
   expect(d.pageErrors).toEqual([]);
 });
 

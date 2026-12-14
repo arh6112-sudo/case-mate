@@ -64,7 +64,7 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
   {
     slug: 'digital-delivery', title: 'Digital delivery', intro: 'What you receive when you export.',
     sections: [
-      { heading: 'What is delivered', text: ['An export is a set of files generated in your browser from your design: at the official launch one ZIP per case, with a print file for every part, the complete 3MF, component information and assembly instructions.', 'Nothing is shipped. Files are not stored on our servers.'] },
+      { heading: 'What is delivered', text: ['An export is a set of files generated in your browser from your design, for example one ZIP per case, with a print file for every part, the complete 3MF, component information and assembly instructions.', 'Nothing is shipped. Files are not stored on our servers.'] },
       { heading: 'When it counts', text: ['An export counts only once its files were produced. Failed or cancelled exports, and retries of the same request, are not counted.'] },
       { heading: 'Printing', text: ['Fit depends on your printer, material and settings. Profiles marked as estimated have not been measured; no case has been confirmed by a test print yet.'] },
     ],

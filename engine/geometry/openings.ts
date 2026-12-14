@@ -25,13 +25,27 @@ export const portRoom = (design: Design, f: BottomFeature): Size => room(design,
 export const maxButtonHeight = (d: Pick<Dimensions, 'T' | 'c'>) => d.T + d.c - 0.6;
 export const maxPortHeight = (d: Pick<Dimensions, 'T' | 'c'>) => d.T + d.c - 0.4;
 
-export function buttonOpening(design: Design, b: PhoneButton, d: Pick<Dimensions, 'T' | 'c'>): Size {
-  const r = buttonRoom(design, b);
-  return { length: b.length + r.length, height: Math.min(b.height + r.height, maxButtonHeight(d)) };
+/**
+ * Room chosen on one phone can be too much on another whose openings stand closer together: the added length ends WEB mm
+ * before the neighbouring opening. Judged against the neighbour's standard size (or its own, if smaller), so the result
+ * does not depend on an order; the standard size itself is never reduced. Two neighbours that were both enlarged can
+ * still meet: engine/validation/openings.ts reports that.
+ */
+function fitted(want: number, std: number, centre: number, others: { centre: number; length: number }[]): number {
+  if (want <= std) return want;
+  const free = Math.min(...others.map((o) => 2 * (Math.abs(o.centre - centre) - o.length / 2 - WEB)), Infinity);
+  return Math.min(want, Math.max(std, free));
 }
-export function portOpening(design: Design, f: BottomFeature, d: Pick<Dimensions, 'T' | 'c'>): Size {
-  const r = portRoom(design, f);
-  return { length: f.width + r.length, height: Math.min(f.height + r.height, maxPortHeight(d)) };
+
+export function buttonOpening(design: Design, phone: PhoneProfile, b: PhoneButton, d: Pick<Dimensions, 'T' | 'c'>): Size {
+  const r = buttonRoom(design, b), def = DEFAULT_ROOM.button;
+  const others = phone.buttons.filter((x) => x.side === b.side && x.id !== b.id).map((x) => ({ centre: x.fromTop, length: x.length + Math.min(buttonRoom(design, x).length, def.length) }));
+  return { length: fitted(b.length + r.length, b.length + def.length, b.fromTop, others), height: Math.min(b.height + r.height, maxButtonHeight(d)) };
+}
+export function portOpening(design: Design, phone: PhoneProfile, f: BottomFeature, d: Pick<Dimensions, 'T' | 'c'>): Size {
+  const r = portRoom(design, f), def = DEFAULT_ROOM.port;
+  const others = phone.bottom.filter((x) => x.id !== f.id).map((x) => ({ centre: x.x, length: x.width + Math.min(portRoom(design, x).length, def.length) }));
+  return { length: fitted(f.width + r.length, f.width + def.length, f.x, others), height: Math.min(f.height + r.height, maxPortHeight(d)) };
 }
 
 export interface OpeningRange { min: number; max: number; reason?: string }
@@ -51,7 +65,7 @@ function grow(centre: number, hardware: number, def: number, others: { lo: numbe
 export function buttonLengthRange(design: Design, phone: PhoneProfile, b: PhoneButton, d: Dimensions, k: ResolvedConstruction): OpeningRange {
   const y = (x: PhoneButton) => d.H / 2 - x.fromTop;
   const others = [
-    ...phone.buttons.filter((x) => x.side === b.side && x.id !== b.id).map((x) => { const l = buttonOpening(design, x, d).length; return { lo: y(x) - l / 2, hi: y(x) + l / 2, name: 'the next button opening' }; }),
+    ...phone.buttons.filter((x) => x.side === b.side && x.id !== b.id).map((x) => { const l = buttonOpening(design, phone, x, d).length; return { lo: y(x) - l / 2, hi: y(x) + l / 2, name: 'the next button opening' }; }),
     ...k.reliefSpans.filter((s) => s.side === b.side).map((s) => ({ lo: s.y0, hi: s.y1, name: 'the removal relief' })),
     { lo: d.H / 2 - d.R * 0.3, hi: Infinity, name: 'the corner' },
     { lo: -Infinity, hi: -d.H / 2 + d.R * 0.3, name: 'the corner' },
@@ -60,7 +74,7 @@ export function buttonLengthRange(design: Design, phone: PhoneProfile, b: PhoneB
 }
 export function portLengthRange(design: Design, phone: PhoneProfile, f: BottomFeature, d: Dimensions): OpeningRange {
   const others = [
-    ...phone.bottom.filter((x) => x.id !== f.id).map((x) => { const l = portOpening(design, x, d).length; return { lo: x.x - l / 2, hi: x.x + l / 2, name: 'the next opening' }; }),
+    ...phone.bottom.filter((x) => x.id !== f.id).map((x) => { const l = portOpening(design, phone, x, d).length; return { lo: x.x - l / 2, hi: x.x + l / 2, name: 'the next opening' }; }),
     { lo: d.W / 2 - d.R * 0.6, hi: Infinity, name: 'the corner' },
     { lo: -Infinity, hi: -d.W / 2 + d.R * 0.6, name: 'the corner' },
   ];

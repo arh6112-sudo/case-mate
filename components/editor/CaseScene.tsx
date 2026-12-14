@@ -480,12 +480,12 @@ function CameraRig({ preset, initial, focus }: { preset?: { name: string; nonce:
   return null;
 }
 
-function Bridge({ caseGroup }: { caseGroup: React.RefObject<THREE.Group | null> }) {
+function Bridge() {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
-    registerRenderBridge({ gl, scene, camera, caseGroup: () => caseGroup.current });
+    registerRenderBridge({ gl, scene, camera });
     return () => registerRenderBridge(null);
-  }, [gl, scene, camera, caseGroup]);
+  }, [gl, scene, camera]);
   return null;
 }
 
@@ -514,7 +514,6 @@ function Studio({ preset }: { preset: LightingPreset }) {
 
 function SceneContent(props: Props) {
   const { result, design, phone, view, partsOverride } = props;
-  const caseGroup = useRef<THREE.Group>(null);
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState<THREE.Vector3 | null>(null);
   useEffect(() => { if (result || partsOverride) setReady(true); }, [result, partsOverride]);
@@ -577,7 +576,7 @@ function SceneContent(props: Props) {
       <directionalLight position={[-180, 120, 220]} intensity={0.55 * L.rim} color="#cfe0ff" />
       <directionalLight position={[200, -40, 200]} intensity={0.4 * L.rim} color="#ffe3cc" />
       <group>
-        <group ref={caseGroup}>
+        <group>
           {casePartsOnly.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} asm={asmOf(p)} />)}
         </group>
         {others.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} />)}
@@ -592,7 +591,7 @@ function SceneContent(props: Props) {
       <CameraRig preset={props.cameraPreset} initial={props.initialView ?? 'three-quarter'} focus={focus} />
       {view.grid && <Grid position={[0, floorY + 0.05, 0]} args={[400, 400]} cellSize={5} sectionSize={50} cellColor="#6b7280" sectionColor="#ff7a1a" cellThickness={0.6} sectionThickness={1} fadeDistance={700} infiniteGrid />}
       {ready && <ContactShadows position={[0, floorY, 0]} opacity={0.38} scale={360} blur={2.6} far={120} resolution={512} frames={view.autoRotate ? Infinity : 40} />}
-      {props.registerBridge && <Bridge caseGroup={caseGroup} />}
+      {props.registerBridge && <Bridge />}
     </>
   );
 }

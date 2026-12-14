@@ -154,7 +154,7 @@ describe('2D edits of separate parts update both mating parts', () => {
     vi.stubEnv('NEXT_PUBLIC_RELEASE_STAGE', '0');
     const { multipartAllowed } = await import('@/services/multipartAccess');
     expect(multipartAllowed('multipart.dimensions')).toBe(false);
-    expect(multipartAllowed('multipart.export')).toBe(false);
+    expect(multipartAllowed('multipart.export')).toBe(true);
     expect(multipartAllowed('multipart.view')).toBe(true);
     vi.unstubAllEnvs();
   });

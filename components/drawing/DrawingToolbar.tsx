@@ -39,7 +39,7 @@ export function DrawingToolbar(props: {
   onFit: () => void; onZoom: (f: number) => void; onExport: (f: DrawingFormat) => void; exporting: DrawingFormat | null;
   listOpen: boolean; onToggleList: () => void; hasRelief: boolean;
 }) {
-  // release management: the viewer is public, drawing files are not released (export.drawing)
+  // release management: the viewer and the drawing files are separate features (export.drawing)
   const drawingFiles = useFeature('export.drawing');
   const d = useDrawing();
   const [menu, setMenu] = useState<Menu>(null);

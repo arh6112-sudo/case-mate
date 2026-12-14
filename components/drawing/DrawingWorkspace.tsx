@@ -13,7 +13,7 @@ import { AlertTriangle, Loader2, X } from 'lucide-react';
 import type { Design } from '@/types/design';
 import type { DimensionDef, ViewId } from '@/types/drawing';
 import { useEditor } from '@/store/editor';
-import { useDrawing } from '@/store/drawing';
+import { sheetCategories, useDrawing } from '@/store/drawing';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { generateDimensions, dimsForFeature } from '@/engine/drawing/dimensions';
 import { composeDrawing, fmtScale, type PlacedDim } from '@/engine/drawing/compose';
@@ -29,9 +29,9 @@ import { DrawingCanvas, type CanvasHandle } from './DrawingCanvas';
 import { DrawingToolbar } from './DrawingToolbar';
 import { DimensionList } from './DimensionList';
 import { exportDrawing, type DrawingFormat } from './exportDrawing';
-import { requestExportAccess } from '@/store/paywall';
+import { waitForCurrentGeometry } from '@/components/panels/exportGuard';
 import { editComponent, useAssemblyView } from '@/store/assembly';
-import { multipartAllowed } from '@/services/multipartAccess';
+import { applyDimensionEdit, useDimensionEdit } from '@/store/dimensionEdit';
 
 interface ProjState { key: string; revision: number; ctx: DrawingContext; views: Partial<Record<ViewId, ViewProjection>>; section: SectionProjection | null; specKey: string }
 
@@ -70,6 +70,8 @@ export function DrawingWorkspace() {
   // a part-dimension edit that the regenerated parts reject is undone; say why here as well as in the Parts panel
   const partNotice = useAssemblyView((s) => s.notice);
   useEffect(() => { if (partNotice) setToast(partNotice); }, [partNotice]);
+  const editNotice = useDimensionEdit((s) => s.notice);
+  useEffect(() => { if (editNotice) { setToast(editNotice); useDimensionEdit.setState({ notice: null }); } }, [editNotice]);
 
   // remember which design each revision was, so the drawing pairs geometry with the design it was built from
   const designs = useRef(new Map<number, Design>());
@@ -123,7 +125,7 @@ export function DrawingWorkspace() {
   const highlight = useMemo(() => dimsForFeature(dims, selectedFeature), [dims, selectedFeature]);
 
   useEffect(() => { if (stale) setEditing(null); }, [stale]);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), Math.max(3200, toast.length * 60)); return () => clearTimeout(t); }, [toast]);
 
   /** commit a typed value through the shared, validated edit path; returns an error message or null */
   const commit = useCallback((dim: DimensionDef, text: string): string | null => {
@@ -134,17 +136,16 @@ export function DrawingWorkspace() {
     const plan = planDimensionEdit(st.design, dim, v);
     if (!plan.ok) return plan.error + (plan.limit !== undefined ? ` Nearest allowed: ${plan.limit.toFixed(dim.precision)} mm.` : '');
     if (Math.abs(v - dim.value) < 0.5 * 10 ** -dim.precision) return null;
-    // separate-part dimensions: the central gate decides (multipart.dimensions); the edit regenerates the part and its
-    // pocket and is undone, with the reason, when the result fails (last valid design kept)
+    // the edit regenerates the geometry and is undone, with the reason, when the result fails (last valid design kept);
+    // a separate part is judged together with its pocket (store/assembly.ts)
     const part = /^assembly\.components\.([^.]+)\.(\w+)$/.exec(plan.path);
     if (part) {
-      if (!multipartAllowed('multipart.dimensions')) return 'Part dimensions are not available yet; change colours and materials in the Parts panel.';
+      const lock = dimensionLock(plan.path, useRelease.getState().state);
+      if (lock) return lock;
       editComponent(part[1], { [part[2]]: plan.value }, false);
       return null;
     }
-    const r = st.setValue(plan.path, plan.value, `dim:${dim.id}`);
-    if (!r.ok) return r.error + (r.limit !== undefined ? ` Nearest allowed: ${r.limit} mm.` : '');
-    return null;
+    return applyDimensionEdit(plan.path, plan.value, `dim:${dim.id}`);
   }, [stale]);
 
   const onDimClick = useCallback((pd: PlacedDim) => {
@@ -163,20 +164,19 @@ export function DrawingWorkspace() {
   };
 
   const onExport = async (f: DrawingFormat) => {
-    if (!shownCtx) return;
-    const permit = await requestExportAccess(`drawing-${f}`);
-    if (!permit) return;
+    if (exporting) return;
     setExporting(f);
     try {
+      // always the current design: wait for a regeneration that is still running
+      const result = await waitForCurrentGeometry();
+      const st = useEditor.getState();
       const r = await exportDrawing(f, {
-        ctx: shownCtx, revision: proj!.revision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
-        settings: { convention: d.convention, showDims: d.showDims, dimCategories: d.dimCategories, show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
+        ctx: { design: st.design, phone: findPhone(st.design.phoneId), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
+        settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
         sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
       });
-      void permit.complete();
-      setToast(`${f.toUpperCase()} exported (${f === 'dxf' ? 'model space 1:1' : `scale ${fmtScale(r.scale)}`}, ${(r.bytes / 1024).toFixed(0)} KB)`);
+      if (r) setToast(`${f.toUpperCase()} exported (${f === 'dxf' ? 'model space 1:1' : `scale ${fmtScale(r.scale)}`}, ${(r.bytes / 1024).toFixed(0)} KB)`);
     } catch (e) {
-      void permit.cancel();
       setToast(`Export failed: ${(e as Error).message}`);
     } finally { setExporting(null); }
   };

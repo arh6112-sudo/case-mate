@@ -1,7 +1,7 @@
 /**
  * Who may see and export multipart cases: the release registry (data/release/features.ts) through `can()`.
  *   multipart.view        parts, exploded view, colour and material per part   (public preview)
- *   multipart.export      manufacturing files: ZIP package, 3MF, STL per part  (goal 1 + administrator approval)
+ *   multipart.export      manufacturing files: ZIP package, 3MF, STL per part  (public preview)
  *   multipart.dimensions  height, width, clearance, attachment per part        (goal 2 + administrator approval)
  * Fail-closed: an error in the gate means "not allowed". services/multipartExport.ts re-checks before it builds any
  * file, the geometry worker and the server check again, so a hidden button is never the only lock.

@@ -5,20 +5,23 @@ import Link from 'next/link';
 import { CreditCard, Loader2 } from 'lucide-react';
 import { Badge, Button } from '@/components/glass-ui';
 import { useCheckoutAvailable } from '@/store/paywall';
+import { useRelease } from '@/store/release';
 import { activeSubscription, fetchEntitlements, fetchExportStatus, openBillingPortal, paywallEnabled, type EntitlementRow, type ExportStatus } from '@/services/billing';
 
 export function BillingSection() {
   const [rows, setRows] = useState<EntitlementRow[] | null>(null);
   const [status, setStatus] = useState<ExportStatus | null>(null);
   const open = useCheckoutAvailable();
+  // plans are only part of the page when downloads are sold (release setting)
+  const sold = useRelease((s) => s.state.exportAccess === 'metered') && paywallEnabled();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!paywallEnabled()) return;
+    if (!sold) return;
     fetchEntitlements().then(setRows, (e: Error) => setErr(e.message));
     fetchExportStatus().then(setStatus, () => { /* shown as unknown */ });
-  }, []);
-  if (!paywallEnabled()) return null;
+  }, [sold]);
+  if (!sold) return null;
 
   const sub = rows ? activeSubscription(rows) : null;
   const designs = rows?.filter((r) => r.kind === 'design' && r.status === 'active') ?? [];

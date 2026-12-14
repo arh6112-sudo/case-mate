@@ -65,7 +65,11 @@ export function ReleaseDashboard() {
             <Select label="Highest goal open to the public" value={String(draft.stage)} onChange={(v) => patch({ stage: Number(v) })}
               options={STAGES.map((s) => ({ value: String(s.id), label: `${s.id} · ${s.title}${s.fundingTarget ? ` (${formatUSD(s.fundingTarget)})` : ''}` }))} />
             <p className="text-[12.5px] ink-2">Opening a goal releases its finished features. Features marked “awaiting approval” also need your approval in the Features tab; features that are not implemented stay closed.</p>
-            <Toggle label="Paid checkout" hint="Also needs goal 1 and approval of “Subscriptions and export credits”. Takes real payments when the payment provider is in live mode." checked={draft.checkoutEnabled} onChange={(checkoutEnabled) => patch({ checkoutEnabled })} />
+            <Toggle label="Paid checkout" hint="Also needs goal 1 and approval of “Subscriptions and export purchases”. Takes real payments when the payment provider is in live mode." checked={draft.checkoutEnabled} onChange={(checkoutEnabled) => patch({ checkoutEnabled })} />
+            <Select label="Downloading files asks for" value={draft.exportAccess} onChange={(v) => patch({ exportAccess: v })}
+              options={[{ value: 'open', label: 'Nothing (anyone can download)' }, { value: 'account', label: 'A signed-in account' }, { value: 'metered', label: 'A plan or purchase' }]} />
+            {draft.checkoutEnabled && draft.exportAccess !== 'metered' && <p className="text-[12.5px] text-[var(--color-warn)]">Paid checkout is on, but downloads are free. Choose “A plan or purchase” when payments start.</p>}
+            {draft.exportAccess === 'metered' && <p className="text-[12.5px] text-[var(--color-warn)]">Nobody can download until payments are set up, your export policy is confirmed and goal 1 is open.</p>}
             <label className="block space-y-1.5 text-[13px] ink-2">Campaign link (https)
               <input value={draft.campaignUrl ?? ''} onChange={(e) => patch({ campaignUrl: e.target.value.trim() || null })} placeholder="https://" className="field h-9 w-full rounded-xl px-3 text-[13px] text-[var(--ink)] outline-none" />
             </label>

@@ -1,6 +1,7 @@
-# Launch readiness (14 December 2026)
+# Launch readiness (15 December 2026)
 
-Branch `integration/casevo-launch`: `release/casevo-preview` (7325dea) + `ws/multipart` (5f19e76), merged in 2e32cd8, plus the integration commits after it. How to deploy and go back: [DEPLOYMENT.md](DEPLOYMENT.md).
+Branch `release/2d-editor`, based on main 60d1136. It is **not deployed**. How to deploy and go back: [DEPLOYMENT.md](DEPLOYMENT.md).
+Added to the live version: the 2D editor, free downloads, spring arms for PLA, corrected camera height of the Galaxy S26 and S26+, and cleaner meshes. The commercial system is developed on `ws/commercial` and is not part of it.
 
 | Area | State |
 | --- | --- |
@@ -11,12 +12,13 @@ Branch `integration/casevo-launch`: `release/casevo-preview` (7325dea) + `ws/mul
 
 ## Public preview readiness
 
-Users can safely use the design-only platform.
+Users can design a case and download it free of charge, without an account.
 
 - **Open:** 12 phones, 5 styles, PLA / PETG / TPU, 6 patterns as inlays, textures, colours, checks; 3D, 2D and split view; separate parts with exploded view and a colour and material per part; saved projects; light, dark and mobile.
-- **Closed:** every download, sharing and purchases. Buttons, download code and the geometry worker each refuse. The Export page shows what the ZIP will contain with a locked button.
+- **Downloads:** free in every implemented format ([EXPORTS.md](../EXPORTS.md)). Printing files stay blocked for phones with estimated dimensions and when a check fails.
+- **Closed:** sharing and purchases. No page asks for a payment.
 - **Cannot be unlocked** through browser storage, the address bar, imported projects or scripts (tested). Without a server answer the site stays in the preview.
-- **2D dimensions:** none is editable in the preview, because every dimension the drawing can drive belongs to a later goal or an unscheduled feature. Each one says so (OWNER-DECISIONS B3).
+- **2D editor:** fit clearance, camera and flash openings, button and port openings and removal relief can be edited in the drawing. The 3D model, the checks and the files follow. Wall, back and part sizes stay locked until goal 2 (OWNER-DECISIONS B3).
 
 ## Official launch readiness
 

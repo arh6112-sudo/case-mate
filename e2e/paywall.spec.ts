@@ -23,7 +23,7 @@ const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, email:
 const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r1', user };
 
 interface Mock { release: Record<string, unknown>; auth: string; status: Record<string, unknown>; checkout: Record<string, unknown>[]; rpc: { fn: string; body: Record<string, unknown> }[] }
-const LAUNCH = { stage: 1, fundingReached: [1], approvedFeatures: ['commerce.subscriptions'], disabledFeatures: [], approvedDevices: ['apple-iphone-17-pro'], deviceGroups: {}, checkoutEnabled: true, campaignUrl: null };
+const LAUNCH = { stage: 1, fundingReached: [1], approvedFeatures: ['commerce.subscriptions'], disabledFeatures: [], approvedDevices: ['apple-iphone-17-pro'], deviceGroups: {}, checkoutEnabled: true, exportAccess: 'metered', campaignUrl: null };
 const NONE = { plan: 'none', included: 0, used: 0, credits: 0, periodEnd: '2027-01-01T00:00:00Z' };
 const mock = (p: Partial<Mock> = {}): Mock => ({ release: LAUNCH, auth: 'no-access', status: NONE, checkout: [], rpc: [], ...p });
 
@@ -129,11 +129,12 @@ test.describe('paywall', () => {
     expect(m.checkout).toEqual([]);
   });
 
-  test('paywall: the public preview exports nothing and asks nobody to sign in', async ({ page }) => {
-    const m = mock({ release: { ...LAUNCH, stage: 0 } });
+  test('paywall: free downloads ask nobody to sign in or pay, although payments are configured', async ({ page }) => {
+    const { exportAccess: _paid, ...free } = LAUNCH;
+    const m = mock({ release: free });
     await mockBackend(page, m);
-    await openStudio(page, { advanced: false });
-    await expect(page.getByTestId('export-stl')).toHaveCount(0);
+    await openLaunched(page);
+    await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-stl').first().click()]);
     await expect(page.getByTestId('paywall-auth')).toHaveCount(0);
     expect(m.rpc.filter((x) => x.fn === 'authorize_export')).toEqual([]);
   });

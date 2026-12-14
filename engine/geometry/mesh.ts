@@ -91,6 +91,8 @@ export function checkWatertight(mesh: MeshData): { ok: boolean; openEdges: numbe
 
 /** Distance (mm) within which strict file readers treat two vertices as one; matches scripts/validate-mesh.mjs. */
 const READER_WELD = 1e-5;
+/** A triangle below this area (mm²) is flat for a strict reader; matches scripts/validate-mesh.mjs. */
+const FLAT = 1e-9;
 
 /**
  * What a strict reader finds in a written file: vertices closer than 0.01 µm become one, the triangles that collapse are
@@ -115,7 +117,7 @@ export function fileDefects(mesh: MeshData): { openEdges: number; degenerate: nu
     const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
     const wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
     const area = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
-    if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2] || area < 1e-9) { degenerate++; continue; }
+    if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2] || area < FLAT) { degenerate++; continue; }
     for (let j = 0; j < 3; j++) {
       const m = v[j], n = v[(j + 1) % 3];
       const k = Math.min(m, n) * 4294967296 + Math.max(m, n);
@@ -125,6 +127,46 @@ export function fileDefects(mesh: MeshData): { openEdges: number; degenerate: nu
   let openEdges = 0;
   for (const e of edges.values()) if (e !== 1001) openEdges++;
   return { openEdges, degenerate };
+}
+
+/**
+ * Removes triangles whose three corners lie on one line. They have no area, but their long edge has no partner once a file
+ * reader drops them. The edge is turned over to the opposite corner, which moves no vertex and leaves the solid unchanged.
+ * Edits that would create another flat or turned-over triangle, or an edge that exists already, are skipped.
+ */
+export function flipFlatTriangles(mesh: MeshData): MeshData {
+  const p = mesh.positions, idx = new Uint32Array(mesh.indices), n = p.length / 3;
+  const normal = (a: number, b: number, c: number): [number, number, number] => {
+    const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
+    const wx = p[c * 3] - p[a * 3], wy = p[c * 3 + 1] - p[a * 3 + 1], wz = p[c * 3 + 2] - p[a * 3 + 2];
+    return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+  };
+  const area = (v: [number, number, number]) => Math.hypot(...v) / 2;
+  const dist = (a: number, b: number) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
+  const owner = new Map<number, number>(); // directed edge → triangle
+  for (let t = 0; t < idx.length; t += 3) for (let j = 0; j < 3; j++) owner.set(idx[t + j] * n + idx[t + ((j + 1) % 3)], t);
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (let t = 0; t < idx.length; t += 3) {
+      const v = [idx[t], idx[t + 1], idx[t + 2]];
+      if (area(normal(v[0], v[1], v[2])) >= FLAT) continue;
+      const j = [0, 1, 2].reduce((m, k) => (dist(v[k], v[(k + 1) % 3]) > dist(v[m], v[(m + 1) % 3]) ? k : m), 0);
+      const a = v[j], b = v[(j + 1) % 3], c = v[(j + 2) % 3]; // a–b is the long edge, c lies on it
+      const u = owner.get(b * n + a);
+      if (u === undefined) continue;
+      const d = [idx[u], idx[u + 1], idx[u + 2]].find((x) => x !== a && x !== b)!;
+      if (d === c || owner.has(c * n + d) || owner.has(d * n + c)) continue;
+      const old = normal(b, a, d), n1 = normal(c, a, d), n2 = normal(b, c, d);
+      const same = (q: [number, number, number]) => area(q) >= FLAT && q[0] * old[0] + q[1] * old[1] + q[2] * old[2] > 0;
+      if (!same(n1) || !same(n2)) continue;
+      for (const [x, y] of [[a, b], [b, c], [c, a], [b, a], [a, d], [d, b]]) owner.delete(x * n + y);
+      idx.set([c, a, d], t); idx.set([b, c, d], u);
+      for (const q of [t, u]) for (let k = 0; k < 3; k++) owner.set(idx[q + k] * n + idx[q + ((k + 1) % 3)], q);
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return { ...mesh, indices: idx };
 }
 
 /**

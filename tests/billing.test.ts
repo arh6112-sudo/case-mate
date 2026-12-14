@@ -18,7 +18,8 @@ vi.mock('@/services/billing', async (load) => {
   return { ...real, paywallEnabled: vi.fn(() => false), currentUser: vi.fn(), authorizeExport: vi.fn(), completeExport: vi.fn(async () => true), cancelExport: vi.fn(async () => true), startCheckout: vi.fn(async () => undefined) };
 });
 const api = vi.mocked(billing);
-const release = (p: Partial<ReleaseState>) => useRelease.setState({ state: { ...BASELINE, ...p }, notice: null });
+/** paid downloads; the free preview policy is tested in tests/preview-exports.test.ts */
+const release = (p: Partial<ReleaseState>) => useRelease.setState({ state: { ...BASELINE, exportAccess: 'metered', ...p }, notice: null });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('prices', () => {
@@ -75,8 +76,8 @@ describe('export permission', () => {
     expect([exportFeature('3mf'), exportFeature('glb'), exportFeature('drawing-dxf'), exportFeature('calibration-stl')]).toEqual(['export.3mf', 'export.visual', 'export.drawing', 'export.calibration']);
   });
 
-  it('public preview: every format is Coming Soon, without asking the server', async () => {
-    release({});
+  it('a format that is switched off is Coming Soon, without asking the server', async () => {
+    release({ disabledFeatures: KINDS.map(exportFeature) });
     for (const k of KINDS) {
       expect(await requestExportAccess(k), k).toBeNull();
       expect(useRelease.getState().notice).toBe(exportFeature(k));
@@ -86,7 +87,6 @@ describe('export permission', () => {
 
   it('launch: STL is authorized by the server; the permit settles exactly once', async () => {
     release({ stage: 1 });
-    expect(await requestExportAccess('obj')).toBeNull();
     const permit = await requestExportAccess('stl');
     expect(permit).not.toBeNull();
     await permit!.complete();
@@ -96,15 +96,13 @@ describe('export permission', () => {
     expect(api.cancelExport).not.toHaveBeenCalled();
   });
 
-  it('the multipart package: one request with its part count, only at launch after approval', async () => {
+  it('the multipart package: one request with its part count, and none while it is switched off', async () => {
     expect(exportFeature('package')).toBe('multipart.export');
     expect(exportFeature('part')).toBe('multipart.export');
-    release({ stage: 0, approvedFeatures: ['multipart.view', 'multipart.export'] });
-    expect(await requestExportAccess('package', { parts: 4 })).toBeNull();
-    release({ stage: 1, approvedFeatures: ['multipart.view'] });
+    release({ stage: 1, disabledFeatures: ['multipart.export'] });
     expect(await requestExportAccess('package', { parts: 4 })).toBeNull();
     expect(api.authorizeExport).not.toHaveBeenCalled();
-    release({ stage: 1, approvedFeatures: ['multipart.view', 'multipart.export'] });
+    release({ stage: 1 });
     const permit = await requestExportAccess('package', { parts: 4 });
     expect(permit).not.toBeNull();
     expect(api.authorizeExport).toHaveBeenCalledTimes(1);
@@ -203,8 +201,7 @@ describe('roadmap status', () => {
   it('funding alone never reads as available', () => {
     expect(at(1, {})).toBe('soon');
     expect(at(2, { fundingReached: [1, 2] })).toBe('funded');
-    expect(at(1, { stage: 1 })).toBe('development'); // multipart files await approval
-    expect(at(1, { stage: 1, approvedFeatures: ['multipart.view', 'multipart.export'] })).toBe('available');
+    expect(at(1, { stage: 1 })).toBe('available');
     expect(at(4, { stage: 4 })).toBe('development');
     expect(at(0, {})).toBe('available');
   });

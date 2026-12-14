@@ -4,9 +4,11 @@ import { useFeature } from '@/store/release';
 interface Entry { q: string; a: string; /** only while exports are closed / open */ when?: 'preview' | 'launched' }
 
 const FAQ: Entry[] = [
-  { q: 'What can I do in the preview?', a: 'Pick a phone, design a case in 3D and save it. Exporting, sharing and buying open with the official launch. The Roadmap shows what comes next.', when: 'preview' },
-  { q: 'Can I print my case now?', a: 'Not yet. Files for printing become available with the official launch, as one ZIP per case. The Export page already shows what your package will contain. Your saved designs stay.', when: 'preview' },
+  { q: 'What can I do in the preview?', a: 'Pick a phone, design a case in 3D and save it. The Roadmap shows what comes next.', when: 'preview' },
+  { q: 'Can I print my case now?', a: 'Downloads are closed at the moment. The Export page shows what your package will contain. Your saved designs stay.', when: 'preview' },
   { q: 'How do I print the exported file?', a: 'Unpack the ZIP and follow the assembly guide inside. Open the 3MF (all parts on one plate) or the single STL files in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. For TPU, use your slicer’s TPU profile.', when: 'launched' },
+  { q: 'Which files can I download?', a: 'For printing: the ZIP with the complete case, 3MF and STL. For other uses: OBJ and GLB models, drawings as PDF, SVG, DXF or PNG, pictures, and the editable CASEVO project. STEP files are not available, because the case is calculated as a mesh and not as a CAD solid.', when: 'launched' },
+  { q: 'Do I need an account?', a: 'No. You can design, save in your browser and download without one.' },
   { q: 'What is in the ZIP package?', a: 'One STL file for each part of your case, a 3MF file with the complete case, a list of the parts with their materials and colours, and an assembly guide.' },
   { q: 'What can I do in the 2D view?', a: 'See your case from every side with its measurements, next to the 3D view if you like. Click a dimension to see its value. Dimensions you can change are editable right there; the others are shown for reference and say with which goal editing opens.' },
   { q: 'Where are my designs saved?', a: 'In this browser, automatically. If you sign in on the Account page, saved projects go to your account. Clearing your browser data deletes designs that are only stored here.' },

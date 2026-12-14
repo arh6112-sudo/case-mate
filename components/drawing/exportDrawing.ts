@@ -17,6 +17,12 @@ import { projectDrawing } from '@/services/drawingClient';
 import { saveBlob, fileBase } from '@/services/download';
 import { assertAvailable } from '@/engine/release/eligibility';
 import { releaseState } from '@/store/release';
+import { sheetCategories, useDrawing } from '@/store/drawing';
+import { exportStep, trackExport } from '@/store/exports';
+import { requestExportAccess } from '@/store/paywall';
+import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import type { Design } from '@/types/design';
+import type { EngineResult } from '@/types/engine';
 
 export type DrawingFormat = 'pdf' | 'svg' | 'dxf' | 'png';
 
@@ -62,15 +68,42 @@ export async function buildDrawingPage(format: DrawingFormat, a: ExportArgs) {
   return { width: sh.width, height: sh.height, prims: sh.prims, scale: sh.scale, overflow: sh.overflow };
 }
 
-export async function exportDrawing(format: DrawingFormat, a: ExportArgs): Promise<{ bytes: number; scale: number }> {
-  assertAvailable('export.drawing', releaseState());
-  const page = await buildDrawingPage(format, a);
-  const name = `${fileBase(a.ctx.design)}-drawing`;
-  if (format === 'svg') { const s = toSVG(page); saveBlob(s, `${name}.svg`, 'image/svg+xml', 'export.drawing'); return { bytes: s.length, scale: page.scale }; }
-  if (format === 'dxf') { const s = toDXF(page); saveBlob(s, `${name}.dxf`, 'application/dxf', 'export.drawing'); return { bytes: s.length, scale: 1 }; }
-  if (format === 'pdf') { const b = toPDF(page, { title: a.ctx.design.name }); saveBlob(b as BlobPart, `${name}.pdf`, 'application/pdf', 'export.drawing'); return { bytes: b.byteLength, scale: page.scale }; }
+const TYPES: Record<DrawingFormat, string> = { pdf: 'application/pdf', svg: 'image/svg+xml', dxf: 'application/dxf', png: 'image/png' };
+
+async function drawingBytes(format: DrawingFormat, page: Awaited<ReturnType<typeof buildDrawingPage>>, title: string): Promise<string | Uint8Array> {
+  if (format === 'svg') return toSVG(page);
+  if (format === 'dxf') return toDXF(page);
+  if (format === 'pdf') return toPDF(page, { title });
   const { toPNG } = await import('@/engine/drawing/export/png');
-  const blob = await toPNG(page, 200);
-  saveBlob(blob, `${name}.png`, 'image/png', 'export.drawing');
-  return { bytes: blob.size, scale: page.scale };
+  return new Uint8Array(await (await toPNG(page, 200)).arrayBuffer());
+}
+
+/** Builds and downloads a drawing; null when the export was not granted. */
+export async function exportDrawing(format: DrawingFormat, a: ExportArgs): Promise<{ bytes: number; scale: number } | null> {
+  let scale = 1;
+  const bytes = await trackExport(`drawing-${format}`, async () => {
+    assertAvailable('export.drawing', releaseState());
+    exportStep('Projecting the views');
+    const page = await buildDrawingPage(format, a);
+    scale = format === 'dxf' ? 1 : page.scale;
+    exportStep('Writing the drawing');
+    const data = await drawingBytes(format, page, a.ctx.design.name);
+    const permit = await requestExportAccess(`drawing-${format}`);
+    if (!permit) return 0;
+    try { saveBlob(data, `${fileBase(a.ctx.design)}-drawing.${format}`, TYPES[format], 'export.drawing'); } catch (e) { await permit.cancel(); throw e; }
+    void permit.complete();
+    return data.length;
+  });
+  return bytes ? { bytes, scale } : null;
+}
+
+/** The complete drawing of the current design with the drawing tab's own settings, for the export center. */
+export function currentDrawingArgs(design: Design, result: EngineResult, revision: number): ExportArgs {
+  const d = useDrawing.getState();
+  return {
+    ctx: { design, phone: findPhone(design.phoneId), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), result },
+    revision, mode: { kind: 'all' }, allViews: true, section: d.section, detailPreset: d.detail.preset,
+    settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
+    sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
+  };
 }

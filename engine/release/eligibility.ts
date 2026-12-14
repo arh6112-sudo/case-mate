@@ -78,13 +78,26 @@ export function pathFeature(path: string): string | null {
   if (path === 'params.screenLip' || path === 'params.lipOverhang' || path.startsWith('construction.')) return 'engineering.construction';
   if (path.startsWith('fit.')) return 'engineering.precision-fit';
   if (path.startsWith('camera.')) return 'engineering.camera-openings';
+  if (path.startsWith('openings.')) return 'engineering.construction'; // room around buttons and ports
   if (path.startsWith('assembly.')) return /\.(height|width|clearance|method)$/.test(path) ? 'multipart.dimensions' : 'multipart.view';
   return null;
 }
+/**
+ * Fit corrections that may be typed into the 2D drawing while 'engineering.dimension-edit' is open (owner decision
+ * 2026-12-14). Only parameters the plan does not schedule: whatever a crowdfunding goal locks in the panels (wall and back
+ * thickness, camera protection, part dimensions) is locked in the drawing too and opens in both places together. Not
+ * included either: the retaining lip, which the engine sets per material so that the case holds the phone.
+ */
+const DIRECT_EDIT = /^(fit\.clearance[XYZ]|construction\.relief\.(depth|margin|notchWidth)|camera\.openings\.[^.]+\.(diameter|width|height|clearance|offset\.[01])|openings\.[^.]+\.(length|height))$/;
+const directEdit = (st: ReleaseState) => isAvailable('engineering.dimension-edit', st);
+const OPENING_EDITS: readonly string[] = ['diameter', 'width', 'height', 'clearance', 'offset'];
+const RELIEF_EDITS: readonly string[] = ['depth', 'margin', 'notchWidth'];
+const FIT_EDITS: readonly string[] = ['clearanceX', 'clearanceY', 'clearanceZ'];
+
 /** Why a dimension that drives this path cannot be edited in this release (null = editable). */
 export function dimensionLock(path: string, st: ReleaseState): string | null {
   const id = pathFeature(path);
-  if (!id || isAvailable(id, st)) return null;
+  if (!id || isAvailable(id, st) || (directEdit(st) && feature(id).stage === null && DIRECT_EDIT.test(path))) return null;
   const x = feature(id);
   return x.stage !== null && x.visibility === 'public' ? `Shown for reference. Editing it comes with ${x.name.toLowerCase()} (goal ${x.stage}).` : 'Shown for reference; this value is set automatically.';
 }
@@ -114,7 +127,22 @@ export function shellDefaults(style: CaseStyleId, materialId: string): Pick<Case
 
 const CAMERA_PARAMS = ['cameraShape', 'cameraOpening', 'cameraCornerRadius', 'cameraProtection', 'cameraClearance', 'cameraRingWidth'] as const;
 const CONSTRUCTION = createDefaultDesign().construction;
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** camera openings as released: automatic, or corrected one by one in the 2D drawing (no merged openings, no raised surrounds) */
+const openingsReleased = (c: Design['camera'], st: ReleaseState) => isAvailable('engineering.camera-openings', st)
+  || (c.adjust === 'global' && !Object.keys(c.openings).length && !c.combined.length)
+  || (directEdit(st) && !c.combined.length && Object.values(c.openings).every((o) => Object.entries(o).every(([k, v]) => v === undefined || OPENING_EDITS.includes(k))));
+const fitReleased = (f: Partial<Design['fit']>, st: ReleaseState) => isAvailable('engineering.precision-fit', st)
+  || (Object.keys({ ...DEFAULT_FIT, ...f }) as (keyof typeof DEFAULT_FIT)[]).every((k) => (f[k] ?? DEFAULT_FIT[k]) === DEFAULT_FIT[k] || (directEdit(st) && FIT_EDITS.includes(k)));
+const constructionReleased = (c: Design['construction'], st: ReleaseState) => isAvailable('engineering.construction', st)
+  || ((Object.keys(CONSTRUCTION) as (keyof typeof CONSTRUCTION)[]).every((k) => k === 'relief' || c[k] === CONSTRUCTION[k])
+    && (Object.keys(CONSTRUCTION.relief) as (keyof typeof CONSTRUCTION.relief)[]).every((k) => c.relief[k] === CONSTRUCTION.relief[k] || (directEdit(st) && RELIEF_EDITS.includes(k))));
+/** button and port openings (room around the hardware) */
+const buttonPortsReleased = (d: Design, st: ReleaseState) => {
+  const o = d.openings;
+  return !o || isAvailable('engineering.construction', st) || Object.values(o).every((x) => Object.values(x).every((v) => v === undefined || directEdit(st)));
+};
+/** part dimensions that are still locked in this release */
+const lockedPartDimensions = (st: ReleaseState): readonly (typeof MULTIPART_DIMENSIONS)[number][] => (isAvailable('multipart.dimensions', st) ? [] : MULTIPART_DIMENSIONS);
 
 export interface Violation { featureId: string; detail: string }
 
@@ -139,11 +167,9 @@ export function designViolations(d: Design, st: ReleaseState): Violation[] {
   if (!auto('wall', sh.wall) || !auto('back', sh.back)) need('shell.thickness', 'custom wall or back thickness');
   if (p.edgeShape !== defaultParams.edgeShape) need('shell.edges', 'a custom edge form');
   if (!CAMERA_PARAMS.every((k) => auto(k))) need('camera.protection-shape', 'custom camera protection');
-  if (d.camera.adjust !== 'global' || Object.keys(d.camera.openings).length || d.camera.combined.length) need('engineering.camera-openings', 'edited camera openings');
-  if (!same({ ...DEFAULT_FIT, ...d.fit }, DEFAULT_FIT) || !auto('clearanceAdjust')) need('engineering.precision-fit', 'custom fit values');
-  const constructionAuto = (Object.keys(CONSTRUCTION) as (keyof typeof CONSTRUCTION)[]).every((k) => k === 'relief' || d.construction[k] === CONSTRUCTION[k])
-    && (Object.keys(CONSTRUCTION.relief) as (keyof typeof CONSTRUCTION.relief)[]).every((k) => d.construction.relief[k] === CONSTRUCTION.relief[k]);
-  if (!constructionAuto || !auto('lipOverhang') || !auto('screenLip')) need('engineering.construction', 'manual construction settings');
+  if (!openingsReleased(d.camera, st)) need('engineering.camera-openings', 'edited camera openings');
+  if (!fitReleased(d.fit, st) || !auto('clearanceAdjust')) need('engineering.precision-fit', 'custom fit values');
+  if (!constructionReleased(d.construction, st) || !buttonPortsReleased(d, st) || !auto('lipOverhang') || !auto('screenLip')) need('engineering.construction', 'manual construction settings');
   if (p.pattern !== 'none' && d.style !== 'lattice') {
     need(patternFeature(p.pattern), `the ${p.pattern} pattern`);
     const m = patternModeFeature(p.patternMode);
@@ -165,7 +191,7 @@ export function designViolations(d: Design, st: ReleaseState): Violation[] {
     need('multipart.view', 'a multi-part case');
     for (const [id, o] of Object.entries(assembly.components ?? {})) {
       if (typeof o?.materialId === 'string') need(materialFeature(o.materialId), `the material of the part “${id}”`);
-      if (MULTIPART_DIMENSIONS.some((k) => o?.[k] !== undefined && !(k === 'method' && o[k] === 'auto'))) need('multipart.dimensions', `custom dimensions for the part “${id}”`);
+      if (lockedPartDimensions(st).some((k) => o?.[k] !== undefined && !(k === 'method' && o[k] === 'auto'))) need('multipart.dimensions', `custom dimensions for the part “${id}”`);
     }
   }
   return out;
@@ -212,9 +238,10 @@ export function compatibleCopy(d: Design, st: ReleaseState): Design {
   if (!can(materialFeature(c.materialId))) c.materialId = base.materialId;
   if (!can(styleFeature(c.style))) c.style = 'slim';
   c.params = automaticParams(c, st);
-  if (!can('engineering.camera-openings')) c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
-  if (!can('engineering.precision-fit')) { c.fit = { ...DEFAULT_FIT }; }
-  if (!can('engineering.construction')) { c.construction = structuredClone(CONSTRUCTION); }
+  if (!openingsReleased(c.camera, st)) c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
+  if (!fitReleased(c.fit, st)) { c.fit = { ...DEFAULT_FIT }; }
+  if (!buttonPortsReleased(c, st)) delete c.openings;
+  if (!constructionReleased(c.construction, st)) { c.construction = structuredClone(CONSTRUCTION); }
   if (c.params.pattern !== 'none' && c.style !== 'lattice' && !can(patternFeature(c.params.pattern))) c.params.pattern = 'none';
   c.layers = c.layers
     .filter((l) => can(layerFeature(l.type)))
@@ -225,7 +252,7 @@ export function compatibleCopy(d: Design, st: ReleaseState): Design {
     const a = (c as { assembly?: { components?: Record<string, Record<string, unknown>> } }).assembly;
     for (const o of Object.values(a?.components ?? {})) {
       if (typeof o.materialId === 'string' && !can(materialFeature(o.materialId))) delete o.materialId;
-      if (!can('multipart.dimensions')) for (const k of MULTIPART_DIMENSIONS) delete o[k];
+      for (const k of lockedPartDimensions(st)) delete o[k];
     }
   }
   return c;

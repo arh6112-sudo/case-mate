@@ -165,11 +165,13 @@ describe('direct dimension editing changes the real geometry', () => {
 });
 
 describe('release management: the public 2D viewer edits only released parameters (owner decision 2026-12-14)', () => {
-  it('every driving dimension maps to a feature; at the preview none is editable, at goal 2 the shell thickness is', async () => {
+  it('fit corrections are editable in the preview; the lip and everything a later goal unlocks are not', async () => {
     const { BASELINE } = await import('@/data/release/state');
     const { dimensionLock, pathFeature } = await import('@/engine/release/eligibility');
     const { FEATURES } = await import('@/data/release/features');
     const all = FEATURES.map((f) => f.id);
+    const LOCKED = /^params\.|\.(protection|surroundWidth)$|^assembly\./;
+    const off = { ...BASELINE, disabledFeatures: ['engineering.dimension-edit'] };
     for (const [phoneId, opening] of [['apple-iphone-17-pro', 'single'], ['samsung-galaxy-s25-ultra', 'separate']] as const) {
       for (const materialId of ['tpu-95a', 'pla']) {
         const { ctx } = await build({ phoneId, materialId }, { cameraOpening: opening });
@@ -177,14 +179,18 @@ describe('release management: the public 2D viewer edits only released parameter
         expect(driving.length).toBeGreaterThan(0);
         for (const d of driving) {
           expect(pathFeature(d.binding!.path), d.binding!.path).not.toBeNull();
-          expect(dimensionLock(d.binding!.path, BASELINE), d.id).not.toBeNull();
-          expect(dimensionLock(d.binding!.path, { ...BASELINE, stage: 10, approvedFeatures: all }) === null, d.id).toBe(pathFeature(d.binding!.path) === 'shell.thickness'); // the others are unassigned (automatic)
+          expect(dimensionLock(d.binding!.path, BASELINE) !== null, `${d.id} ${d.binding!.path}`).toBe(LOCKED.test(d.binding!.path));
+          expect(dimensionLock(d.binding!.path, off), d.id).not.toBeNull();
+          expect(dimensionLock(d.binding!.path, { ...off, stage: 10, approvedFeatures: all }) === null, d.id).toBe(pathFeature(d.binding!.path) === 'shell.thickness'); // the others are unassigned (automatic)
         }
       }
     }
     const goal2 = { ...BASELINE, stage: 2, approvedFeatures: all };
+    expect(dimensionLock('params.wall', off)).toContain('goal 2');
     expect(dimensionLock('params.wall', BASELINE)).toContain('goal 2');
+    expect(dimensionLock('openings.btn:pwr.length', BASELINE)).toBeNull();
+    expect(dimensionLock('assembly.components.main-contour.height', BASELINE)).toContain('goal 2');
     expect(dimensionLock('params.wall', goal2)).toBeNull();
-    expect(dimensionLock('fit.clearanceX', goal2)).not.toBeNull(); // unassigned: stays automatic
+    expect(dimensionLock('params.lipOverhang', goal2)).not.toBeNull(); // unassigned: stays automatic
   });
 });
