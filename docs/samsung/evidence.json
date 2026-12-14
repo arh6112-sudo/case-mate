@@ -1,0 +1,37 @@
+{
+  "note": "Read from the line geometry of Samsung's 1:1 accessory drawings, independently of data/phones. mm. Back view: x from the left edge, y from the top edge. Heights: from the flat back. Keys: centre from the top edge, length, width across the side. Bottom: x from the centre line, positive to the right looking at the screen.",
+  "documents": {
+    "S26": { "title": "MPP Cover Guide, Galaxy S26 series", "file": "MPP Cover Guide_S26 Series_260122_F.pdf", "date": "2025-12-24" },
+    "S25": { "title": "Reference doc for accessories, Galaxy S25 series", "file": "Reference+doc_for_accessories_S25_series_250521.pdf", "date": "2025-01-13" }
+  },
+  "phones": {
+    "samsung-galaxy-s26-ultra": { "doc": "S26", "page": 3, "body": [78.06, 163.57, 7.94], "corner": [7.61, 7.61, 7.61, 7.62], "cornerX": { "0.5": 5.04, "1": 3.90, "2": 2.47, "4": 0.93, "6": 0.24, "8": 0.02 },
+      "island": [4.16, 25.55, 4.16, 61.96], "mainRings": [[14.86, 14.86, 16.90], [14.86, 33.06, 16.90], [14.86, 51.26, 16.90]], "sideRings": { "sensor-1": [32.86, 14.86, 9.71], "lens-4": [32.86, 33.06, 9.71] }, "flash": [32.86, 23.96, 3.90],
+      "planes": [["Flat back, full height of the phone", 0], ["Island, first step", 0.50], ["Island, second step", 1.09], ["Island, third step", 1.25], ["Right-hand rings (sensor ring, lens 4), top", 1.53], ["Island, start of the rounded top edge", 2.15], ["Camera island, top", 2.65], ["Main rings, top of the straight wall", 4.24], ["Main rings, highest point", 4.44]],
+      "islandTop": 2.65, "ringTop": 4.44, "sideRingTop": 1.53, "vol": [40.94, 20.14, 2.57], "pwr": [67.12, 13.50, 2.57], "keyOffset": 0.00, "usb": [8.78, 3.00], "portOffset": 0.00, "speaker": [-17.5, 10.16, 1.36], "mic": [7.24, 1.36], "pen": [-32.98, 6.00, 2.41],
+      "open": ["The 4.44 mm ring height is far more than on the five other phones (1.89 to 3.20 mm). Both side views agree, but nobody has measured it on a phone."] },
+    "samsung-galaxy-s26-plus": { "doc": "S26", "page": 2, "body": [75.79, 158.45, 7.35], "corner": [7.81, 7.81, 7.80, 7.80], "cornerX": { "0.5": 5.16, "1": 4.02, "2": 2.59, "4": 1.01, "6": 0.26, "8": 0.01 },
+      "island": [3.35, 23.65, 3.40, 56.12], "mainRings": [[13.50, 13.51, 15.00], [13.50, 29.76, 15.00], [13.50, 46.01, 15.00]], "sideRings": {}, "flash": [29.00, 21.64, 4.30],
+      "planes": [["Flat back, full height of the phone", 0], ["Island, lower edge of its side wall", 0.42], ["Island, first step", 0.86], ["Island, second step", 1.02], ["Island, start of the rounded top edge", 1.42], ["Camera island, top", 1.92], ["Main rings, highest point", 3.20]],
+      "islandTop": 1.92, "ringTop": 3.20, "vol": [36.02, 20.10, 2.57], "pwr": [62.20, 13.46, 2.57], "keyOffset": 0.00, "usb": [8.78, 3.00], "portOffset": 0.15, "speaker": [16.8, 10.16, 1.36], "mic": [-7.08, 1.37],
+      "open": ["Island and ring height were corrected on 2026-12-14 (see below). Confirm 3.20 mm on a phone first."] },
+    "samsung-galaxy-s26": { "doc": "S26", "page": 1, "body": [71.68, 149.55, 7.24], "corner": [7.61, 7.60, 7.61, 7.61], "cornerX": { "0.5": 5.04, "1": 3.90, "2": 2.46, "4": 0.94, "6": 0.24, "8": 0.02 },
+      "island": [3.70, 24.00, 3.73, 56.09], "mainRings": [[13.85, 13.85, 15.00], [13.85, 29.91, 15.00], [13.85, 45.97, 15.00]], "sideRings": {}, "flash": [29.35, 21.88, 4.30],
+      "planes": [["Flat back, full height of the phone", 0], ["Island, lower edge of its side wall", 0.45], ["Island, first step", 0.86], ["Island, second step", 1.02], ["Island, start of the rounded top edge", 1.42], ["Camera island, top", 1.92], ["Main rings, highest point", 3.20]],
+      "islandTop": 1.92, "ringTop": 3.20, "vol": [35.82, 20.26, 2.73], "pwr": [62.00, 13.62, 2.73], "keyOffset": 0.00, "usb": [8.78, 3.00], "portOffset": 0.13, "speaker": [16.95, 10.16, 1.36], "mic": [-6.83, 1.37],
+      "open": ["Island and ring height were corrected on 2026-12-14 (see below). Confirm 3.20 mm on a phone first."] },
+    "samsung-galaxy-s25-ultra": { "doc": "S25", "page": 3, "body": [77.65, 162.83, 8.25], "corner": [5.24, 5.23, 5.23, 5.25], "cornerX": { "0.5": 3.12, "1": 2.18, "2": 1.14, "4": 0.22, "6": 0.01, "8": 0.00 },
+      "island": null, "mainRings": [[14.18, 14.18, 16.35], [14.18, 32.43, 16.35], [14.18, 50.68, 16.35]], "sideRings": { "sensor-1": [30.98, 14.18, 9.72], "lens-4": [30.98, 32.43, 9.72] }, "flash": [30.98, 23.31, 3.90],
+      "planes": [["Flat back, full height of the phone", 0], ["Right-hand rings (sensor ring, lens 4), top", 1.55], ["Main rings, highest point", 2.45]],
+      "islandTop": null, "ringTop": 2.45, "sideRingTop": 1.55, "vol": [41.60, 21.10, 2.67], "pwr": [67.40, 11.67, 2.64], "keyOffset": 0.21, "usb": [9.39, 3.61], "portOffset": 0.01, "speaker": [-16.55, 10.16, 1.36], "mic": [7.86, 1.41], "pen": [-32.58, 7.07, 2.51],
+      "open": ["The corner radius was 9 mm in an earlier profile and is 5.2 mm from the drawing. Print the corner test piece from the test kit before a full case."] },
+    "samsung-galaxy-s25-plus": { "doc": "S25", "page": 2, "body": [75.79, 158.43, 7.35], "corner": [9.39, 9.37, 9.36, 9.38], "cornerX": { "0.5": 6.60, "1": 5.28, "2": 3.61, "4": 1.72, "6": 0.71, "8": 0.20 },
+      "island": null, "mainRings": [[12.92, 12.92, 15.42], [12.92, 29.90, 15.42], [12.92, 46.88, 15.42]], "sideRings": {}, "flash": [27.68, 21.41, 4.30],
+      "planes": [["Flat back, full height of the phone", 0], ["Main rings, highest point", 1.90]],
+      "islandTop": null, "ringTop": 1.90, "vol": [38.39, 20.06, 2.37], "pwr": [63.39, 11.10, 2.37], "keyOffset": 0.25, "usb": [9.39, 3.61], "portOffset": 0.19, "speaker": [16.8, 10.2, 1.4], "mic": [-7.08, 1.41], "open": [] },
+    "samsung-galaxy-s25": { "doc": "S25", "page": 1, "body": [70.46, 146.92, 7.25], "corner": [8.69, 8.69, 8.67, 8.67], "cornerX": { "0.5": 5.90, "1": 4.69, "2": 3.15, "4": 1.39, "6": 0.48, "8": 0.09 },
+      "island": null, "mainRings": [[12.60, 12.59, 14.56], [12.60, 28.65, 14.56], [12.60, 44.71, 14.56]], "sideRings": {}, "flash": [26.78, 20.62, 4.30],
+      "planes": [["Flat back, full height of the phone", 0], ["Main rings, highest point", 1.89]],
+      "islandTop": null, "ringTop": 1.89, "vol": [36.69, 20.10, 2.37], "pwr": [61.69, 11.10, 2.37], "keyOffset": 0.23, "usb": [9.39, 3.61], "portOffset": 0.21, "speaker": [16.8, 10.2, 1.4], "mic": [-7.06, 1.41], "open": [] }
+  }
+}

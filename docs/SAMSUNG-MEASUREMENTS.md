@@ -31,8 +31,8 @@ Coordinates, all in mm:
 | Main rings, diameter | 14.56 | 15.42 | 16.35 | 15.00 | 15.00 | 16.90 |
 | Main rings, x | 12.60 | 12.92 | 14.18 | 13.85 | 13.50 | 14.86 |
 | Main rings, y | 12.60 / 28.66 / 44.72 | 12.92 / 29.90 / 46.88 | 14.18 / 32.43 / 50.68 | 13.85 / 29.91 / 45.97 | 13.51 / 29.76 / 46.01 | 14.86 / 33.06 / 51.26 |
-| Island height | – | – | – | 1.06 | 1.06 | 2.65 |
-| Main ring height | 1.89 | 1.90 | 2.45 | 2.34 | 2.34 | 4.44 |
+| Island height | – | – | – | 1.92 | 1.92 | 2.65 |
+| Main ring height | 1.89 | 1.90 | 2.45 | 3.20 | 3.20 | 4.44 |
 | Flash, x; y; diameter | 26.78; 20.63; 4.30 | 27.68; 21.41; 4.30 | 30.98; 23.30; 3.90 | 29.35; 21.88; 4.30 | 29.00; 21.64; 4.30 | 32.86; 23.96; 3.90 |
 | Sensor ring, x; y; diameter | – | – | 30.98; 14.18; 9.72 | – | – | 32.86; 14.86; 9.71 |
 | Lens 4, x; y; diameter | – | – | 30.98; 32.43; 9.72 | – | – | 32.86; 33.06; 9.71 |
@@ -51,8 +51,10 @@ Coordinates, all in mm:
   that radius, so the corner fit needs a printed check.
 * **S26 Ultra corrections.** The upper right ring holds two small windows: it is a sensor, not a lens. The earlier
   profile, taken from a product picture, called it a lens and had the main rings 1.2 mm too small.
-* **S26 Ultra ring height.** 4.44 mm appears in both side views. It is far more than on the other models; check it on a
-  phone before selling cases for it.
+* **S26 Ultra ring height.** 4.44 mm is the top of the metal rings of the three main lenses above the flat back, in both
+  side views. The island ends at 2.65. Check it on a phone before selling cases for it.
+* **S26 and S26+ heights corrected on 2026-12-14.** Island 1.06 → 1.92, rings 2.34 → 3.20. The old values were measured
+  from a step of the island instead of the flat back. One sheet per phone, with the second reading: [docs/samsung](samsung/README.md).
 * Not stored in the profiles: top microphones and the SIM tray.
 
 ## Readiness
@@ -62,6 +64,7 @@ been fitted to a phone. Approval is the owner's decision.
 
 | Model | Drawing data | Check first |
 |---|---|---|
-| Galaxy S25, S25+, S26, S26+ | ready | PLA retention is marginal (0.11 to 0.12 mm): print a sample, or offer TPU / PETG first |
-| Galaxy S25 Ultra | ready | the corner radius changed from 9 to 5.2 mm: check the corner fit |
+| Galaxy S25, S25+ | ready | PLA uses spring arms that have not been printed ([PLA-RETENTION.md](PLA-RETENTION.md)): print a sample, or offer TPU / PETG first |
+| Galaxy S26, S26+ | ready, with a reservation | confirm the corrected 3.20 mm ring height on a phone; PLA as above |
+| Galaxy S25 Ultra | ready | the corner radius changed from 9 to 5.2 mm: check the corner fit with C1 and C2 of the [test kit](physical-testing/TESTING.md) |
 | Galaxy S26 Ultra | ready, with a reservation | confirm the 4.44 mm ring height on a phone |

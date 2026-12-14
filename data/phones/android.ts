@@ -99,13 +99,14 @@ export const samsungPhones: PhoneProfile[] = [
     vol: [40.94, 20.14, 2.57], pwr: [67.12, 13.5, 2.57],
     usb: [0, 8.78, 3.0], spk: [-17.5, 10.16, 1.36], mic: [7.24, 1.36], pen: [-32.98, 6.0, 2.41],
     protrusion: { 'lens-4': 1.53, 'sensor-1': 1.53 } }),
-  // S26 / S26+ sheets: pill island (outer outline), three Ø15.00 rings, flash Ø4.30 outside; island top 1.06 mm, ring tops 2.34 mm.
+  // S26 / S26+ sheets: pill island (outer outline), three Ø15.00 rings, flash Ø4.30 outside; island top 1.92 mm, ring tops 3.20 mm above the flat
+  // back (full-height line in both side views). Until 2026-12-14 these were 1.06 / 2.34: measured from a step of the island by mistake.
   fromSheet(phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 7.8, e: 1.4, buttons: [],
-    cam: { island: [3.35, 23.65, 3.4, 56.12, 10.14], bump: 2.34, plateau: 1.06, lenses: [[13.5, 13.51, 15], [13.5, 29.76, 15], [13.5, 46.01, 15]], flash: [[29.0, 21.64, 4.3]] } }), {
+    cam: { island: [3.35, 23.65, 3.4, 56.12, 10.14], bump: 3.2, plateau: 1.92, lenses: [[13.5, 13.51, 15], [13.5, 29.76, 15], [13.5, 46.01, 15]], flash: [[29.0, 21.64, 4.3]] } }), {
     sheet: 'p. 2 "Galaxy S26+", 2025-12-24',
     vol: [36.02, 20.1, 2.57], pwr: [62.2, 13.46, 2.57], usb: [0, 8.78, 3.0], spk: [16.8, 10.16, 1.36], mic: [-7.08, 1.37] }),
   fromSheet(phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 7.6, e: 1.4, buttons: [],
-    cam: { island: [3.7, 24.0, 3.73, 56.09, 10.15], bump: 2.34, plateau: 1.06, lenses: [[13.85, 13.85, 15], [13.85, 29.91, 15], [13.85, 45.97, 15]], flash: [[29.35, 21.88, 4.3]] } }), {
+    cam: { island: [3.7, 24.0, 3.73, 56.09, 10.15], bump: 3.2, plateau: 1.92, lenses: [[13.85, 13.85, 15], [13.85, 29.91, 15], [13.85, 45.97, 15]], flash: [[29.35, 21.88, 4.3]] } }), {
     sheet: 'p. 1 "Galaxy S26", 2025-12-24',
     vol: [35.82, 20.26, 2.73], pwr: [62.0, 13.62, 2.73], usb: [0, 8.78, 3.0], spk: [16.95, 10.16, 1.36], mic: [-6.83, 1.37] }),
   phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),
