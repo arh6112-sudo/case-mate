@@ -19,7 +19,7 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | validation.basic | Printability check | full | ready | available | available | keep-active | any | Checks panel, StatusBar | – | – | engine/validation/validate.ts, engine/validation/exportBlockers.ts | tests/v2.test.ts |
 | printers.selection | Printer selection | full | ready | available | available | keep-active | any | /printers, Printer panel | – | – | components/panels/AdvancedPanels.tsx, data/printers/index.ts | tests/release.test.ts |
 | engineering.drawing-2d | 2D engineering viewer | full | ready | available | available | keep-active | any | TopBar 3D / 2D / Split, Views, Dimensions | – | – | components/drawing/DrawingWorkspace.tsx, engine/drawing/dimensions.ts | tests/release.test.ts, tests/drawing.test.ts, e2e/preview.spec.ts |
-| multipart.view | Separate case parts | full | needs-approval | awaiting-approval | awaiting-approval | owner-decision | any | Parts panel, Exploded view | – | – | services/multipartAccess.ts, components/panels/ComponentsPanel.tsx, engine/assembly | tests/release.test.ts, tests/assembly.test.ts, e2e/multipart.spec.ts |
+| multipart.view | Separate case parts | full | ready | available | available | keep-active | any | Parts panel, Exploded view | – | – | services/multipartAccess.ts, components/panels/ComponentsPanel.tsx, engine/assembly | tests/release.test.ts, tests/assembly.test.ts, e2e/multipart.spec.ts |
 
 ## 1. Official launch ($5,000)
 
@@ -31,7 +31,7 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | export.stl | STL export | full | ready | coming-soon | available | keep-active | any | /export, Export panel | authorize_export | – | engine/export/stl.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/launch.spec.ts |
 | export.3mf | Multicolour 3MF export | full | ready | coming-soon | available | keep-active | any | /export, Export panel | authorize_export | – | engine/export/threemf.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/launch.spec.ts |
 | commerce.subscriptions | Subscriptions and export credits | blocked | needs-approval | coming-soon | awaiting-approval | implement | any | /pricing, /account | create-checkout, stripe-webhook, authorize_export | – | services/billing.ts, data/commerce/plans.ts, supabase/migrations/005_commerce.sql | tests/billing.test.ts, tests/sql.test.ts |
-| multipart.export | Separate part files | full | needs-approval | awaiting-approval | awaiting-approval | owner-decision | any | Parts panel downloads | authorize_export | multipart.view | services/multipartExport.ts, engine/export/multipart.ts | tests/release.test.ts, tests/assembly-export.test.ts, tests/billing.test.ts |
+| multipart.export | Separate part files | full | needs-approval | coming-soon | awaiting-approval | lock | any | Parts panel downloads | authorize_export | multipart.view | services/multipartExport.ts, engine/export/multipart.ts | tests/release.test.ts, tests/assembly-export.test.ts, tests/billing.test.ts |
 
 ## 2. Advanced customization ($7,000)
 
@@ -41,7 +41,7 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | shell.thickness | Wall and back thickness | full | needs-approval | coming-soon | coming-soon | lock | any | Style panel, Properties panel | – | – | components/panels/CategoryPanels.tsx, components/panels/PropertiesPanel.tsx | tests/release.test.ts |
 | shell.edges | Edge forms | full | needs-approval | coming-soon | coming-soon | lock | any | Style panel, Properties panel | – | – | components/panels/CategoryPanels.tsx | tests/release.test.ts |
 | camera.protection-shape | Camera protection shapes | full | needs-approval | coming-soon | coming-soon | lock | any | Camera panel, Style panel, Properties panel | – | – | components/panels/controls.tsx, components/panels/CameraEditor.tsx | tests/release.test.ts |
-| multipart.dimensions | Part dimensions | full | needs-approval | awaiting-approval | awaiting-approval | owner-decision | any | Parts panel dimensions | – | multipart.view | store/assembly.ts, engine/assembly/tolerance.ts | tests/release.test.ts, tests/assembly.test.ts |
+| multipart.dimensions | Part dimensions | full | needs-approval | coming-soon | coming-soon | lock | any | Parts panel dimensions | – | multipart.view | store/assembly.ts, engine/assembly/tolerance.ts | tests/release.test.ts, tests/assembly.test.ts |
 
 ## 3. Personalization ($10,000)
 

@@ -21,7 +21,8 @@ Prices are in `data/commerce/plans.ts` (site) and `supabase/functions/_shared/pr
 
 Owner decision of 2026-12-14: exporting a case downloads one ZIP with an STL per physical part, the complete 3MF, the part information and an assembly guide.
 
-- The feature id is `multipart.export`. It needs stage 1 and administrator approval of both `multipart.view` and `multipart.export`. The browser and `authorize_export` check this separately.
+- The feature id is `multipart.export`. It needs stage 1 and an administrator approval; switching off `multipart.view` closes it too. The browser, the geometry worker and `authorize_export` each check this.
+- A single component is requested as `part`, a multipart 3MF as `package`. Once the package is open, the plain STL and 3MF buttons disappear: they would contain the main body only.
 - `requestExportAccess('package', { parts })` makes one reservation for the whole package. If building the ZIP fails, the reservation is cancelled and nothing is counted. A retry or a double click reuses the same request.
 
 The counting rules are settings in the database. The defaults are **proposed and not approved yet** (OWNER-DECISIONS.md, section B).
