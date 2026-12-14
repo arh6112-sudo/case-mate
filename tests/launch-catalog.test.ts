@@ -46,7 +46,7 @@ describe('launch catalog', () => {
     for (const p of builtinPhones) {
       const st = { ...BASELINE, stage: 10 };
       if (p.verification === 'demonstration') {
-        expect(deviceExportProblem(p, st), p.id).toMatch(/estimated/);
+        expect(deviceExportProblem(p, st), p.id).toMatch(/files for printing are not released/);
         expect(deviceExportProblem(p, { ...st, approvedDevices: [p.id] }), p.id).toBeNull();
       } else expect(deviceExportProblem(p, st), p.id).toBeNull();
     }
