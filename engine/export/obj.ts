@@ -1,4 +1,5 @@
 import type { ExportMeshes } from '@/types/engine';
+import { coord } from './threemf';
 
 /** Wavefront OBJ + MTL with one object per colour, or per part and colour (millimetres). */
 export function toOBJ(meshes: Pick<ExportMeshes, 'groups'>, name: string): { obj: string; mtl: string } {
@@ -11,7 +12,7 @@ export function toOBJ(meshes: Pick<ExportMeshes, 'groups'>, name: string): { obj
     mtl.push(`newmtl ${mat}`, `Kd ${r.toFixed(4)} ${gg.toFixed(4)} ${b.toFixed(4)}`, '');
     lines.push(`o ${g.name.replace(/\s+/g, '_')}`, `usemtl ${mat}`);
     const p = g.mesh.positions;
-    for (let i = 0; i < p.length; i += 3) lines.push(`v ${p[i].toFixed(4)} ${p[i + 1].toFixed(4)} ${p[i + 2].toFixed(4)}`);
+    for (let i = 0; i < p.length; i += 3) lines.push(`v ${coord(p[i])} ${coord(p[i + 1])} ${coord(p[i + 2])}`);
     const idx = g.mesh.indices;
     for (let t = 0; t < idx.length; t += 3) lines.push(`f ${idx[t] + offset} ${idx[t + 1] + offset} ${idx[t + 2] + offset}`);
     offset += p.length / 3;

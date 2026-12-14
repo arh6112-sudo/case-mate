@@ -8,7 +8,7 @@ import { toOBJ } from '@/engine/export/obj';
 import { toGLB } from '@/engine/export/glb';
 import { fileProblem } from '@/engine/export/verify';
 import { partFileNames } from '@/engine/export/package';
-import { assertClosed } from '@/engine/export/multipart';
+import { assertClosed, assertMeshClosed } from '@/engine/export/multipart';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { FINISH_PARAMS } from '@/engine/rendering/finishes';
 import { serializeProject } from '@/engine/export/project';
@@ -95,6 +95,7 @@ async function build(design: Design, format: ExportFormat, current: () => Promis
   if (blockers.length) throw new Error(`Export blocked: ${blockers[0]}`);
   exportStep('Generating the case in final quality');
   const meshes = await exportGeometry(design, feature);
+  if (!design.assembly?.enabled) assertMeshClosed([meshes.combined, ...meshes.groups.map((g) => g.mesh)]);
   exportStep('Writing the file');
   if (format === 'obj') return buildOBJ(design, meshes);
   if (format === 'stl') return { name: `${name}.stl`, type: 'model/stl', data: new Uint8Array(toBinarySTL(meshes.combined, design.name)) };

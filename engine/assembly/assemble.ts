@@ -3,7 +3,7 @@
  * Contact between mating faces is expected; only a shared VOLUME counts as interference.
  */
 import type { M, Wasm } from '../geometry/manifold';
-import { checkWatertight, fileDefects, toMeshData } from '../geometry/mesh';
+import { checkWatertight, fileDefects, flipFlatTriangles, toMeshData } from '../geometry/mesh';
 import { prism } from '../geometry/shapes';
 import type { CaseBuild } from '../geometry/case';
 import type { AssemblyComponent, AssemblyExport, AssemblyResult, ComponentCheck, Transform } from '@/types/assembly';
@@ -73,17 +73,21 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
 /** Clean-up tolerances (mm) for manufacturing meshes, tried in order. 5 µm is what the one-piece case uses. */
 const CLEAN_STEPS = [0.005, 0.01, 0.02];
 
+const clean = (mesh: MeshData) => { const d = fileDefects(mesh); return !d.openEdges && !d.degenerate; };
+
 /**
  * Manufacturing mesh of a solid. Where offsets and pockets meet, the kernel leaves slivers thinner than a file can
- * express; strict readers then see collapsed triangles or an open edge. They are merged away, and the result is checked
+ * express; strict readers then see collapsed triangles or an open edge. They are merged away, remaining flat triangles are
+ * turned over, and the result is checked
  * the way a file reader sees it. If no step is clean the last one is returned and the export refuses it when not closed.
  */
 export function manufacturingMesh(m: M): MeshData {
   let mesh: MeshData | null = null;
   for (const tol of CLEAN_STEPS) {
     mesh = toMeshData(m.asOriginal().simplify(tol), false);
-    const d = fileDefects(mesh);
-    if (!d.openEdges && !d.degenerate) break;
+    if (clean(mesh)) break;
+    mesh = flipFlatTriangles(mesh);
+    if (clean(mesh)) break;
   }
   return mesh!;
 }
