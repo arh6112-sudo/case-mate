@@ -1,63 +1,188 @@
 /**
- * Internal fit coupons (always validated) and the representative multipart export fixtures in docs/audit/multipart
- * (written only with MULTIPART_FIXTURES=1, so ordinary test runs never touch the repository).
+ * Test pieces of the physical validation kit, the example manufacturing ZIPs and the attachment review.
+ * The geometry is generated and validated on every run; files are written to docs/audit/multipart only with
+ * MULTIPART_FIXTURES=1, so ordinary test runs never touch the repository.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { exportMeshes } from '@/engine/pipeline';
+import { unzipSync, zipSync, strToU8 } from 'fflate';
+import { exportMeshes, generate } from '@/engine/pipeline';
+import { scoped } from '@/engine/geometry/manifold';
+import { buildCase } from '@/engine/geometry/case';
+import { QUALITY, prism } from '@/engine/geometry/shapes';
+import { resolveConstruction } from '@/engine/geometry/construction';
+import { resolveCameraLayout } from '@/engine/camera/layout';
 import { fitCoupons } from '@/engine/assembly/coupons';
-import { slugPart } from '@/engine/export/multipart';
+import { armStrip, cornerGauge, cornerPiece, frameTest } from '@/engine/assembly/testPieces';
 import { packageFromMeshes } from '@/services/multipartExport';
 import { toBinarySTL } from '@/engine/export/stl';
 import { createDefaultDesign } from '@/data/defaults';
-import { builtinMaterials } from '@/data/materials';
-import { builtinPhones } from '@/data/phones';
+import type { Design } from '@/types/design';
+import type { MeshData } from '@/types/engine';
 // @ts-expect-error untyped ESM helper (plain JS, intentionally independent of the product code)
 import { validateBytes } from '../scripts/validate-mesh.mjs';
+import { resultsCsv, resultsXlsx, type ResultRow } from './kit-sheet';
 import { input, wasmP } from './helpers';
 
 const WRITE = process.env.MULTIPART_FIXTURES === '1';
 const DIR = join(__dirname, '..', 'docs', 'audit', 'multipart');
+type Rep = { ok: boolean; objects: { name?: string; problems: string[]; components: number; volume: number; bbox: { size: number[] } }[] };
 
-const FIXTURES = [
-  { phoneId: 'samsung-galaxy-s26-ultra', materialId: 'pla', accent: '#ff7a1a' },
-  { phoneId: 'apple-iphone-16-pro', materialId: 'tpu-95a', accent: '#3a6df0' },
-  { phoneId: 'google-pixel-9-pro', materialId: 'petg', accent: '#2fb36b' },
-];
+const multi = (phoneId: string, materialId: string, contour: Record<string, unknown> = {}, other: Record<string, Record<string, unknown>> = {}): Design =>
+  createDefaultDesign({ phoneId, materialId, assembly: { enabled: true, components: { 'main-contour': contour, ...other } } } as Partial<Design>);
 
-describe('multipart fit coupons (internal)', () => {
-  it('cropped pocket + part at three clearances, valid printable meshes', async () => {
+const files: Record<string, Uint8Array> = {};
+const rows: ResultRow[] = [];
+/** independent check, then keep the file for the kit */
+function keep(path: string, mesh: MeshData, row?: ResultRow) {
+  const data = new Uint8Array(toBinarySTL(mesh, path.split('/').pop()!));
+  const r = validateBytes(data, 'stl') as Rep;
+  expect(r.objects[0].problems, path).toEqual([]);
+  expect(r.objects[0].components, path).toBe(1);
+  files[path] = data;
+  if (row) rows.push(row);
+  return r.objects[0];
+}
+
+const ATTACH = [
+  { id: 'A1', dir: '1_Attachment_rigid', what: 'Main camera contour, Galaxy S26 Ultra', body: 'PLA', part: 'PLA', design: multi('samsung-galaxy-s26-ultra', 'pla'), component: 'main-contour', clearances: [0.1, 0.15, 0.25], method: 'captured' },
+  { id: 'A2', dir: '1_Attachment_rigid', what: 'Main camera contour, Galaxy S25 Ultra', body: 'PETG', part: 'PETG', design: multi('samsung-galaxy-s25-ultra', 'petg'), component: 'main-contour', clearances: [0.1, 0.15, 0.25], method: 'captured' },
+  { id: 'A3', dir: '1_Attachment_rigid', what: 'Smallest part: flash ring, Galaxy S25', body: 'PLA', part: 'PLA', design: multi('samsung-galaxy-s25', 'pla'), component: 'contour-flash-1', clearances: [0.1, 0.15, 0.25], method: 'captured' },
+  { id: 'B1', dir: '2_Attachment_flexible', what: 'Main camera contour with inner flange, Galaxy S26 Ultra', body: 'TPU 95A', part: 'PLA', design: multi('samsung-galaxy-s26-ultra', 'tpu-95a', { materialId: 'pla' }), component: 'main-contour', clearances: [0.04, 0.08, 0.15], method: 'captured' },
+  { id: 'B2', dir: '2_Attachment_flexible', what: 'Main camera contour with snap bead, Galaxy S25 Ultra', body: 'TPU 95A', part: 'PLA', design: multi('samsung-galaxy-s25-ultra', 'tpu-95a', { materialId: 'pla', method: 'snap' }), component: 'main-contour', clearances: [0.04, 0.08, 0.15], method: 'snap' },
+] as const;
+
+describe('physical test pieces', () => {
+  it.each(ATTACH.map((a) => [a.id, a] as const))('%s: pocket samples and their part', async (_id, a) => {
     const wasm = await wasmP;
-    const d = createDefaultDesign({ phoneId: 'samsung-galaxy-s26-ultra', materialId: 'pla', assembly: { enabled: true, components: {} } });
-    const coupons = fitCoupons(wasm, input(d, 'final'), 'main-contour', [0.1, 0.15, 0.25]);
-    expect(coupons).toHaveLength(3);
-    for (const c of coupons) {
-      for (const m of [c.body, c.part]) {
-        const r = validateBytes(new Uint8Array(toBinarySTL(m, 'coupon')), 'stl');
-        expect(r.objects[0].problems).toEqual([]);
-        expect(r.objects[0].components).toBe(1);
-        expect(r.objects[0].bbox.size[0]).toBeLessThan(60);
-      }
-      if (WRITE) {
-        mkdirSync(join(DIR, 'coupons'), { recursive: true });
-        const tag = `${slugPart(d.phoneId)}__${c.componentId}__clearance-${c.clearance.toFixed(2)}`;
-        writeFileSync(join(DIR, 'coupons', `${tag}__body.stl`), new Uint8Array(toBinarySTL(c.body, tag)));
-        writeFileSync(join(DIR, 'coupons', `${tag}__part.stl`), new Uint8Array(toBinarySTL(c.part, tag)));
-      }
+    const c = fitCoupons(wasm, input(a.design, 'final'), a.component, [...a.clearances]);
+    expect(c.map((x) => x.clearance)).toEqual([...a.clearances]);
+    expect(c.every((x) => x.method === a.method)).toBe(true);
+    const vol = c.map((x, i) => keep(`${a.dir}/${a.id}-${i + 1}_pocket_${x.clearance.toFixed(2)}mm_${a.body.replace(' ', '')}.stl`, x.body,
+      { id: `${a.id}-${i + 1}`, what: a.what, material: a.body === a.part ? a.body : `${a.body} pocket, ${a.part} part`, clearance: x.clearance.toFixed(2) }).volume);
+    // more clearance = larger pocket; the part itself is the same for all three, so it is printed once
+    expect(vol[0]).toBeGreaterThan(vol[1]);
+    expect(vol[1]).toBeGreaterThan(vol[2]);
+    const p = c.map((x) => (validateBytes(new Uint8Array(toBinarySTL(x.part, 'p')), 'stl') as Rep).objects[0].volume);
+    expect(Math.max(...p) - Math.min(...p)).toBeLessThan(0.02);
+    keep(`${a.dir}/${a.id}-P_part_${a.part.replace(' ', '')}.stl`, c[0].part);
+  }, 120000);
+
+  it('C: Galaxy S25 Ultra corner gauges and corner pieces', async () => {
+    const wasm = await wasmP;
+    const R = input(createDefaultDesign({ phoneId: 'samsung-galaxy-s25-ultra' })).phone.body.cornerRadius;
+    [R - 1, R, R + 1].forEach((r, i) => keep(`3_Corner_S25_Ultra/C1-${i + 1}_gauge_radius_${r.toFixed(1)}mm.stl`, cornerGauge(wasm, r, 0.05, i + 1),
+      { id: `C1-${i + 1}`, what: `Corner gauge, radius ${r.toFixed(1)} mm${r === R ? ' (profile value)' : ''}`, material: 'PLA or PETG', clearance: '0.05' }));
+    for (const [i, [m, label]] of ([['tpu-95a', 'TPU 95A'], ['petg', 'PETG']] as const).entries()) {
+      const d = input(createDefaultDesign({ phoneId: 'samsung-galaxy-s25-ultra', materialId: m }), 'final');
+      keep(`3_Corner_S25_Ultra/C2-${i + 1}_case_corner_${label.replace(' ', '')}.stl`, cornerPiece(wasm, d, i + 1), { id: `C2-${i + 1}`, what: 'Real case corner with wall and lip', material: label, clearance: resolveConstruction(d.design, d.phone, d.material).dims.cx.toFixed(2) });
     }
+  }, 120000);
+
+  it('D: PLA spring arm and full frames', async () => {
+    const wasm = await wasmP;
+    keep('4_PLA_Retention/D1_spring_arm_PLA.stl', armStrip(wasm, input(multi('samsung-galaxy-s25', 'pla'), 'final')), { id: 'D1', what: 'One spring arm, Galaxy S25 (no phone needed)', material: 'PLA', clearance: '-' });
+    for (const [i, [phoneId, label]] of ([['samsung-galaxy-s25', 'Galaxy_S25'], ['samsung-galaxy-s26', 'Galaxy_S26'], ['apple-iphone-12', 'iPhone_12']] as const).entries()) {
+      const inp = input(multi(phoneId, 'pla'), 'final');
+      const o = keep(`4_PLA_Retention/D2-${i + 1}_frame_${label}_PLA.stl`, frameTest(wasm, inp), { id: `D2-${i + 1}`, what: `Full frame, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: resolveConstruction(inp.design, inp.phone, inp.material).dims.cx.toFixed(2) });
+      expect(o.bbox.size[1]).toBeGreaterThan(inp.phone.body.height); // the whole outline is there
+    }
+  }, 120000);
+
+  it.runIf(WRITE)('writes the kit', () => {
+    const out = join(DIR, 'coupons');
+    const doc = join(__dirname, '..', 'docs', 'physical-testing');
+    rmSync(out, { recursive: true, force: true });
+    rows.sort((a, b) => a.id.localeCompare(b.id));
+    const csv = resultsCsv(rows), xlsx = resultsXlsx(rows);
+    const zip: Record<string, Uint8Array> = { '00_START_HERE.pdf': new Uint8Array(readFileSync(join(doc, 'TESTING.pdf'))), '00_Test_results.xlsx': xlsx, '00_Test_results.csv': strToU8(csv) };
+    for (const [k, v] of Object.entries(files)) { mkdirSync(join(out, k.split('/')[0]), { recursive: true }); writeFileSync(join(out, k), v); zip[k] = v; }
+    writeFileSync(join(doc, 'Test_results.xlsx'), xlsx);
+    writeFileSync(join(doc, 'Test_results.csv'), csv);
+    writeFileSync(join(DIR, 'CASEVO_Physical_Test_Kit.zip'), zipSync(Object.fromEntries(Object.entries(zip).map(([k, v]) => [`CASEVO_Physical_Test_Kit/${k}`, v])), { level: 9, mtime: new Date(2026, 11, 14) }));
+  });
+});
+
+const EXAMPLES = [
+  { name: 'iPhone_17_Pro_Max_TPU-body_PLA-contour', design: multi('apple-iphone-17-pro-max', 'tpu-95a', { materialId: 'pla', color: '#ff7a1a' }) },
+  { name: 'Galaxy_S26_Ultra_PLA', design: multi('samsung-galaxy-s26-ultra', 'pla', { color: '#3a6df0' }) },
+  { name: 'Galaxy_S25_Ultra_PETG', design: multi('samsung-galaxy-s25-ultra', 'petg', { color: '#2fb36b' }) },
+  { name: 'Galaxy_S25_PLA_spring-arms', design: multi('samsung-galaxy-s25', 'pla', { color: '#d4af37' }) },
+];
+describe('example manufacturing ZIPs', () => {
+  it.each(EXAMPLES.map((e) => [e.name, e] as const))('%s: every part once, guide and information included', async (_n, e) => {
+    const wasm = await wasmP;
+    const design = { ...e.design, name: 'Example' };
+    const m = exportMeshes(wasm, input(design, 'final'));
+    const pkg = packageFromMeshes(design, m);
+    const zip = unzipSync(pkg.data);
+    const names = Object.keys(zip);
+    const stl = names.filter((n) => n.endsWith('.stl'));
+    expect(stl).toHaveLength(m.assembly!.components.length); // each physical part has its own STL ...
+    expect(new Set(stl.map((n) => createHash('sha1').update(zip[n]).digest('hex'))).size).toBe(stl.length); // ... and none twice
+    let sum = 0;
+    for (const n of stl) { const r = validateBytes(zip[n], 'stl') as Rep; expect(r.ok, n).toBe(true); expect(r.objects[0].components, n).toBe(1); sum += r.objects[0].volume; }
+    const mf = names.filter((n) => n.endsWith('.3mf'));
+    expect(mf.length).toBeGreaterThan(0);
+    // the 3MF files hold the same parts, once each: same total volume as the STL files
+    for (const n of mf) { const r = validateBytes(zip[n], '3mf') as Rep; expect(r.ok, n).toBe(true); expect(r.objects.reduce((s, o) => s + o.volume, 0) / sum, n).toBeCloseTo(1, 2); }
+    expect(names.some((n) => /\.pdf$/i.test(n))).toBe(true);
+    expect(names.some((n) => /information/i.test(n))).toBe(true);
+    if (WRITE) { mkdirSync(join(DIR, 'examples'), { recursive: true }); writeFileSync(join(DIR, 'examples', `CASEVO_Example_${e.name}.zip`), pkg.data); writeFileSync(join(DIR, 'examples', `CASEVO_Example_${e.name}.contents.txt`), names.join('\n') + '\n'); }
   }, 120000);
 });
 
-describe.skipIf(!WRITE)('multipart export fixtures', () => {
-  for (const f of FIXTURES) {
-    it(f.phoneId, async () => {
-      const wasm = await wasmP;
-      const d = createDefaultDesign({ phoneId: f.phoneId, materialId: f.materialId, name: 'Multipart fixture', assembly: { enabled: true, components: { 'main-contour': { color: f.accent } } } });
-      const m = exportMeshes(wasm, input(d, 'final'));
-      const pkg = packageFromMeshes(d, m);
-      mkdirSync(DIR, { recursive: true });
-      writeFileSync(join(DIR, pkg.name.replace('.zip', `_${f.materialId}.zip`)), pkg.data);
-    }, 120000);
-  }
+/** six Samsungs and the iPhone 17 Pro Max in the three material pairs of the spec */
+const PHONES = ['samsung-galaxy-s26-ultra', 'samsung-galaxy-s26-plus', 'samsung-galaxy-s26', 'samsung-galaxy-s25-ultra', 'samsung-galaxy-s25-plus', 'samsung-galaxy-s25', 'apple-iphone-17-pro-max'];
+const PAIRS = [['pla', 'pla'], ['petg', 'petg'], ['tpu-95a', 'pla']] as const;
+const review: Record<string, unknown>[] = [];
+describe('attachment review', () => {
+  for (const phoneId of PHONES) for (const [bodyMat, partMat] of PAIRS) it(`${phoneId} ${bodyMat} + ${partMat}`, async () => {
+    const wasm = await wasmP;
+    const d0 = multi(phoneId, bodyMat);
+    const ids = generate(wasm, input(d0)).assembly!.components.slice(1).map((c) => c.id);
+    const d = { ...d0, assembly: { enabled: true, components: Object.fromEntries(ids.map((id) => [id, { materialId: partMat }])) } } as Design;
+    const i = input(d, 'final');
+    const { dims, resolved } = resolveConstruction(d, i.phone, i.material);
+    scoped(() => {
+      const layout = resolveCameraLayout(d, i.phone, i.material, i.printer);
+      const b = buildCase(wasm, QUALITY.final, d, i.phone, dims, resolved, i.fonts, 'final', layout, { material: i.material, printer: i.printer });
+      const phone = b.parts.find((p) => p.role === 'phone')!.m;
+      const flash = layout.openings.filter((o) => o.kind === 'flash');
+      for (const c of b.assembly!.components) {
+        const tag = `${phoneId} ${c.id}`;
+        // gap between part and pocket, measured half way through the back plate on the finished solids
+        const z = -dims.B + 0.3;
+        const part = c.m.slice(z), body = b.combined.slice(z);
+        const hits = (g: number) => part.offset(g, 'Round', 2, 96).intersect(body).area() > 1e-3;
+        let gap = 0; while (gap < 0.6 && !hits(gap + 0.01)) gap += 0.01;
+        expect(gap, `${tag} gap`).toBeGreaterThan(c.tolerance.radial - 0.03);
+        expect(gap, `${tag} gap`).toBeLessThan(c.tolerance.radial + 0.06);
+        // narrowest place of the part: opening it by half that width must not remove anything
+        const lost = (w: number) => part.subtract(part.offset(-w / 2, 'Round', 2, 96).offset(w / 2 + 0.03, 'Round', 2, 96)).area();
+        let width = 0.4; while (width < 3 && lost(width + 0.05) < 0.02) width += 0.05;
+        expect(width, `${tag} narrowest wall`).toBeGreaterThanOrEqual(0.8);
+        expect(c.attachment.ledge, `${tag} case material under the flange`).toBeGreaterThanOrEqual(0.6 - 1e-6);
+        // the part goes in freely from 12 mm away, touches no phone hardware and no other part
+        const dir = c.attachment.insertFrom === 'inside' ? 1 : -1;
+        const path = Math.max(...[0.4, 1, 2, 4, 8, 12].map((s) => c.m.translate([0, 0, dir * s]).intersect(b.combined).volume()));
+        expect(path, `${tag} insertion`).toBeLessThan(0.5);
+        expect(c.m.intersect(phone).volume(), `${tag} phone`).toBeLessThan(0.05);
+        for (const o of b.assembly!.components) if (o !== c) expect(c.m.intersect(o.m).volume(), `${tag} / ${o.id}`).toBeLessThan(0.01);
+        // flash: the hole itself is free, and so is a 45° cone from its edge at the outer face of the back
+        let cone = 0;
+        for (const f of flash) {
+          const hole = wasm.CrossSection.ofPolygons([f.outline.map(([u, v]) => [-u, v]).reverse()] as never, 'NonZero');
+          expect(c.m.intersect(prism(hole, -40, 0)).volume(), `${tag} flash`).toBeLessThan(0.01);
+          for (let h = 0.1; h < 6; h += 0.2) cone = Math.max(cone, c.m.slice(-dims.B - h).intersect(hole.offset(h, 'Round', 2, 96)).area());
+        }
+        expect(cone, `${tag} 45° flash cone`).toBeLessThan(0.05);
+        review.push({ phone: i.phone.model, body: i.material.name, part: c.material.name, component: c.name, method: c.attachment.method, gap: +gap.toFixed(2), narrowest: +width.toFixed(2), under: +c.attachment.ledge.toFixed(2), flashCone: +cone.toFixed(2), size: (() => { const bb = c.m.boundingBox(); return [0, 1, 2].map((k) => (bb.max[k] - bb.min[k]).toFixed(1)).join(' x '); })() });
+      }
+      expect(b.assembly!.components.length, 'has separate parts').toBeGreaterThan(0);
+    });
+  }, 120000);
+  it.runIf(WRITE)('writes the review', () => writeFileSync(join(DIR, 'attachment-review.json'), JSON.stringify(review, null, 1) + '\n'));
 });
