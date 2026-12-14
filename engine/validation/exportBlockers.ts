@@ -5,7 +5,7 @@
  */
 import type { EngineResult } from '@/types/engine';
 
-export const BLOCKING_CHECKS = new Set(['watertight', 'self-intersection', 'camera', 'camera-conflicts', 'floor']);
+export const BLOCKING_CHECKS = new Set(['watertight', 'self-intersection', 'camera', 'camera-conflicts', 'floor', /* rigid lip does not reach the phone */ 'mech-hold']);
 
 /** Reasons that block export (failed geometry checks, camera conflicts, back too thin, ...). Empty = exportable. */
 export function exportBlockers(result: EngineResult): string[] {

@@ -19,6 +19,7 @@ import { registerRenderBridge } from '@/engine/rendering/bridge';
 import { fontKey, fontUrl } from '@/data/fonts';
 import type { CameraLayoutResult, CameraOpening } from '@/types/camera';
 import { openingAt } from '@/components/panels/cameraUi';
+import { componentVisible, useAssemblyView } from '@/store/assembly';
 
 export interface CaseSceneProps {
   result: EngineResult | null;
@@ -134,7 +135,11 @@ function sectionPlanes(view: ViewState): THREE.Plane[] {
   return view.section.flip ? [new THREE.Plane(axis, -view.section.pos)] : [new THREE.Plane(axis.negate(), view.section.pos)];
 }
 
-function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { part: Part; props: Props; explodeZ: number; planes: THREE.Plane[]; minZ: number; onMeasurePoint: (p: THREE.Vector3) => void }) {
+/** Multipart view of one part: its exploded offset, whether it is the selected component, see-through body for inspection. */
+interface PartAssembly { offsetZ: number; selected: boolean; ghost: boolean; componentId: string | null }
+const NO_ASSEMBLY: PartAssembly = { offsetZ: 0, selected: false, ghost: false, componentId: null };
+
+function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint, asm = NO_ASSEMBLY }: { part: Part; props: Props; explodeZ: number; planes: THREE.Plane[]; minZ: number; onMeasurePoint: (p: THREE.Vector3) => void; asm?: PartAssembly }) {
   const { design, view, layerHeight, flexible, interactive, selection, hovered, onSelect, onHover } = props;
   const geometry = useMemo(() => toGeometry(part), [part]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -166,19 +171,20 @@ function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { par
         wireframe: view.wireframe,
       });
       if (opacity < 1) { cm.transparent = true; cm.opacity = Math.max(0.15, opacity); }
+      if (asm.ghost) { cm.transparent = true; cm.opacity = 0.3; cm.depthWrite = false; }
       m = cm;
     }
     m.clippingPlanes = planes.length ? planes : null;
     if (planes.length && !isHelper) m.side = THREE.FrontSide;
     return m;
-  }, [isPhone, isHelper, heat, part.color, design.appearance.finish, design.appearance.layerLines, view.printPreview, view.wireframe, view.ghostPhone, layerHeight, flexible, opacity, planes]);
+  }, [isPhone, isHelper, heat, part.color, design.appearance.finish, design.appearance.layerLines, view.printPreview, view.wireframe, view.ghostPhone, layerHeight, flexible, opacity, planes, asm.ghost]);
   useEffect(() => () => material.dispose(), [material]);
 
   // cut caps: the inside of a sectioned solid is drawn in a flat colour, so the section reads as material
   const capMaterial = useMemo(() => (planes.length && !isHelper ? new THREE.MeshBasicMaterial({ color: isPhone ? '#3a3d45' : '#ff9a4a', side: THREE.BackSide, clippingPlanes: planes }) : null), [planes, isHelper, isPhone]);
   useEffect(() => () => capMaterial?.dispose(), [capMaterial]);
 
-  const selected = isPartSelected(part, selection);
+  const selected = asm.componentId ? asm.selected : isPartSelected(part, selection);
   const isHovered = hovered === part.id;
   useEffect(() => {
     if (!(material instanceof THREE.MeshStandardMaterial) || isHelper || heat) return;
@@ -188,7 +194,7 @@ function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { par
 
   const pickable = interactive && (!isPhone || view.measure);
   return (
-    <group position={[0, 0, isPhone ? explodeZ : 0]}>
+    <group position={[0, 0, isPhone ? explodeZ : asm.offsetZ]}>
       <mesh
         geometry={geometry}
         material={material}
@@ -201,6 +207,9 @@ function PartMesh({ part, props, explodeZ, planes, minZ, onMeasurePoint }: { par
           e.stopPropagation();
           if (e.delta > 4) return; // was an orbit drag
           if (view.measure) { onMeasurePoint(e.point.clone()); return; }
+          // multipart: a separate component is selected as a whole (customised in the Parts panel)
+          if (asm.componentId && asm.componentId !== 'main-body') { useAssemblyView.getState().set({ selected: asm.componentId }); return; }
+          if (asm.componentId === 'main-body') useAssemblyView.getState().set({ selected: 'main-body' });
           const openings = props.cameraLayout?.openings ?? [];
           const facesBack = (e.face?.normal?.z ?? 0) < -0.6 || part.region === 'camera';
           const hitOpening = openings.length && facesBack && !part.layerId ? openingAt([-e.point.x, e.point.y], openings, part.region === 'camera' ? 4 : 1.5) : null;
@@ -519,9 +528,21 @@ function SceneContent(props: Props) {
   };
 
   const planes = useMemo(() => sectionPlanes(view), [view]);
-  const explodeZ = view.exploded ? phone.body.thickness + 26 : 0;
+  const asmView = useAssemblyView();
+  const assembly = partsOverride ? undefined : result?.assembly;
+  const multiExploded = !!assembly && asmView.exploded;
+  const explodeZ = multiExploded ? phone.body.thickness + 48 : view.exploded ? phone.body.thickness + 26 : 0;
   const parts = partsOverride ?? result?.parts ?? [];
+  const compOf = (p: Part) => (!assembly || !p.printable ? null : p.componentId ?? 'main-body');
+  const asmOf = (p: Part): PartAssembly | undefined => {
+    const id = compOf(p);
+    if (!id) return undefined;
+    const c = assembly!.components.find((k) => k.id === id);
+    return { componentId: id, offsetZ: multiExploded ? c?.explode ?? 0 : 0, selected: asmView.selected === id, ghost: asmView.inspect && id === 'main-body' };
+  };
   const visible = parts.filter((p) => {
+    const cid = compOf(p);
+    if (cid && !componentVisible(cid, asmView)) return false;
     if (p.role === 'phone') return view.showPhone && !view.printPreview && view.heatmap === 'none';
     if (p.role === 'helper') return view.showHelpers && !view.printPreview;
     return true;
@@ -557,7 +578,7 @@ function SceneContent(props: Props) {
       <directionalLight position={[200, -40, 200]} intensity={0.4 * L.rim} color="#ffe3cc" />
       <group>
         <group ref={caseGroup}>
-          {casePartsOnly.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} />)}
+          {casePartsOnly.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} asm={asmOf(p)} />)}
         </group>
         {others.map((p) => <PartMesh key={p.id} part={p} props={props} explodeZ={explodeZ} planes={planes} minZ={minZ} onMeasurePoint={onMeasurePoint} />)}
         {!view.printPreview && !partsOverride && (
@@ -565,7 +586,7 @@ function SceneContent(props: Props) {
             {design.layers.map((l) => <LayerProxy key={l.id} layer={l} props={props} backZ={backZ} />)}
           </group>
         )}
-        {!view.printPreview && !partsOverride && <CameraOverlay props={props} z={camZ} />}
+        {!view.printPreview && !partsOverride && !multiExploded && <CameraOverlay props={props} z={camZ} />}
         <MeasureAnnotations measurements={props.measurements ?? []} pending={pending} />
       </group>
       <CameraRig preset={props.cameraPreset} initial={props.initialView ?? 'three-quarter'} focus={focus} />

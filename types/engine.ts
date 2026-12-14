@@ -1,6 +1,7 @@
 import type { Design, CaseRegion } from './design';
 import type { MaterialProfile, PhoneProfile, PrinterProfile } from './profiles';
 import type { CameraLayoutResult } from './camera';
+import type { AssemblyExport, AssemblyResult } from './assembly';
 
 export interface EngineInput {
   design: Design;
@@ -28,6 +29,8 @@ export interface Part {
   /** region the part maps to for selection */
   region?: CaseRegion;
   layerId?: string;
+  /** multipart construction: the separate physical component this part is (absent = main body) */
+  componentId?: string;
   color: string;
   /** included in printable exports */
   printable: boolean;
@@ -105,6 +108,8 @@ export interface EngineResult {
   camera?: CameraLayoutResult;
   /** button / port / relief / accessory features as cut */
   features?: FeatureBox[];
+  /** multipart construction (only when design.assembly.enabled) */
+  assembly?: AssemblyResult;
   construction: ResolvedConstruction;
   checks: Check[];
   stats: GeometryStats;
@@ -116,4 +121,6 @@ export interface ExportMeshes {
   combined: MeshData;
   /** printable parts merged per colour, mutually disjoint */
   groups: { color: string; name: string; mesh: MeshData }[];
+  /** multipart construction (only when design.assembly.enabled): every physical component on its own */
+  assembly?: AssemblyExport;
 }

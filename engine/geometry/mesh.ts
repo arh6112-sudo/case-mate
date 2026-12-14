@@ -19,7 +19,31 @@ export function toMeshData(m: M, withNormals: boolean): MeshData {
       normals[i * 3 + 2] = mesh.vertProperties[i * np + 5];
     }
   }
-  return { positions, normals, indices: new Uint32Array(mesh.triVerts) };
+  const out = { positions, normals, indices: new Uint32Array(mesh.triVerts) };
+  return withNormals ? out : weldMesh(out);
+}
+
+/**
+ * Welds vertices that are identical as float32 (how STL stores them) and drops the zero-area triangles this reveals.
+ * The kernel keeps vertices that differ only in double precision; in a file they would read as 4-sided edges.
+ */
+export function weldMesh(mesh: MeshData): MeshData {
+  const p = mesh.positions;
+  const map = new Map<string, number>();
+  const id = new Uint32Array(p.length / 3);
+  const pos: number[] = [];
+  for (let i = 0; i < id.length; i++) {
+    const k = `${p[i * 3]},${p[i * 3 + 1]},${p[i * 3 + 2]}`;
+    let v = map.get(k);
+    if (v === undefined) { v = map.size; map.set(k, v); pos.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); }
+    id[i] = v;
+  }
+  const idx: number[] = [];
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    const a = id[mesh.indices[t]], b = id[mesh.indices[t + 1]], c = id[mesh.indices[t + 2]];
+    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
+  }
+  return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
 }
 
 /**
@@ -63,6 +87,44 @@ export function checkWatertight(mesh: MeshData): { ok: boolean; openEdges: numbe
     }
   }
   return { ok: open === 0 && nonManifold === 0, openEdges: open, nonManifoldEdges: nonManifold, at };
+}
+
+/** Distance (mm) within which strict file readers treat two vertices as one; matches scripts/validate-mesh.mjs. */
+const READER_WELD = 1e-5;
+
+/**
+ * What a strict reader finds in a written file: vertices closer than 0.01 µm become one, the triangles that collapse are
+ * dropped, and the rest must be closed. Stricter than checkWatertight, which only merges identical coordinates.
+ */
+export function fileDefects(mesh: MeshData): { openEdges: number; degenerate: number } {
+  const p = mesh.positions, idx = mesh.indices;
+  const weld = new Map<string, number>();
+  const id = new Uint32Array(p.length / 3);
+  const rep: number[] = [];
+  for (let i = 0; i < id.length; i++) {
+    const k = `${Math.round(p[i * 3] / READER_WELD)},${Math.round(p[i * 3 + 1] / READER_WELD)},${Math.round(p[i * 3 + 2] / READER_WELD)}`;
+    let v = weld.get(k);
+    if (v === undefined) { v = weld.size; weld.set(k, v); rep.push(i * 3); }
+    id[i] = v;
+  }
+  const edges = new Map<number, number>();
+  let degenerate = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    const v = [id[idx[t]], id[idx[t + 1]], id[idx[t + 2]]];
+    const [a, b, c] = v.map((x) => rep[x]);
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+    const wx = p[c] - p[a], wy = p[c + 1] - p[a + 1], wz = p[c + 2] - p[a + 2];
+    const area = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
+    if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2] || area < 1e-9) { degenerate++; continue; }
+    for (let j = 0; j < 3; j++) {
+      const m = v[j], n = v[(j + 1) % 3];
+      const k = Math.min(m, n) * 4294967296 + Math.max(m, n);
+      edges.set(k, (edges.get(k) ?? 0) + (m < n ? 1 : 1000));
+    }
+  }
+  let openEdges = 0;
+  for (const e of edges.values()) if (e !== 1001) openEdges++;
+  return { openEdges, degenerate };
 }
 
 /**

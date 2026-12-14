@@ -28,6 +28,8 @@ import { DrawingToolbar } from './DrawingToolbar';
 import { DimensionList } from './DimensionList';
 import { exportDrawing, type DrawingFormat } from './exportDrawing';
 import { requestExportAccess } from '@/store/paywall';
+import { editComponent, useAssemblyView } from '@/store/assembly';
+import { multipartAllowed } from '@/services/multipartAccess';
 
 interface ProjState { key: string; revision: number; ctx: DrawingContext; views: Partial<Record<ViewId, ViewProjection>>; section: SectionProjection | null; specKey: string }
 
@@ -63,6 +65,9 @@ export function DrawingWorkspace() {
   const [listOpen, setListOpen] = useState(false);
   const [exporting, setExporting] = useState<DrawingFormat | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // a part-dimension edit that the regenerated parts reject is undone; say why here as well as in the Parts panel
+  const partNotice = useAssemblyView((s) => s.notice);
+  useEffect(() => { if (partNotice) setToast(partNotice); }, [partNotice]);
 
   // remember which design each revision was, so the drawing pairs geometry with the design it was built from
   const designs = useRef(new Map<number, Design>());
@@ -122,6 +127,14 @@ export function DrawingWorkspace() {
     const plan = planDimensionEdit(st.design, dim, v);
     if (!plan.ok) return plan.error + (plan.limit !== undefined ? ` Nearest allowed: ${plan.limit.toFixed(dim.precision)} mm.` : '');
     if (Math.abs(v - dim.value) < 0.5 * 10 ** -dim.precision) return null;
+    // separate-part dimensions: the central gate decides (multipart.dimensions); the edit regenerates the part and its
+    // pocket and is undone, with the reason, when the result fails (last valid design kept)
+    const part = /^assembly\.components\.([^.]+)\.(\w+)$/.exec(plan.path);
+    if (part) {
+      if (!multipartAllowed('multipart.dimensions')) return 'Part dimensions are not available yet; change colours and materials in the Parts panel.';
+      editComponent(part[1], { [part[2]]: plan.value }, false);
+      return null;
+    }
     const r = st.setValue(plan.path, plan.value, `dim:${dim.id}`);
     if (!r.ok) return r.error + (r.limit !== undefined ? ` Nearest allowed: ${r.limit} mm.` : '');
     return null;

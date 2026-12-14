@@ -278,6 +278,28 @@ export const cameraDesignSchema = z.object({
 export type CameraDesign = z.infer<typeof cameraDesignSchema>;
 export const DEFAULT_CAMERA_DESIGN: CameraDesign = { adjust: 'global', openings: {}, combined: [] };
 
+/**
+ * Multipart construction (engine/assembly). Absent or `enabled: false` = the one-piece case. Overrides are keyed by the
+ * stable component id ('main-contour', 'contour-lens-4', 'ring-lens-1', ...); absent fields use the engine's choice.
+ */
+export const ATTACHMENT_METHODS = ['auto', 'captured', 'snap', 'bonded'] as const;
+export const componentOverrideSchema = z.object({
+  /** false = keep this feature in the main body; true = also build optional parts (sensor contours) */
+  enabled: z.boolean().optional(),
+  color: hex.optional(),
+  materialId: z.string().optional(),
+  method: z.enum(ATTACHMENT_METHODS).optional(),
+  /** height above the outside of the back (mm) */
+  height: z.number().min(0).max(5).optional(),
+  /** radial contour width (mm) */
+  width: z.number().min(0.9).max(4).optional(),
+  /** component-to-case assembly clearance per side (mm); replaces the material-based value */
+  clearance: z.number().min(0).max(0.5).optional(),
+});
+export type ComponentOverride = z.infer<typeof componentOverrideSchema>;
+export const assemblyDesignSchema = z.object({ enabled: z.boolean().default(false), components: z.record(z.string(), componentOverrideSchema).default({}) });
+export type AssemblyDesign = z.infer<typeof assemblyDesignSchema>;
+
 /** Current design schema version. v1/v2 documents are migrated on parse: new fields take neutral defaults. */
 export const DESIGN_VERSION = 3 as const;
 
@@ -296,6 +318,8 @@ export const designSchema = z.object({
   fit: fitSchema.default(DEFAULT_FIT),
   accessories: z.array(accessorySchema).default([]),
   camera: cameraDesignSchema.default(DEFAULT_CAMERA_DESIGN),
+  /** multipart construction; optional so existing projects stay one-piece */
+  assembly: assemblyDesignSchema.optional(),
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;

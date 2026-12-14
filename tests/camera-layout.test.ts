@@ -36,7 +36,8 @@ describe('camera components (hardware)', () => {
   it('gives every lens, flash and sensor a stable id and never derives hardware from case settings', () => {
     const ph = phoneOf('samsung-galaxy-s26-ultra');
     const ids = cameraComponents(ph).map((c) => c.id);
-    expect(ids).toEqual(['module', 'lens-1', 'lens-2', 'lens-3', 'lens-4', 'lens-5', 'flash-1']);
+    // 1:1 Samsung sheet: right column = two-window sensor ring, flash, periscope ring (lens 4)
+    expect([...ids].sort()).toEqual(['flash-1', 'lens-1', 'lens-2', 'lens-3', 'lens-4', 'module', 'sensor-1']);
     const a = layout(design(ph.id)).components;
     const b = layout(design(ph.id, { cameraClearance: 2.5, cameraShape: 'circle', cameraOpening: 'separate' })).components;
     expect(b).toEqual(a);
@@ -101,11 +102,15 @@ describe('independent openings', () => {
   });
 
   it('keeps the module opening around all of its member hardware and reports openings that run onto the edge', () => {
-    const l = layout(design('samsung-galaxy-s26-ultra'));
+    const l = layout(design('samsung-galaxy-s25-ultra'));
     const mod = op(l, 'cam:module');
     for (const id of ['lens-1', 'lens-2', 'lens-3']) expect(mod.componentIds).toContain(id);
-    // periscope outside the pill island keeps its own opening (separated camera groups)
+    // periscope ring well clear of the ring column keeps its own opening (separated camera groups)
     expect(l.openings.some((o) => o.componentIds.includes('lens-4') && o.id !== 'cam:module')).toBe(true);
+    // S26 Ultra: the sensor ring joins the island, and the periscope ring is then too close for a printable web, so
+    // it joins the one opening instead of producing two openings 0.1 mm apart
+    const u = op(layout(design('samsung-galaxy-s26-ultra')), 'cam:module');
+    for (const id of ['lens-1', 'lens-2', 'lens-3', 'lens-4', 'sensor-1']) expect(u.componentIds).toContain(id);
     // a flash opening pushed off the flat back is an edge conflict
     const off = layout(withField(design('google-pixel-8', { cameraOpening: 'separate' }), 'cam:flash-1', 'offsetU', 10));
     const kinds = off.conflicts.filter((c) => c.openings.includes('cam:flash-1')).map((c) => c.kind);

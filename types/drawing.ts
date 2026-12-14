@@ -34,7 +34,7 @@ export interface FeatureInfo {
   label: string;
 }
 
-export type DimCategory = 'overall' | 'cavity' | 'walls' | 'camera' | 'buttons' | 'ports' | 'relief' | 'lip' | 'fit' | 'accessories';
+export type DimCategory = 'overall' | 'cavity' | 'walls' | 'camera' | 'buttons' | 'ports' | 'relief' | 'lip' | 'fit' | 'accessories' | 'parts';
 
 /**
  * Linear binding of a displayed value to one design parameter:

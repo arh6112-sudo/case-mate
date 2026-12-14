@@ -35,6 +35,43 @@ const withCameraFromDrawing = (p: PhoneProfile, protrusion: Record<string, numbe
   dataStatus: { ...p.dataStatus!, camera: 'official-drawing' },
   sourceNote: `Width, height and depth follow the manufacturer’s published specifications. ${note} Button and port positions are estimates. Not print-tested.`,
 });
+/** One Samsung accessory sheet, measured from its 1:1 vector geometry (docs/SAMSUNG-MEASUREMENTS.md). */
+interface Sheet {
+  /** document and page, e.g. 'S25 series reference doc, p. 1 ("Galaxy S25")' */
+  sheet: string;
+  /** right-side keys: [centre from the top, length, z-extent] */
+  vol: [number, number, number]; pwr: [number, number, number];
+  /** bottom edge, front-frame x of the centre (looking at the screen, + to the right) */
+  usb: [number, number, number]; spk: [number, number, number]; mic: [number, number]; pen?: [number, number, number];
+  /** per-component ring heights the side views resolve */
+  protrusion?: Record<string, number>;
+  /** what the sheet could NOT resolve, said plainly */
+  open?: string;
+}
+const SHEET_TRANSFORM = 'Back view: x from the left edge, y down from the top edge (back frame u = x − W/2, v = H/2 − y). Side views: key centre from the top edge, length along the edge, z-extent across the side. Bottom view (third-angle, below the front view): x from the centre line, + to the right looking at the screen.';
+/**
+ * Camera, keys and bottom openings measured from Samsung's 1:1 accessory sheet. Body size stays the published spec (the
+ * sheets agree to ±0.05 mm). Positions are measured from the drawn geometry; the sheets print no dimensions for them.
+ */
+const fromSheet = (p: PhoneProfile, m: Sheet): PhoneProfile => {
+  const k = (id: string, kind: 'volume-rocker' | 'power', [fromTop, length, height]: [number, number, number]) => ({ id, kind, side: 'right' as const, fromTop, length, height });
+  const doc = p.id.includes('s26') ? 'Samsung "MPP Cover Guide", Galaxy S26 series (MPP Cover Guide_S26 Series_260122_F.pdf)' : 'Samsung "Reference doc for accessories", Galaxy S25 series (Reference+doc_for_accessories_S25_series_250521.pdf)';
+  const src = `${doc}, ${m.sheet}. ${SHEET_TRANSFORM}`;
+  const withProt = m.protrusion ? withCameraFromDrawing(p, m.protrusion, '') : { ...p, dataStatus: { ...p.dataStatus!, camera: 'official-drawing' as const } };
+  return {
+    ...withProt,
+    buttons: [k('vol', 'volume-rocker', m.vol), k('pwr', 'power', m.pwr)],
+    bottom: [
+      { id: 'usb', kind: 'usb-c', x: 0, width: m.usb[1], height: m.usb[2] },
+      { id: 'spk', kind: 'speaker', x: m.spk[0], width: m.spk[1], height: m.spk[2] },
+      { id: 'mic', kind: 'microphone', x: m.mic[0], width: m.mic[1], height: m.mic[1] },
+      ...(m.pen ? [{ id: 'pen', kind: 'sim-tray' as const, x: m.pen[0], width: m.pen[1], height: m.pen[2] }] : []),
+    ],
+    dataStatus: { body: 'published-spec', camera: 'official-drawing', buttons: 'official-drawing', ports: 'official-drawing' },
+    groupSources: { camera: [src], buttons: [src], ports: [src] },
+    sourceNote: `Width, height and depth follow the manufacturer’s published specifications (the 1:1 accessory drawing agrees to ±0.05 mm). Camera, flash, sensor, key and bottom-opening positions and sizes are measured from the vector geometry of Samsung’s 1:1 accessory drawing (${m.sheet}; ±0.05 mm); the drawing prints no dimensions for them, so they are measured, not printed, values. Corner radius: from the outer outline on the corner diagonal (equal at all four corners; the drawn corner is not a single arc).${m.open ? ` Not resolved by the drawing: ${m.open}` : ''} Not print-tested.`,
+  };
+};
 /** S22 Ultra – S24 Ultra (estimated): column of three rings, periscope ring to the right of the lower lenses, flash + laser AF top right. */
 const ultraRings = (d: number, dMain: number, bump: number): CamSpec => ({
   bump, lenses: [[14.5, 15.5, d], [14.5, 32, dMain], [14.5, 48.5, d], [31, 40.5, d]],
@@ -52,35 +89,51 @@ const contour = (d: number, pitch: number, wHousing: number, hHousing: number, b
 });
 
 export const samsungPhones: PhoneProfile[] = [
-  phone({ id: 'samsung-galaxy-s26-ultra', brand: S, model: 'Galaxy S26 Ultra', year: 2026, W: 78.1, H: 163.6, T: 7.9, R: 9.5, e: 1.2,
-    // Three lenses on a vertical pill island. Outside, to the right, from top to bottom: a lens level with lens 1, the
-    // flash, and a second small lens level with lens 2. Positions and sizes are measured from a Samsung product render
-    // (frontal back view, scaled by the 163.6 mm body height, about ±0.8 mm). They are NOT from a dimensioned drawing.
-    // The earlier estimate put a large periscope ring at y = 40, where the phone has nothing (user report 2026-12-04).
-    cam: { island: [4.2, 25.7, 4.2, 61.7, 10.75], bump: 3.0, plateau: 1.9, lenses: [[14.8, 14.5, 15.7], [14.8, 32.8, 15.7], [14.8, 51.1, 15.7]],
-      outside: [[32.8, 14.5, 9.3], [32.8, 32.8, 9.3]], flash: [[32.8, 23.8, 3.9]] },
-    buttons: samsungButtons(163.6), bottom: ultraBottom(78.1),
-    note: 'Pill island with three lenses; outside it, a lens, the flash and a small lens in a column. Camera positions measured from a product render (±0.8 mm), not from a dimensioned drawing.' }),
-  phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sPill(11.5, 13.5, 2.0), buttons: samsungButtons(158.4) }),
-  phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 9.5, e: 1.4, cam: sPill(11, 13, 2.0), buttons: samsungButtons(149.6) }),
+  fromSheet(phone({ id: 'samsung-galaxy-s26-ultra', brand: S, model: 'Galaxy S26 Ultra', year: 2026, W: 78.1, H: 163.6, T: 7.9, R: 7.6, e: 1.2, buttons: [],
+    // S26 sheet p. 3. Pill island (outer outline) with three Ø16.90 rings; right column: two-window sensor ring (as on the
+    // S25 Ultra, not a lens), flash Ø3.90, Ø9.71 lens ring level with lens 2. Island top 2.65 mm and ring tops 4.44 mm
+    // above the back in both side views; right-column rings 1.53 mm (left side view). The previous render-based profile had the sensor ring as a lens.
+    cam: { island: [4.16, 25.55, 4.16, 61.96, 10.69], bump: 4.44, plateau: 2.65, lenses: [[14.86, 14.86, 16.9], [14.86, 33.06, 16.9], [14.86, 51.26, 16.9]],
+      outside: [[32.86, 33.06, 9.71]], flash: [[32.86, 23.96, 3.9]], sensors: [[32.86, 14.86, 9.71]] } }), {
+    sheet: 'p. 3 "Galaxy S26 Ultra", 2025-12-24',
+    vol: [40.94, 20.14, 2.57], pwr: [67.12, 13.5, 2.57],
+    usb: [0, 8.78, 3.0], spk: [-17.5, 10.16, 1.36], mic: [7.24, 1.36], pen: [-32.98, 6.0, 2.41],
+    protrusion: { 'lens-4': 1.53, 'sensor-1': 1.53 } }),
+  // S26 / S26+ sheets: pill island (outer outline), three Ø15.00 rings, flash Ø4.30 outside; island top 1.06 mm, ring tops 2.34 mm.
+  fromSheet(phone({ id: 'samsung-galaxy-s26-plus', brand: S, model: 'Galaxy S26+', year: 2026, W: 75.8, H: 158.4, T: 7.3, R: 7.8, e: 1.4, buttons: [],
+    cam: { island: [3.35, 23.65, 3.4, 56.12, 10.14], bump: 2.34, plateau: 1.06, lenses: [[13.5, 13.51, 15], [13.5, 29.76, 15], [13.5, 46.01, 15]], flash: [[29.0, 21.64, 4.3]] } }), {
+    sheet: 'p. 2 "Galaxy S26+", 2025-12-24',
+    vol: [36.02, 20.1, 2.57], pwr: [62.2, 13.46, 2.57], usb: [0, 8.78, 3.0], spk: [16.8, 10.16, 1.36], mic: [-7.08, 1.37] }),
+  fromSheet(phone({ id: 'samsung-galaxy-s26', brand: S, model: 'Galaxy S26', year: 2026, W: 71.7, H: 149.6, T: 7.2, R: 7.6, e: 1.4, buttons: [],
+    cam: { island: [3.7, 24.0, 3.73, 56.09, 10.15], bump: 2.34, plateau: 1.06, lenses: [[13.85, 13.85, 15], [13.85, 29.91, 15], [13.85, 45.97, 15]], flash: [[29.35, 21.88, 4.3]] } }), {
+    sheet: 'p. 1 "Galaxy S26", 2025-12-24',
+    vol: [35.82, 20.26, 2.73], pwr: [62.0, 13.62, 2.73], usb: [0, 8.78, 3.0], spk: [16.95, 10.16, 1.36], mic: [-6.83, 1.37] }),
   phone({ id: 'samsung-galaxy-s26-fe', brand: S, model: 'Galaxy S26 FE', year: 2026, W: 76.9, H: 161.6, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.6),
     note: 'Width and height agree with Samsung’s accessory drawing to within 0.06 mm (coil centre 38.48 mm from the right edge and 82.83 mm from the top, d_shift 2 mm). Depth is not on the drawing and is unconfirmed. Camera positions are assumed to follow the S25 FE.' }),
-  withCameraFromDrawing(phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 9, e: 1.2,
+  fromSheet(phone({ id: 'samsung-galaxy-s25-ultra', brand: S, model: 'Galaxy S25 Ultra', year: 2025, W: 77.6, H: 162.8, T: 8.2, R: 5.2, e: 1.2, buttons: [],
     // Measured from the vector geometry of Samsung's accessory drawing (S25 series, sheet "Galaxy S25 Ultra", drawn
     // 1:1 — the printed 84.41 / 22.00 dimensions span exactly 84.41 / 22.00 mm). Back view, x from the left, y from the
     // top: three Ø16.35 rings in a column (pitch 18.25); right column: laser-AF ring (two windows, Detail 'A'), flash,
     // periscope ring level with lens 2. Ring heights from the side views: 2.45 mm (column), 1.55 mm (right column).
     cam: { bump: 2.45, lenses: [[14.18, 14.18, 16.35], [14.18, 32.43, 16.35], [14.18, 50.68, 16.35]],
       outside: [[30.98, 32.43, 9.72]], flash: [[30.98, 23.3, 3.9]], sensors: [[30.98, 14.18, 9.72]] },
-    buttons: samsungButtons(162.8), bottom: ultraBottom(77.6) }),
-  { 'lens-4': 1.55, 'sensor-1': 1.55 },
-  'Camera positions, diameters and ring heights measured from the vector geometry of Samsung’s 1:1 accessory drawing (Galaxy S25 Ultra sheet, 2025-01-13; ±0.05 mm). The drawing prints no camera dimensions, so these are measured, not printed, values.'),
+  }), {
+    sheet: 'p. 3 "Galaxy S25 Ultra", 2025-01-13',
+    vol: [41.6, 21.1, 2.67], pwr: [67.4, 11.67, 2.64], usb: [0, 9.39, 3.61], spk: [-16.55, 10.16, 1.36], mic: [7.86, 1.41], pen: [-32.58, 7.07, 2.51],
+    protrusion: { 'lens-4': 1.55, 'sensor-1': 1.55 } }),
   phone({ id: 'samsung-galaxy-s25-edge', brand: S, model: 'Galaxy S25 Edge', year: 2025, W: 75.6, H: 158.2, T: 5.8, R: 9.5, e: 0.9,
     // two lenses on a tall vertical pill island, flash outside to the right
     cam: { island: [5.5, 24.5, 5, 45, 9.5], bump: 3.4, plateau: 2.2, lenses: [[15, 14.5, 15], [15, 33, 13]], flash: [[30.5, 14.5, 4.6]] },
     buttons: samsungButtons(158.2).map((b) => ({ ...b, height: 2 })) }),
-  phone({ id: 'samsung-galaxy-s25-plus', brand: S, model: 'Galaxy S25+', year: 2025, W: 75.8, H: 158.4, T: 7.3, R: 10, e: 1.4, cam: sRings(14, 12, 1.5), buttons: samsungButtons(158.4) }),
-  phone({ id: 'samsung-galaxy-s25', brand: S, model: 'Galaxy S25', year: 2025, W: 70.5, H: 146.9, T: 7.2, R: 9.5, e: 1.4, cam: sRings(13.5, 11.5, 1.5), buttons: samsungButtons(146.9) }),
+  // S25 / S25+ sheets: three separate rings in a column, flash Ø4.30 to the right; ring tops 1.89 / 1.90 mm above the back.
+  fromSheet(phone({ id: 'samsung-galaxy-s25-plus', brand: S, model: 'Galaxy S25+', year: 2025, W: 75.8, H: 158.4, T: 7.3, R: 9.4, e: 1.4, buttons: [],
+    cam: { bump: 1.9, lenses: [[12.92, 12.92, 15.42], [12.92, 29.9, 15.42], [12.92, 46.88, 15.42]], flash: [[27.68, 21.41, 4.3]] } }), {
+    sheet: 'p. 2 "Galaxy S25+", 2025-01-13',
+    vol: [38.39, 20.06, 2.37], pwr: [63.39, 11.1, 2.37], usb: [0, 9.39, 3.61], spk: [16.8, 10.2, 1.4], mic: [-7.08, 1.41] }),
+  fromSheet(phone({ id: 'samsung-galaxy-s25', brand: S, model: 'Galaxy S25', year: 2025, W: 70.5, H: 146.9, T: 7.2, R: 8.7, e: 1.4, buttons: [],
+    cam: { bump: 1.89, lenses: [[12.6, 12.6, 14.56], [12.6, 28.66, 14.56], [12.6, 44.72, 14.56]], flash: [[26.78, 20.63, 4.3]] } }), {
+    sheet: 'p. 1 "Galaxy S25", 2025-01-13',
+    vol: [36.69, 20.1, 2.37], pwr: [61.69, 11.1, 2.37], usb: [0, 9.39, 3.61], spk: [16.8, 10.2, 1.4], mic: [-7.06, 1.41] }),
   phone({ id: 'samsung-galaxy-s25-fe', brand: S, model: 'Galaxy S25 FE', year: 2025, W: 76.6, H: 161.3, T: 7.4, R: 10, e: 1.4, cam: sRings(14, 12.5, 1.6), buttons: samsungButtons(161.3) }),
   phone({ id: 'samsung-galaxy-s24-ultra', brand: S, model: 'Galaxy S24 Ultra', year: 2024, W: 79.0, H: 162.3, T: 8.6, R: 4.5, e: 1.2, cam: ultraRings(13.5, 15.5, 1.7), buttons: samsungButtons(162.3), bottom: ultraBottom(79.0) }),
   phone({ id: 'samsung-galaxy-s24-plus', brand: S, model: 'Galaxy S24+', year: 2024, W: 75.9, H: 158.5, T: 7.7, R: 10, e: 1.4, cam: sRings(14, 12, 1.4), buttons: samsungButtons(158.5) }),

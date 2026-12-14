@@ -120,15 +120,15 @@ export function Slider({ label, value, min, max, step = 0.1, unit = 'mm', onChan
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; label?: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: ReactNode; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; label?: string }) {
   const name = useId();
   return (
     <div className="space-y-1.5">
       {label && <div className="text-[13px] ink-2">{label}</div>}
       <div role="radiogroup" aria-label={label} className="field relative flex rounded-full p-0.5">
         {options.map((o) => (
-          <button key={o.value} role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-            className={cx('relative z-10 flex-1 rounded-full px-2 py-1.5 text-[12.5px] font-medium transition-colors', value === o.value ? 'text-[var(--ink)]' : 'ink-3 hover:text-[var(--ink-2)]')}>
+          <button key={o.value} role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} disabled={o.disabled} aria-disabled={o.disabled || undefined} title={o.title}
+            className={cx('relative z-10 flex-1 rounded-full px-2 py-1.5 text-[12.5px] font-medium transition-colors', value === o.value ? 'text-[var(--ink)]' : 'ink-3 hover:text-[var(--ink-2)]', o.disabled && 'cursor-not-allowed opacity-40')}>
             {value === o.value && <motion.span layoutId={name} transition={spring} className="absolute inset-0 -z-10 rounded-full bg-[var(--glass-strong)] shadow-sm" />}
             {o.label}
           </button>
