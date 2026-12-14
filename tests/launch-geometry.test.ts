@@ -113,7 +113,7 @@ describe('released back patterns, as flush inlays', () => {
       expect(checkWatertight(g.mesh).ok, g.name).toBe(true);
     }
     const model = strFromU8(unzipSync(to3MF(m, { title: 't' }))['3D/3dmodel.model']);
-    expect((model.match(/<object /g) ?? []).length).toBe(2);
+    expect((model.match(/<object [^>]*><mesh>/g) ?? []).length).toBe(2);
     expect(parseBinarySTL(toBinarySTL(m.combined, 't')).triangles).toBe(m.combined.indices.length / 3);
     // without the pattern there is nothing in the accent colour, so the second object above is the inlay
     // flush: the inlay never sticks out of the back

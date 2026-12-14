@@ -22,7 +22,7 @@ describe('exports', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(70); // mm, not metres
   });
 
-  it('writes a multicolour 3MF with one object per filament colour', async () => {
+  it('writes a multicolour 3MF with one part per filament colour in a single assembly', async () => {
     const wasm = await wasmP;
     const d = createDefaultDesign();
     const m = exportMeshes(wasm, input({ layers: [createTextLayer({ mode: 'inlay', color: '#ff0000', size: 10 })], appearance: { ...d.appearance, accent: '#00ff00' } }, 'final'));
@@ -33,7 +33,12 @@ describe('exports', () => {
     const model = strFromU8(zip['3D/3dmodel.model']);
     expect(model).toContain('unit="millimeter"');
     expect(model).toContain('displaycolor="#FF0000FF"');
-    expect((model.match(/<object /g) ?? []).length).toBe(3);
+    expect((model.match(/<object [^>]*><mesh>/g) ?? []).length).toBe(3);
+    // one build item: slicers drop separate items onto the bed, so a raised colour part would lose its height
+    expect(model.match(/<item /g)).toHaveLength(1);
+    const root = model.match(/<item objectid="(\d+)"/)![1];
+    expect(model).toContain(`<object id="${root}" name="Test" type="model"><components>`);
+    expect(model.match(/<component /g)).toHaveLength(3);
   });
 
   it('writes OBJ with materials', async () => {
