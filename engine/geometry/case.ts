@@ -17,6 +17,8 @@ import { textToPolygons, getFont, type Poly } from '@/engine/text/text';
 import { imageToRegions } from '@/engine/images/raster';
 import { fontKey } from '@/data/fonts';
 import { magnetGuideWarnings, magnetRecessRadii } from '@/engine/validation/magnetGuide';
+import { planAssembly, type AssemblyPlan } from '@/engine/assembly/plan';
+import type { MaterialProfile, PrinterProfile } from '@/types/profiles';
 import { FIELD_PATTERNS, PATTERN_INFO, cleanRegion, dropSlivers, dotGrid, hexCells, patternRegion as makePattern, stripes } from './patterns';
 
 export interface BuiltPart {
@@ -24,6 +26,8 @@ export interface BuiltPart {
   role: 'body' | 'accent' | 'inlay' | 'emboss' | 'phone' | 'helper';
   region?: 'camera' | 'buttons' | 'relief' | 'case' | 'back';
   layerId?: string;
+  /** multipart: separate physical component (absent = main body) */
+  componentId?: string;
   color: string;
   printable: boolean;
   label: string;
@@ -49,7 +53,7 @@ export interface LayerReport {
 
 export interface CaseBuild {
   parts: BuiltPart[];
-  /** the complete printable solid (all printable parts, inlays filled) */
+  /** the complete printable solid (all printable parts, inlays filled); in multipart construction the MAIN BODY only */
   combined: M;
   layerReports: LayerReport[];
   /** front-frame 2D region of every opening through the back */
@@ -64,6 +68,8 @@ export interface CaseBuild {
   cameraPocketDepth: number;
   /** the camera layout the openings were cut from */
   camera: CameraLayoutResult;
+  /** multipart construction plan (only when enabled) */
+  assembly?: AssemblyPlan;
   warnings: string[];
 }
 
@@ -151,6 +157,8 @@ export function buildCase(
   quality: 'preview' | 'final',
   /** camera layout (resolveCameraLayout); computed from the dimensions when omitted */
   cameraLayout?: CameraLayoutResult,
+  /** needed for multipart construction (attachment and tolerance rules); without it the case is built in one piece */
+  profiles?: { material: MaterialProfile; printer: PrinterProfile | null },
 ): CaseBuild {
   const c: Ctx = { wasm, q, d, design, phone, k };
   const p = design.params;
@@ -195,15 +203,17 @@ export function buildCase(
     const cs = csOf(o.outline);
     return cs.subtract(flatSafe).isEmpty() ? cs : cs.offset(0.0173, 'Round', 2, q.circle);
   }));
-  cuts.push(prism(camHoleCS, -B - 20, 0.5));
+  const openingCut = prism(camHoleCS, -B - 20, 0.5);
+  cuts.push(openingCut);
   /** what the camera occupies on the inside of the back (keep-out for the magnet recess) */
   let cameraInner: CS = camHoleCS;
-  const cameraLipHeight = lx.lipHeight ?? 0;
+  let cameraLipHeight = lx.lipHeight ?? 0;
   let cameraClippedArea = separateLenses ? 0 : lx.trimmedArea ?? 0;
   let pocketDepth = 0;
   /** outline of the raised lip / plate; also the keep-out area for patterns and layers */
   const moduleLike = [...layout.openings.filter((o) => o.kind === 'module' || (o.kind === 'combined' && o.surround)), ...(lx.plate ? [lx.plate] : [])];
-  const surroundOutline = unionCS(moduleLike.map((o) => csOf(o.surround?.outline ?? offsetConvex(lx.raw?.[o.id] ?? o.outline, p.cameraRingWidth))));
+  let surroundOutline = unionCS(moduleLike.map((o) => csOf(o.surround?.outline ?? offsetConvex(lx.raw?.[o.id] ?? o.outline, p.cameraRingWidth))));
+  let islandPocket: CS | null = null;
   if (separateLenses) {
     // island phones: the whole plate sits in one pocket; ring phones: one round pocket per lens (same polygon
     // generator as the holes, so a pocket equal to its hole is the identical polygon, never a near-coincident one)
@@ -213,11 +223,32 @@ export function buildCase(
         .map((l) => circlePoly(l.center[0], l.center[1], l.width / 2 + g + camProt))
       : [rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
     const pocket = unionCS(pocketPolys.map(csOf));
+    islandPocket = pocket;
     pocketDepth = cam.bump + camProt + 0.2;
     cuts.push(prism(pocket, -pocketDepth, 0.5));
     cameraInner = pocket.add(camHoleCS);
     if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline).area();
   }
+  // ---------- Multipart construction: separate camera components and the pockets that receive them ----------
+  let assembly: AssemblyPlan | undefined;
+  if (design.assembly?.enabled && profiles) {
+    const cavityEdge = Math.min(e + clr, 3) + 0.2;
+    assembly = planAssembly({
+      wasm, q, design, phone, d, ...profiles, layout, holes: camHoleCS, csOf,
+      lipClip: flatBack(c, ebOuter).offset(-0.5371, 'Round'),
+      floor: rrect(wasm, Wc - 2 * cavityEdge, Hc - 2 * cavityEdge, Math.max(1, R + clr - cavityEdge) + 0.613, q),
+      islandPocket, pocketDepth,
+    });
+    if (assembly.components.length) {
+      // the widened hole replaces the plain opening cut (cutting both would leave near-coincident walls)
+      cuts.splice(cuts.indexOf(openingCut), 1, ...assembly.bodyCuts);
+      camHoleCS = assembly.throughHole;
+      cameraInner = cameraInner.add(assembly.footprint);
+      surroundOutline = surroundOutline.add(assembly.footprint);
+      cameraLipHeight = assembly.lipHeight ?? cameraLipHeight;
+    }
+  }
+  const edgeBreaks: M[] = [];
   // optional per-opening edge break (individual mode): a 45° chamfer around round openings at the outer surface
   for (const o of layout.openings) {
     const er = design.camera?.adjust === 'individual' ? design.camera.openings?.[o.id.replace(/^cam:/, '')]?.edgeRadius ?? 0 : 0;
@@ -225,8 +256,9 @@ export function buildCase(
     const r = o.diameter / 2;
     const onLip = separateLenses || o.kind === 'module' || o.kind === 'combined';
     const zs = -B - (onLip ? cameraLipHeight : 0) - (o.surround && separateLenses ? o.surround.height : 0);
-    cuts.push(wasm.Manifold.cylinder(er + 0.05, r + er + 0.05, r - 0.013, q.circle).translate([-o.center[0], o.center[1], zs - 0.05]));
+    edgeBreaks.push(wasm.Manifold.cylinder(er + 0.05, r + er + 0.05, r - 0.013, q.circle).translate([-o.center[0], o.center[1], zs - 0.05]));
   }
+  cuts.push(...edgeBreaks);
 
   // ---------- Back openings (bumper / lattice) ----------
   let backOpenings: CS = camHoleCS;
@@ -379,13 +411,13 @@ export function buildCase(
   // cutter trims it, so no faces coincide). Separate lenses: a full plate over the pocket (the holes are cut through
   // it), plus optional per-lens rings standing higher. Surround outlines are already clipped to the flat back.
   const camColor = a.accentTargets.camera ? a.accent : a.primary;
-  if (separateLenses && lx.plate?.surround && cameraLipHeight > 0.05) {
+  if (separateLenses && !assembly?.replaced.has('plate') && lx.plate?.surround && cameraLipHeight > 0.05) {
     const plateCS = csOf(lx.plate.surround.outline).simplify(0.01);
     positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: 'Camera surround', color: camColor,
       exact: prism(plateCS, -B - cameraLipHeight, -B), overlap: prism(plateCS, -B - cameraLipHeight, -B + 0.4) });
   }
   for (const o of layout.openings) {
-    if (!o.surround || o.surround.height <= 0.05) continue;
+    if (!o.surround || o.surround.height <= 0.05 || assembly?.replaced.has(o.id)) continue;
     const inner = csOf(insetConvex(lx.raw?.[o.id] ?? o.outline, 0.5));
     const ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
     if (ringCS.isEmpty()) continue;
@@ -553,6 +585,10 @@ export function buildCase(
     if (m.isEmpty()) continue;
     parts.push({ id: pos.id, role: pos.role, region: pos.region, layerId: pos.layerId, color: pos.color, printable: true, label: pos.label, m });
   }
+  for (const ac of assembly?.components ?? []) {
+    if (edgeBreaks.length) ac.m = ac.m.subtract(wasm.Manifold.union(edgeBreaks));
+    if (!ac.m.isEmpty()) parts.push({ id: `component-${ac.id}`, role: 'accent', region: 'camera', componentId: ac.id, color: ac.color, printable: true, label: ac.name, m: ac.m });
+  }
   parts.push(...helpers);
 
   // single solid for STL / validation: inlay regions stay solid, everything else cut once
@@ -584,7 +620,8 @@ export function buildCase(
   // manifold, but such edges collapse into duplicate vertices once positions are stored as float32 (STL / 3MF).
   const EPS = 0.005;
   for (const part of parts) if (part.printable) part.m = part.m.simplify(EPS);
-  return { parts, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
+  for (const ac of assembly?.components ?? []) ac.m = parts.find((x) => x.componentId === ac.id)?.m ?? ac.m;
+  return { parts, assembly, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
 }
 
 interface Positive {

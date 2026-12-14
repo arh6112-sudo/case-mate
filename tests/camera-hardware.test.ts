@@ -97,7 +97,9 @@ describe('component ids and per-component data', () => {
 });
 
 /** Android profiles whose camera group is taken from a manufacturer drawing (docs/PHONE-DATA.md). */
-const CAMERA_FROM_DRAWING = ['samsung-galaxy-s25-ultra'];
+const CAMERA_FROM_DRAWING = ['samsung-galaxy-s25', 'samsung-galaxy-s25-plus', 'samsung-galaxy-s25-ultra', 'samsung-galaxy-s26', 'samsung-galaxy-s26-plus', 'samsung-galaxy-s26-ultra'];
+/** The same phones: keys and bottom openings measured from the same 1:1 sheets (docs/SAMSUNG-MEASUREMENTS.md). */
+const PORTS_FROM_DRAWING = CAMERA_FROM_DRAWING;
 
 describe('provenance', () => {
   it('every built-in profile states where each data group comes from, without upgrading anything', () => {
@@ -112,7 +114,9 @@ describe('provenance', () => {
         expect(p.dataStatus!.camera, p.id).toBe(CAMERA_FROM_DRAWING.includes(p.id) ? 'official-drawing' : 'estimated');
         if (CAMERA_FROM_DRAWING.includes(p.id)) expect(p.sourceNote, p.id).toMatch(/accessory drawing/);
         expect(Object.values(p.dataStatus!).includes('measured'), p.id).toBe(false);
-        expect([p.dataStatus!.body, p.dataStatus!.buttons, p.dataStatus!.ports].includes('official-drawing'), p.id).toBe(false);
+        expect(p.dataStatus!.body, p.id).not.toBe('official-drawing');
+        expect([p.dataStatus!.buttons, p.dataStatus!.ports], p.id).toEqual(PORTS_FROM_DRAWING.includes(p.id) ? ['official-drawing', 'official-drawing'] : ['estimated', 'estimated']);
+        if (PORTS_FROM_DRAWING.includes(p.id)) expect(p.groupSources?.ports?.[0], p.id).toMatch(/Samsung .*p\. \d.*Bottom view/);
       }
     }
     expect(builtinPhones.filter((p) => p.verification === 'dimension-verified').length).toBe(26);

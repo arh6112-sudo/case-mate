@@ -52,7 +52,10 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
     }
   }
   for (const f of p.bottom) {
-    if (Math.abs(f.x) + f.width / 2 > W / 2 - R * 0.5) errors.push(`Bottom opening "${f.id}" runs into the corner.`);
+    // the S Pen silo of the Ultra models sits in the corner arc on the real phone (1:1 Samsung sheets): it may reach
+    // further, but must still leave the outermost part of the corner standing
+    const reach = f.kind === 'sim-tray' ? R * 0.4 : R * 0.5;
+    if (Math.abs(f.x) + f.width / 2 > W / 2 - reach) errors.push(`Bottom opening "${f.id}" runs into the corner.`);
     if (f.height > T - 0.4) errors.push(`Bottom opening "${f.id}" is taller than the phone side.`);
   }
   const ports = [...p.bottom].sort((a, b) => a.x - b.x);

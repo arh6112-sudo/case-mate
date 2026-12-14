@@ -32,7 +32,7 @@ export const DIM_CATEGORIES: { id: DimCategory; label: string }[] = [
   { id: 'overall', label: 'Overall' }, { id: 'cavity', label: 'Internal cavity' }, { id: 'walls', label: 'Walls & radii' },
   { id: 'camera', label: 'Camera' }, { id: 'buttons', label: 'Buttons' }, { id: 'ports', label: 'Ports' },
   { id: 'relief', label: 'Removal relief' }, { id: 'lip', label: 'Retaining lip' }, { id: 'fit', label: 'Fit clearance' },
-  { id: 'accessories', label: 'Accessories' },
+  { id: 'accessories', label: 'Accessories' }, { id: 'parts', label: 'Separate parts' },
 ];
 
 type NumSchema = { minValue?: number | null; maxValue?: number | null; _def?: { innerType?: unknown } };
@@ -251,7 +251,49 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
         binding: bind('construction.relief.notchWidth', 1, 0, zr(R.notchWidth), 'Width of the finger notch (construction.relief.notchWidth).') });
     }
   }
+  partDimensions(result, B, add, ref);
   return out;
+}
+
+/**
+ * Multipart: outer size of each separate part, the pocket the body has for it and its joint (depth, material left under
+ * it, retaining overhang, clearance). Reference values: they follow the part settings in the Parts panel.
+ */
+function partDimensions(result: EngineResult | null, B: number, add: (d: Omit<DimensionDef, 'precision'> & { precision?: number }) => void, ref: (reason: string) => { role: 'reference'; readOnlyReason: string }) {
+  const a = result?.assembly;
+  if (!a) return;
+  const why = 'Separate part: set in the Parts panel. Generated from the same geometry that is exported.';
+  for (const c of a.components.slice(1)) {
+    const parts = result!.parts.filter((p) => p.componentId === c.id);
+    if (!parts.length || !c.attachment || !c.tolerance) continue;
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const p of parts) for (let i = 0; i < p.mesh.positions.length; i++) { const k = i % 3; min[k] = Math.min(min[k], p.mesh.positions[i]); max[k] = Math.max(max[k], p.mesh.positions[i]); }
+    const f = `part:${c.id}`, z = min[2], r = c.tolerance.radial, j = c.attachment;
+    const common = { featureId: f, category: 'parts' as const, kind: 'linear' as const };
+    const W = max[0] - min[0], L = max[1] - min[1];
+    // Driving part dimensions write the part's own override (design.assembly.components.<id>.*): the main body pocket
+    // and the part regenerate together, and other parts keep their values. The commit path re-checks the result and
+    // keeps the last valid design (store/assembly editComponent).
+    const ov = `assembly.components.${c.id}`;
+    const fixed = r - c.tolerance.assembly; // printer compensation + shrinkage allowance: not a user setting
+    const clr = (scale: number, offset: number, what: string) => ({ role: 'driving' as const, binding: bind(`${ov}.clearance`, scale, offset, [0, 0.5], `Changes the assembly clearance of ${c.name} (both the part and its pocket in the case regenerate). ${what}`) });
+    add({ ...common, id: `${f}:width`, label: `${c.name} width`, value: W, a: [min[0], max[1], z], b: [max[0], max[1], z], views: ['back'],
+      ...(c.width !== undefined ? { role: 'driving' as const, binding: bind(`${ov}.width`, 2, W - 2 * c.width, [0.9, 4], `Changes the contour width of ${c.name} on each side (its pocket follows).`) } : ref(why)) });
+    add({ ...common, id: `${f}:length`, label: `${c.name} length`, value: L, a: [min[0], min[1], z], b: [min[0], max[1], z], views: ['back'], ...ref(`${why} Follows the camera hardware and the contour width.`) });
+    add({ ...common, id: `${f}:depth`, label: `${c.name} depth`, value: max[2] - min[2], a: [max[0], max[1], min[2]], b: [max[0], max[1], max[2]], views: ['left', 'right'], ...ref(why) });
+    if (min[2] < -B - 0.01) {
+      const h = -B - min[2];
+      add({ ...common, id: `${f}:protection`, label: `${c.name} height above the back`, value: h, a: [min[0], max[1], min[2]], b: [min[0], max[1], -B], views: ['left', 'right'],
+        ...(c.height !== undefined ? { role: 'driving' as const, binding: bind(`${ov}.height`, 1, h - c.height, [0, 5], `Changes how far ${c.name} rises above the back.`) } : ref(why)) });
+    }
+    add({ ...common, id: `${f}:pocket-width`, label: `Pocket for ${c.name}, width`, value: W + 2 * r, a: [min[0] - r, min[1], -B], b: [max[0] + r, min[1], -B], views: ['back'], ...clr(2, W + 2 * fixed, `Pocket = part width + 2 × clearance.`) });
+    add({ ...common, id: `${f}:pocket-length`, label: `Pocket for ${c.name}, length`, value: L + 2 * r, a: [max[0], min[1] - r, -B], b: [max[0], max[1] + r, -B], views: ['back'], ...clr(2, L + 2 * fixed, `Pocket = part length + 2 × clearance.`) });
+    add({ ...common, id: `${f}:clearance`, label: `${c.name} clearance per side`, value: r, a: [max[0], max[1], -B], b: [max[0] + r, max[1], -B], views: ['back'], ...clr(1, fixed, c.tolerance.basis) });
+    const zIn = j.insertFrom === 'inside' ? 0 : -B;
+    add({ ...common, id: `${f}:joint-depth`, label: `${c.name} ${j.insertFrom === 'inside' ? 'flange recess' : 'collar'} depth`, value: j.pocketDepth, a: [min[0], min[1], zIn - (j.insertFrom === 'inside' ? j.pocketDepth : 0)], b: [min[0], min[1], zIn + (j.insertFrom === 'inside' ? 0 : j.pocketDepth)], views: ['left', 'right'], ...ref(why) });
+    add({ ...common, id: `${f}:ledge`, label: `Case material under ${c.name}`, value: j.ledge, a: [max[0], min[1], -B], b: [max[0], min[1], -B + j.ledge], views: ['left', 'right'], ...ref(`${why} Minimum 0.60 mm.`) });
+    if (j.retention > 0) add({ ...common, id: `${f}:retention`, label: `${c.name} retaining overhang`, value: j.retention, a: [max[0], min[1], -B / 2], b: [max[0] + j.retention, min[1], -B / 2], views: ['back'], ...ref(why) });
+  }
 }
 
 /** Which dimension ids belong to a selected feature (for highlighting). */

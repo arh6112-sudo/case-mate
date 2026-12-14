@@ -81,27 +81,46 @@ test.describe('audit', () => {
       await store(page, `(s) => s.presetCamera('back')`);
       row.single = await snap(page);
       await shot(page, info.project.name, `${ph.id}-single`);
-      // separate lenses through the real UI control
+      // separate lenses through the real UI control. Phones whose lens rings sit closer together than two clearances
+      // plus a printable wall cannot have separate holes: the option is disabled with the engine's reason, and the
+      // audit checks that instead of forcing a design the engine rejects.
       await openCategory(page, 'Camera');
-      await page.getByRole('radio', { name: 'Separate lenses' }).or(page.getByRole('button', { name: 'Separate lenses' })).first().click();
-      await waitGeometry(page);
-      row.separate = await snap(page);
-      await store(page, `(s) => s.presetCamera('back')`);
-      await shot(page, info.project.name, `${ph.id}-separate`);
-      // enlarge: max clearance + thick lens protector (what a user does to "enlarge one hole" today: it enlarges all)
-      await patchDesign(page, { params: { cameraClearance: 3 }, fit: { cameraProtector: 1.0 } });
-      row.separateEnlarged = await snap(page);
-      await shot(page, info.project.name, `${ph.id}-separate-enlarged`);
+      const sepBtn = page.getByRole('radio', { name: 'Separate lenses' }).first();
+      if (await sepBtn.isDisabled()) {
+        row.separateUnavailable = await sepBtn.getAttribute('title');
+        expect.soft(row.separateUnavailable, `${ph.id}: disabled separate mode explains why`).toMatch(/Separate lenses: .{10,}/);
+      } else {
+        await sepBtn.click();
+        await waitGeometry(page);
+        row.separate = await snap(page);
+        expect.soft((row.separate as Snapshot).fails, `${ph.id}: separate lenses offered and valid`).toEqual([]);
+        await store(page, `(s) => s.presetCamera('back')`);
+        await shot(page, info.project.name, `${ph.id}-separate`);
+        // enlarge: max clearance + thick lens protector (bypasses the UI guard on purpose: records what the engine reports)
+        await patchDesign(page, { params: { cameraClearance: 3 }, fit: { cameraProtector: 1.0 } });
+        row.separateEnlarged = await snap(page);
+        await shot(page, info.project.name, `${ph.id}-separate-enlarged`);
+      }
       await patchDesign(page, { params: { cameraClearance: 0.6, cameraOpening: 'single' }, fit: { cameraProtector: 0 } });
       // every global shape via the real shape buttons
       const shapes: Record<string, Snapshot> = {};
+      const unavailable: Record<string, string | null> = {};
       for (const sh of SHAPES) {
-        await page.getByRole('radio', { name: SHAPE_LABEL[sh], exact: true }).click();
+        const btn = page.getByTestId(`camera-shape-${sh}`);
+        if (await btn.isDisabled()) {
+          // a shape that would collide with other openings / run off the back is offered disabled, with the reason
+          unavailable[sh] = await btn.getAttribute('title');
+          expect.soft(unavailable[sh], `${ph.id} ${sh}: disabled shape explains why`).toMatch(new RegExp(`^${SHAPE_LABEL[sh]}: .{10,}`));
+          continue;
+        }
+        await btn.click();
         await waitGeometry(page);
         shapes[sh] = await snap(page);
+        expect.soft(shapes[sh].fails, `${ph.id} ${sh}: an offered shape generates without failures`).toEqual([]);
         if (sh === 'triangle' || sh === 'circle') { await store(page, `(s) => s.presetCamera('back')`); await shot(page, info.project.name, `${ph.id}-shape-${sh}`); }
       }
       row.shapes = shapes;
+      row.shapesUnavailable = unavailable;
       await page.getByRole('radio', { name: 'Fit', exact: true }).click();
       await waitGeometry(page);
       // rigid material: construction changes, camera must not move
@@ -123,6 +142,17 @@ test.describe('audit', () => {
       await patchDesign(page, { phoneId: id, params: { cameraOpening: mode } });
       await openCategory(page, 'Export');
       const row: Record<string, unknown> = { kind: 'export', phone: id, mode, checks: await snap(page) };
+      if ((row.checks as Snapshot).fails.some((f) => f.startsWith('camera-conflicts'))) {
+        // this phone cannot have separate lens holes (the camera panel disables the mode): a design forced into it must
+        // not be exportable. Record that, then export the buildable one-opening design instead.
+        const stl = page.locator('[data-panel="category"]').getByRole('button', { name: /^STL/ }).first();
+        row.blockedExport = await stl.isDisabled();
+        expect.soft(row.blockedExport, `${id} ${mode}: a conflicting design cannot be exported`).toBe(true);
+        await patchDesign(page, { params: { cameraOpening: 'single' } });
+        row.mode = 'single';
+        row.checks = await snap(page);
+      }
+      expect.soft((row.checks as Snapshot).fails, `${id}: exported design has no failing checks`).toEqual([]);
       for (const fmt of ['STL', '3MF'] as const) {
         const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.locator('[data-panel="category"]').getByRole('button', { name: new RegExp(`^${fmt}`) }).first().click()]);
         const bytes = await downloadBytes(dl);

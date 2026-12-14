@@ -12,6 +12,9 @@ import type { MaterialProfile, PhoneProfile, PrinterProfile } from '@/types/prof
 import type { Check, ResolvedConstruction } from '@/types/engine';
 import type { Dimensions } from '@/engine/geometry/construction';
 
+/** Rigid cases: overlap of lip and phone (mm) below which the hold is reported as marginal. Design rule, not a measurement. */
+export const MIN_RIGID_ENGAGEMENT = 0.15;
+
 export interface MechanicsResult {
   insertionStrain: number;
   allowable: number;
@@ -80,6 +83,10 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
   lipLen -= reliefLen;
   const coverage = Math.max(0, lipLen / P);
   const minOv = rigid ? 0.3 : 0.5;
+  // A rigid lip does not close onto the phone: what holds a centred phone is the overhang minus the fit gap. At or below
+  // zero nothing overlaps the phone at all, so it can fall out. Flexible cases are stretched on and keep the overhang rule.
+  const gap = Math.max(d.cx, d.cy);
+  const engagement = o - gap;
   checks.push({
     id: 'mech-retention', group: 'mechanical', basis: 'model',
     label: 'Retention after installation',
@@ -87,6 +94,17 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
     detail: `Lip overhang ${o.toFixed(2)} mm on ~${(coverage * 100).toFixed(0)}% of the perimeter${k.lip === 'partial' ? ' (ends and corners)' : ''}.`,
     fixes: o < minOv ? [{ label: `Increase lip overhang to ${minOv} mm`, patch: { kind: 'params', values: { lipOverhang: minOv } } }] : undefined,
   });
+
+  if (rigid) {
+    const none = engagement <= 0.005;
+    checks.push({
+      id: 'mech-hold', group: 'mechanical', basis: 'model',
+      label: 'Lip overlap on the phone',
+      status: none ? 'fail' : engagement < MIN_RIGID_ENGAGEMENT ? 'review' : 'pass',
+      detail: `Lip overhang ${o.toFixed(2)} mm minus ${gap.toFixed(2)} mm fit gap: the lip overlaps the phone by ${engagement.toFixed(2)} mm.`
+        + (none ? ` The phone would not be held: choose a more flexible material than ${material.name} for ${phone.model}.` : engagement < MIN_RIGID_ENGAGEMENT ? ' That is little; test the hold with a printed sample.' : ''),
+    });
+  }
 
   // Lip interference with the screen
   checks.push({

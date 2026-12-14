@@ -6,6 +6,7 @@ import { categoryAvailable, categoryForLayer, useEditor } from '@/store/editor';
 import type { Selection } from '@/types/design';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { useCameraLayout } from '@/components/panels/cameraUi';
+import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
 
 const CaseScene = dynamic(() => import('./CaseScene'), { ssr: false });
 
@@ -68,6 +69,7 @@ export function Viewport({ paused }: { paused?: boolean } = {}) {
         cameraLayout={cameraLayout}
         paused={paused}
       />
+      {!showCalibration && <ComponentsPanel />}
       <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2" aria-live="polite">
         {showCalibration && (
           <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">Calibration preview · {calibration!.result!.pieces.length} coupons</div>

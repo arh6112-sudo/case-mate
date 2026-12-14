@@ -22,11 +22,12 @@ const lens4 = (d: Design, phone: PhoneProfile) => resolveCameraLayout(d, phone, 
 
 describe('stale camera adjustments', () => {
   it('an adjustment signed for other hardware is ignored by the layout', () => {
-    const fresh = lens4(createDefaultDesign({ phoneId: s26.id, materialId: 'pla' }), s26);
-    const stale = withOverride(s26.id, cameraHardwareSignature(s25));
-    expect(lens4(stale, s26).width).toBeCloseTo(fresh.width, 6);
+    // the S25 Ultra keeps lens 4 in its own opening (on the measured S26 Ultra it joins the single module opening)
+    const fresh = lens4(createDefaultDesign({ phoneId: s25.id, materialId: 'pla' }), s25);
+    const stale = withOverride(s25.id, cameraHardwareSignature(s26));
+    expect(lens4(stale, s25).width).toBeCloseTo(fresh.width, 6);
     // signed for this phone: applied
-    expect(lens4(withOverride(s26.id, cameraHardwareSignature(s26)), s26).width).toBeCloseTo(18.5, 1);
+    expect(lens4(withOverride(s25.id, cameraHardwareSignature(s25)), s25).width).toBeCloseTo(18.5, 1);
   });
 
   it('loading a saved design drops unsigned or mismatched adjustments; editing stamps them', () => {

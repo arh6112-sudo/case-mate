@@ -26,6 +26,10 @@ import { area, bounds, circlePoly, clipConvex, containsConvex, convexHull, offse
 export const MIN_CLEARANCE = 0.05;
 /** Default clearance of flash / sensor / mic / outside-lens openings (mm). */
 const FEATURE_CLEARANCE: Record<string, number> = { flash: 0.5, sensor: 0.5, lens: 0.5, microphone: 0.6 };
+/** fixed clearance of the shape that decides which back features belong to the module opening (the default clearance) */
+const MEMBER_CLEARANCE = 0.8;
+/** Fixed (material- and clearance-independent) web below which an outside lens joins the single module opening. */
+const CROWDED_WEB = 1.0;
 /**
  * Single opening mode: a back feature whose HARDWARE lies within this distance of the camera module hardware
  * belongs to the camera cluster and shares the single opening. Based on hardware only, so editing clearances
@@ -93,6 +97,8 @@ interface Ctx {
   holeClip: Vec2[];
   /** boundary raised surrounds are clipped to */
   lipClip: Vec2[];
+  /** the phone's own outline: no camera opening may extend past it (it would cut the side wall) */
+  bodyClip: Vec2[];
   B: number;
 }
 
@@ -123,7 +129,7 @@ function ctxFromDims(design: Design, phone: PhoneProfile, d: Dimensions, minWall
   const lipClip = rrectPoly(0, 0, fw - 2 * 0.5371, fh - 2 * 0.5371, Math.max(0.05, fr - 0.5371), 0);
   return {
     design, phone, individual: design.camera?.adjust === 'individual', separate: p.cameraOpening === 'separate',
-    camProt: design.fit?.cameraProtector ?? 0, minWall, minWallBasis, holeClip, lipClip, B: d.B,
+    camProt: design.fit?.cameraProtector ?? 0, minWall, minWallBasis, holeClip, lipClip, bodyClip: rrectPoly(0, 0, d.W, d.H, d.R, 0), B: d.B,
   };
 }
 
@@ -261,6 +267,13 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   }
   raw = transform(raw, off[0], off[1], 0);
   const fit = transform(fitHw, off[0], off[1], 0);
+  // Membership reference: the same shape around the hardware at a FIXED clearance, so which back features join the
+  // module does not change when the user changes the clearance (a feature never flips between joining and
+  // conflicting as a slider moves). Explicitly sized modules use their own outline.
+  const sized = o.width !== undefined || o.height !== undefined || !!o.shape;
+  const refRaw = sized ? raw : transform(shapeAround(module ? hwPoly(module, MEMBER_CLEARANCE) : convexHull(lenses.flatMap((l) => hwPoly(l, MEMBER_CLEARANCE))), p.cameraShape ?? 'match', o.cornerRadius ?? p.cameraCornerRadius,
+    module ? Math.min(module.cornerRadius + MEMBER_CLEARANCE, Math.min(module.width, module.height) / 2 + MEMBER_CLEARANCE) : Math.min(...lenses.map((l) => l.width / 2)) + MEMBER_CLEARANCE), off[0], off[1], 0);
+  let memberRef = refRaw;
   const members = [...(module ? [module] : []), ...lenses];
   const others: CameraComponent[] = [];
   // In single mode a back feature whose centre lies inside the module opening belongs to the module: the
@@ -272,9 +285,14 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
     for (const c of comps) {
       if (members.includes(c)) continue;
       const near = c.kind !== 'lens' && separation(hwPoly(c), clusterHw).gap < CLUSTER_DISTANCE;
-      if (near || signedDistConvex(c.center, raw) < 0) {
+      // an outside lens whose own opening would overlap the module, or leave less than a printable web next to it,
+      // joins it: in single mode two openings that cannot both be printed are one opening (S26 Ultra lens 4 next to
+      // the island + sensor ring, 1:1 Samsung sheet)
+      const crowded = c.kind === 'lens' && separation(hwPoly(c, MEMBER_CLEARANCE), memberRef).gap < CROWDED_WEB;
+      if (near || crowded || signedDistConvex(c.center, memberRef) < 0) {
         members.push(c);
         raw = convexHull([...raw, ...hwPoly(c, FEATURE_CLEARANCE[c.kind] ?? 0.5)]);
+        memberRef = convexHull([...memberRef, ...hwPoly(c, FEATURE_CLEARANCE[c.kind] ?? 0.5)]);
         clusterHw = convexHull([...clusterHw, ...hwPoly(c)]);
         changed = true;
       }
@@ -284,8 +302,13 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   let outline = raw, trimmed = false;
   if (!ctx.separate) {
     // trim at the flat back (never into the floor fillet) but always keep the hardware itself clear
+    // D1: the clearance zone may not grow toward the side wall beyond the phone outline plus the default clearance
+    // around the hardware (at large clearances it used to cut through the side wall). At the default clearance the
+    // region contains the whole fitted outline, so default designs are unchanged; edge-hugging modules (Pixel bars,
+    // S21 / S22 contour) keep the default clearance at the edge.
     const clipped = clipConvex(raw, ctx.holeClip);
-    outline = convexHull([...clipped, ...fit, ...members.filter((m) => m.kind !== 'module' && m.kind !== 'lens').flatMap((m) => hwPoly(m, MIN_CLEARANCE))]);
+    const edgeRegion = convexHull([...ctx.bodyClip, ...members.flatMap((m) => hwPoly(m, Math.min(g, MEMBER_CLEARANCE)))]);
+    outline = convexHull([...clipped, ...clipConvex(fit, edgeRegion), ...members.flatMap((m) => hwPoly(m, MIN_CLEARANCE))]);
     trimmed = area(raw) - area(outline) > 0.5;
   }
   const b = bounds(outline);

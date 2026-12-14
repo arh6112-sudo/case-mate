@@ -74,13 +74,23 @@ export function parse3MF(bytes) {
     let t;
     while ((t = tRe.exec(body))) ts.push(+attr(t[1], 'v1'), +attr(t[1], 'v2'), +attr(t[1], 'v3'));
     if (vs.length) objects.set(id, { name, positions: Float64Array.from(vs), indices: Uint32Array.from(ts) });
+    else if (/<component\b/.test(body)) objects.set(id, { name, components: [...body.matchAll(/<component\b([^>]*)\/?>/g)].map((c) => ({ objectid: attr(c[1], 'objectid'), transform: attr(c[1], 'transform') })) });
   }
   const items = [...xml.matchAll(/<item\b([^>]*)\/?>/g)].map((x) => ({ objectid: attr(x[1], 'objectid'), transform: attr(x[1], 'transform') }));
   const out = [];
-  for (const it of items.length ? items : [...objects.keys()].map((objectid) => ({ objectid }))) {
-    const obj = objects.get(it.objectid);
-    if (!obj) throw new Error(`3MF: build item references missing object ${it.objectid}`);
-    const tf = (it.transform ?? '1 0 0 0 1 0 0 0 1 0 0 0').trim().split(/\s+/).map(Number);
+  const parseTf = (s) => (s ?? '1 0 0 0 1 0 0 0 1 0 0 0').trim().split(/\s+/).map(Number);
+  // row vectors: p' = p · A · B  (component transform first, then its parent's / the build item's)
+  const mul = (a, b) => {
+    const r = new Array(12);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j] + (i === 3 ? b[9 + j] : 0);
+    return r;
+  };
+  // 3MF components: an object made of other objects, each with its own transform (resolved recursively)
+  const place = (objectid, tf, depth) => {
+    const obj = objects.get(objectid);
+    if (!obj) throw new Error(`3MF: reference to missing object ${objectid}`);
+    if (depth > 16) throw new Error('3MF: component nesting too deep');
+    if (obj.components) { for (const c of obj.components) place(c.objectid, mul(parseTf(c.transform), tf), depth + 1); return; }
     const p = obj.positions, q = new Float64Array(p.length);
     for (let i = 0; i < p.length; i += 3) {
       const [x, y, z] = [p[i], p[i + 1], p[i + 2]];
@@ -89,7 +99,8 @@ export function parse3MF(bytes) {
       q[i + 2] = x * tf[2] + y * tf[5] + z * tf[8] + tf[11];
     }
     out.push({ name: obj.name, positions: q, indices: obj.indices });
-  }
+  };
+  for (const it of items.length ? items : [...objects.keys()].map((objectid) => ({ objectid }))) place(it.objectid, parseTf(it.transform), 0);
   out.unit = unit;
   return out;
 }

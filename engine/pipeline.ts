@@ -12,6 +12,7 @@ import { validate } from './validation/validate';
 import type { EngineInput, EngineResult, ExportMeshes, Part } from '@/types/engine';
 import { DENSITY } from './cost';
 import { resolveCameraLayout } from './camera/layout';
+import { assemblyExport, describeAssembly } from './assembly/assemble';
 import { featureBoxes } from './geometry/features';
 
 
@@ -30,7 +31,8 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
   return scoped(() => {
     // one authoritative camera layout: cut by the builder, validated, returned to the UI and the 2D drawing
     const camera = resolveCameraLayout(design, phone, material, printer);
-    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, input.quality, camera);
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, input.quality, camera, { material, printer });
+    // in multipart construction the mesh statistics and checks below describe the main body; components have their own
     const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
     const combined = build.combined;
     const status = combined.status();
@@ -51,7 +53,7 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
 
     const parts: Part[] = build.parts
       .filter((p) => !p.m.isEmpty())
-      .map((p) => ({ id: p.id, role: p.role, region: p.region, layerId: p.layerId, color: p.color, printable: p.printable, label: p.label, mesh: toMeshData(p.m, true) }));
+      .map((p) => ({ id: p.id, role: p.role, region: p.region, layerId: p.layerId, componentId: p.componentId, color: p.color, printable: p.printable, label: p.label, mesh: toMeshData(p.m, true) }));
 
     const colorCount = new Set(printable.map((p) => p.color.toLowerCase())).size;
     const stats = {
@@ -71,8 +73,15 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
       ...validate({ design, phone, material, printer, dims, construction: resolved, build, stats, status, watertight, featureLoss, colorCount }),
       ...mech.checks,
     ];
+    const assembly = build.assembly ? describeAssembly(build, input) : undefined;
+    if (assembly) checks.push({
+      id: 'assembly', group: 'geometry', basis: 'geometry', label: 'Separate parts',
+      status: assembly.valid ? 'pass' : 'fail',
+      detail: assembly.valid ? `${assembly.components.length} independent printable parts; none overlaps another part or the phone. Fit has not been tested physically.`
+        : assembly.components.flatMap((c) => c.checks.filter((x) => x.status === 'fail').map((x) => `${c.name}: ${x.detail}`)).join(' '),
+    });
     stats.timeMs = now() - t0;
-    return { parts, construction: resolved, checks, stats, warnings: build.warnings, camera, features: featureBoxes(design, phone, dims, resolved) };
+    return { parts, assembly, construction: resolved, checks, stats, warnings: build.warnings, camera, features: featureBoxes(design, phone, dims, resolved) };
   });
 }
 
@@ -82,21 +91,24 @@ export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
   const q = QUALITY.final;
   const { resolved, dims } = resolveConstruction(design, phone, material);
   return scoped(() => {
-    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, 'final', resolveCameraLayout(design, phone, material, printer));
+    const build = buildCase(wasm, q, design, phone, dims, resolved, input.fonts, 'final', resolveCameraLayout(design, phone, material, printer), { material, printer });
     const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
-    const combined = toMeshData(build.combined, false);
+    const assembly = build.assembly ? assemblyExport(wasm, build, input) : undefined;
+    // multipart: the body STL is the cleaned main-body mesh of the assembly (identical to its part file)
+    const combined = assembly ? assembly.components[0].mesh : toMeshData(build.combined, false);
+    // Separate physical components are never merged with the body (or each other), even in the same colour.
     // Parts of the same colour are spatially disjoint, so their union is a plain merge.
     const byColor = new Map<string, typeof printable>();
     for (const p of printable) {
-      const key = p.color.toLowerCase();
+      const key = p.color.toLowerCase() + (p.componentId ? `|${p.componentId}` : '');
       byColor.set(key, [...(byColor.get(key) ?? []), p]);
     }
-    const groups = [...byColor.entries()].map(([color, ps]) => ({
-      color,
+    const groups = [...byColor.entries()].map(([key, ps]) => ({
+      color: key.slice(0, 7),
       name: ps.slice(0, 3).map((p) => p.label).join(' + ') + (ps.length > 3 ? ` +${ps.length - 3}` : ''),
       mesh: toMeshData(ps.length === 1 ? ps[0].m : wasm.Manifold.union(ps.map((p) => p.m)), false),
     }));
-    return { combined, groups };
+    return { combined, groups, ...(assembly ? { assembly } : {}) };
   });
 }
 

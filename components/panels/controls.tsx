@@ -1,6 +1,6 @@
 'use client';
 /** Store-bound controls shared by the category panels and the context-sensitive properties panel. */
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import { useFeature, useRelease } from '@/store/release';
@@ -11,16 +11,36 @@ import { PATTERN_INFO } from '@/engine/geometry/patterns';
 import { defaultParams } from '@/data/case-styles';
 import { Segmented, Slider, Toggle, Select, cx } from '@/components/glass-ui';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
-import { cameraShapeAvailability } from '@/engine/camera/layout';
+import { cameraModeAvailability, cameraShapeAvailability } from '@/engine/camera/layout';
+import { guardEdit } from '@/engine/validation/editGuard';
 
 type NumKeys = { [K in keyof CaseParams]: CaseParams[K] extends number ? K : never }[keyof CaseParams];
 type StrKeys = { [K in keyof CaseParams]: CaseParams[K] extends string ? K : never }[keyof CaseParams];
 
-export function ParamSlider({ k, label, min, max, step = 0.1, unit = 'mm', hint }: { k: NumKeys; label: string; min: number; max: number; step?: number; unit?: string; hint?: string }) {
+export function ParamSlider({ k, label, min, max, step = 0.1, unit = 'mm', hint, onSet }: { k: NumKeys; label: string; min: number; max: number; step?: number; unit?: string; hint?: string; onSet?: (values: Partial<CaseParams>, coalesce?: string) => void }) {
   const value = useEditor((s) => s.design.params[k]);
   const update = useEditor((s) => s.update);
   return <Slider label={label} value={value} min={min} max={max} step={step} unit={unit} hint={hint} reset={defaultParams[k] as number}
-    onChange={(v) => update((d) => ({ ...d, params: { ...d.params, [k]: v } }), `param:${k}`)} />;
+    onChange={(v) => (onSet ? onSet({ [k]: v } as Partial<CaseParams>, `param:${k}`) : update((d) => ({ ...d, params: { ...d.params, [k]: v } }), `param:${k}`))} />;
+}
+
+/**
+ * Camera parameter edits pass the same edit guard as dimension edits (store.setValue): an edit that INTRODUCES a
+ * camera conflict (overlapping openings, unprintable walls, an opening off the back) is refused, the last valid
+ * design stays, and the reason is shown.
+ */
+function useGuardedParams() {
+  const update = useEditor((s) => s.update);
+  const [rejected, setRejected] = useState<string | null>(null);
+  const set = (values: Partial<CaseParams>, coalesce?: string) => {
+    const before = useEditor.getState().design;
+    const after = { ...before, params: { ...before.params, ...values } };
+    const g = guardEdit(before, after);
+    if (!g.ok) { setRejected(g.error); return; }
+    setRejected(null);
+    update(() => after, coalesce);
+  };
+  return { set, rejected };
 }
 
 export function ParamSegmented<K extends StrKeys>({ k, label, options }: { k: K; label?: string; options: { value: CaseParams[K]; label: ReactNode }[] }) {
@@ -165,19 +185,23 @@ const CAMERA_SHAPE_OPTIONS: { id: CameraShape; label: string; icon: ReactNode }[
 export function CameraControls() {
   const shape = useEditor((s) => s.design.params.cameraShape);
   const opening = useEditor((s) => s.design.params.cameraOpening);
-  const update = useEditor((s) => s.update);
-  const setP = (values: Partial<CaseParams>) => update((d) => ({ ...d, params: { ...d.params, ...values } }));
+  const { set: setP, rejected } = useGuardedParams();
   const angular = shape === 'rectangle' || shape === 'square' || shape === 'triangle' || shape === 'hexagon';
   const design = useEditor((s) => s.design);
   // shapes that would collide with outside lenses / flash / sensors, run off the back or leave unprintable walls
   const availability = useMemo(() => {
     try { return cameraShapeAvailability(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
   }, [design]);
+  const modes = useMemo(() => {
+    try { return cameraModeAvailability(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
+  }, [design]);
+  const modeOff = (m: 'single' | 'separate') => !!modes && !modes[m].available && opening !== m;
   const currentBlocked = availability && availability[shape] && !availability[shape].available ? availability[shape].reason ?? 'Not compatible with this phone.' : null;
   return (
     <div className="space-y-4">
       <Segmented label="Opening" value={opening} onChange={(cameraOpening) => setP({ cameraOpening })}
-        options={[{ value: 'single', label: 'One opening' }, { value: 'separate', label: 'Separate lenses' }]} />
+        options={([['single', 'One opening'], ['separate', 'Separate lenses']] as const).map(([value, label]) => ({ value, label, disabled: modeOff(value), title: modeOff(value) ? `${label}: ${modes?.[value].reason ?? 'not compatible with this phone'}` : undefined }))} />
+      {modes && !modes.separate.available && opening !== 'separate' && <p className="text-[11px] ink-3">Separate lenses do not fit this phone: {modes.separate.reason}</p>}
       <div className="space-y-1.5">
         <div className="text-[13px] ink-2">{opening === 'separate' ? 'Surround shape' : 'Opening shape'}</div>
         <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Camera shape">
@@ -198,17 +222,18 @@ export function CameraControls() {
         {availability && Object.values(availability).some((a) => !a.available) && (
           <p className="text-[11px] ink-3">Dimmed shapes do not fit this phone's camera layout. Hover them for the reason.</p>
         )}
+        {rejected && <p data-testid="camera-edit-rejected" role="status" className="text-[11.5px] text-[var(--color-bad)]">Change not applied: {rejected}</p>}
         {currentBlocked && <p data-testid="camera-conflict" className="text-[11.5px] text-[var(--color-bad)]">The selected shape does not fit: {currentBlocked}</p>}
       </div>
-      {angular && <ParamSlider k="cameraCornerRadius" label="Corner rounding" min={0} max={12} step={0.5} />}
+      {angular && <ParamSlider k="cameraCornerRadius" label="Corner rounding" min={0} max={12} step={0.5} onSet={setP} />}
       <p className="text-[11.5px] ink-3">
         {opening === 'separate'
           ? 'Each lens gets its own hole. The camera bump sits in a pocket inside the case, and a raised surround is added outside where the back is too thin to cover it.'
           : 'Every shape is sized to fully enclose the camera plus clearance, so the case always clears the lenses. Large shapes are trimmed at the edge of the back.'}
       </p>
-      <ParamSlider k="cameraProtection" label={opening === 'separate' ? 'Surround height above lenses' : 'Lip above lenses'} min={0} max={2} step={0.05} />
-      <ParamSlider k="cameraClearance" label="Clearance around camera" min={0.2} max={3} step={0.05} />
-      <ParamSlider k="cameraRingWidth" label={opening === 'separate' ? 'Surround margin' : 'Ring width'} min={0.8} max={4} step={0.1} />
+      <ParamSlider k="cameraProtection" label={opening === 'separate' ? 'Surround height above lenses' : 'Lip above lenses'} min={0} max={2} step={0.05} onSet={setP} />
+      <ParamSlider k="cameraClearance" label="Clearance around camera" min={0.2} max={3} step={0.05} onSet={setP} />
+      <ParamSlider k="cameraRingWidth" label={opening === 'separate' ? 'Surround margin' : 'Ring width'} min={0.8} max={4} step={0.1} onSet={setP} />
       <AccentTarget k="camera" label="Accent colour" />
     </div>
   );
