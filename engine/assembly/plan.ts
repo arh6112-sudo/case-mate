@@ -158,7 +158,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
 
   // ---------------------------------------------------------------- contour regions (2D, mutually disjoint)
   const flashes = layout.openings.filter((o) => o.kind === 'flash').map((o) => csOf(o.outline));
-  const flashKeepOut = flashes.length ? round(union(flashes), 1.0) : none;
+  // raised material stays at least its own height away from a flash opening, so a 45° cone of light passes it
+  const flashKeepOut = (h: number) => (flashes.length ? round(union(flashes), Math.max(1.0, h + 0.05)) : none);
   const regions: { g: Group; suffix: string; region: CS }[] = [];
   let taken: CS = none;
   for (const g of groups) {
@@ -208,8 +209,9 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
     const othersCS = union(regions.filter((r) => r.region !== region).map((r) => r.region));
     const blocked = [othersCS, reserved].filter((c) => !c.isEmpty()).reduce((s, c) => s.add(round(c, GAP + 0.1)), g.main || !x.islandPocket ? holes : holes.add(round(x.islandPocket, 0.1)));
     const tall = g.heights.filter((h) => h.h > 0.05).map((h) => h.cs);
-    const raised = !tall.length ? none : g.main && flashKeepOut.intersect(region).isEmpty() ? region : printable(union(tall).intersect(region).subtract(flashKeepOut));
     const height = Math.max(0, ...g.heights.map((h) => h.h));
+    const keepOut = flashKeepOut(height);
+    const raised = !tall.length ? none : g.main && keepOut.intersect(region).isEmpty() ? region : printable(union(tall).intersect(region).subtract(keepOut));
 
     const build = (method: AttachmentMethod): Built => {
       const tol = resolveTolerance(design, x.material, material, size, method, own);
