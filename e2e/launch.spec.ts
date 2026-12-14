@@ -6,9 +6,10 @@
  * The database rules themselves are tested in tests/sql.test.ts.
  */
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import { join } from 'node:path';
-import { downloadBytes, openCategory, store, waitGeometry } from './helpers';
+import { downloadBytes, openCategory, store, validateFile, waitGeometry } from './helpers';
 
 test.skip(process.env.E2E_RELEASE !== 'server', 'needs E2E_RELEASE=server and a build with the mock Supabase URL');
 
@@ -81,6 +82,45 @@ test('launch: STL and 3MF export only, counted once the file exists', async ({ p
   const asked = m.calls.filter((c) => c.fn === 'authorize_export').map((c) => c.body);
   expect(asked.map((b) => b.p_format)).toEqual(['stl', '3mf']);
   expect(asked[0].p_request_id).not.toBe(asked[1].p_request_id);
+});
+
+test('launch: a multi-part case leaves as one ZIP and counts once', async ({ page }) => {
+  const m = mock({ stage: 1, config: { approvedFeatures: ['multipart.export'] } });
+  await start(page, m, '/studio?debug', true);
+  await store(page, "(s) => s.update((d) => ({ ...d, assembly: { enabled: true, components: { 'main-contour': { color: '#ff3300' } } } }))");
+  await waitGeometry(page);
+  const ids = await store<string[]>(page, '(s) => s.geometry.assembly.components.filter((c) => c.exportable).map((c) => c.id)');
+  expect(ids.length).toBeGreaterThan(1);
+  await openCategory(page, 'Export');
+  for (const f of ['stl', '3mf']) await expect(page.getByTestId(`export-${f}`)).toHaveCount(0); // the package replaces them
+  await shot(page, 'launch-package');
+  const announced = await page.getByTestId('package-files').first().locator('li .font-mono').allTextContents();
+  const [d] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId('package-download').first().dblclick()]);
+  expect(d.suggestedFilename()).toMatch(/^CASEVO_.*\.zip$/);
+  const files = unzipSync(await downloadBytes(d));
+  expect(Object.keys(files).sort()).toEqual([...announced].sort());
+  expect(Object.keys(files).filter((f) => f.endsWith('.stl'))).toHaveLength(ids.length);
+  const dir = join(__dirname, '..', 'test-results', 'package');
+  mkdirSync(dir, { recursive: true });
+  for (const f of Object.keys(files).filter((k) => /\.(stl|3mf)$/.test(k))) {
+    writeFileSync(join(dir, f), files[f]);
+    const r = validateFile(join(dir, f));
+    expect(r.ok, `${f}: ${r.objects?.flatMap((o) => o.problems).join(', ')}`).toBe(true);
+  }
+  await expect.poll(() => m.calls.filter((c) => c.fn === 'complete_export').length).toBe(1);
+  const asked = m.calls.filter((c) => c.fn === 'authorize_export').map((c) => c.body);
+  expect(asked).toHaveLength(1); // a double click asks once
+  expect(asked[0]).toMatchObject({ p_format: 'package', p_parts: ids.length });
+});
+
+test('launch: a ZIP that cannot be saved gives its reservation back', async ({ page }) => {
+  const m = mock({ stage: 1, config: { approvedFeatures: ['multipart.export'] } });
+  await start(page, m, '/studio?debug', true);
+  await openCategory(page, 'Export');
+  await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('disk full'); }; });
+  await page.getByTestId('package-download').first().click();
+  await expect.poll(() => m.calls.filter((c) => c.fn === 'cancel_export').length, { timeout: 120_000 }).toBe(1);
+  expect(m.calls.some((c) => c.fn === 'complete_export')).toBe(false);
 });
 
 test('launch: no permit, no file', async ({ page }) => {

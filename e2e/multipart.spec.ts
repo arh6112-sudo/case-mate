@@ -1,6 +1,6 @@
 /**
- * Multipart in the real app (build with NEXT_PUBLIC_MULTIPART=full, or =export). Screenshots go to
- * docs/audit/multipart/screenshots. With the default build (multipart off) the Parts panel must not exist at all.
+ * Multipart in the real app with everything unlocked (build with NEXT_PUBLIC_RELEASE_STAGE=internal). Screenshots go to
+ * docs/audit/multipart/screenshots. What the public sees is tested in preview.spec.ts and launch.spec.ts.
  */
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -10,7 +10,6 @@ import { unzipSync } from 'fflate';
 import { writeFileSync } from 'node:fs';
 
 const SHOTS = join(__dirname, '..', 'docs', 'audit', 'multipart', 'screenshots');
-const STAGE = process.env.MULTIPART_STAGE ?? 'full';
 
 const closePanel = (page: Page) => page.getByRole('button', { name: 'Close parts panel' }).click();
 const openPanel = (page: Page) => page.getByRole('button', { name: /^\d+ parts$/ }).click();
@@ -22,7 +21,7 @@ async function shot(page: Page, name: string) {
 }
 
 test.describe('multipart', () => {
-  test.skip(STAGE === 'off', 'multipart not in this build');
+  test.skip(!!process.env.E2E_RELEASE, 'needs the internal build');
 
   test('Galaxy S26 Ultra, PLA: parts, views, selection, export', async ({ page }) => {
     await openStudio(page);
@@ -78,7 +77,7 @@ test.describe('multipart', () => {
     await page.locator('label:has-text("Inspect joints") [role=switch]').click();
     await page.getByRole('radio', { name: 'Assembled' }).click();
 
-    if (STAGE === 'export' || STAGE === 'full') {
+    {
       const dl = page.waitForEvent('download');
       await page.getByRole('button', { name: /Complete case \(ZIP\)/ }).click();
       const d = await dl;
@@ -99,8 +98,3 @@ test.describe('multipart', () => {
   });
 });
 
-test('default build: no multipart UI', async ({ page }) => {
-  test.skip(STAGE !== 'off', 'only for the default build');
-  await openStudio(page);
-  await expect(page.getByRole('button', { name: /Separate parts/ })).toHaveCount(0);
-});

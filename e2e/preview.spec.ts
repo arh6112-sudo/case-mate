@@ -189,6 +189,41 @@ test('preview: public pages, light, dark and mobile', async ({ page }) => {
   expect(d.pageErrors).toEqual([]);
 });
 
+test('preview: separate parts can be viewed, exploded and coloured, but not downloaded', async ({ page }) => {
+  let downloads = 0;
+  page.on('download', () => { downloads++; });
+  const d = monitor(page);
+  await studio(page);
+  await page.getByRole('button', { name: 'Separate parts' }).first().click();
+  const panel = page.getByRole('dialog', { name: 'Separate parts' });
+  await panel.locator('label:has-text("Print as separate parts") [role=switch]').click();
+  await waitGeometry(page);
+  const parts = () => store<{ id: string; color: string }[]>(page, '(s) => s.geometry.assembly.components.map((c) => ({ id: c.id, color: c.color }))');
+  const before = await parts();
+  expect(before.map((c) => c.id)).toEqual(expect.arrayContaining(['main-body', 'main-contour']));
+  await panel.getByRole('radio', { name: 'Exploded' }).click();
+  await panel.getByRole('button', { name: /Main camera contour/ }).first().click();
+  await panel.getByRole('button', { name: 'Colour #3a6df0' }).click();
+  await waitGeometry(page);
+  const after = await parts();
+  for (const c of after) expect(c.color.toLowerCase()).toBe(c.id === 'main-contour' ? '#3a6df0' : before.find((b) => b.id === c.id)!.color.toLowerCase());
+  await expect(panel.getByText('Protection height')).toHaveCount(0); // part dimensions: goal 2
+  await expect(panel.getByText('They come with the official launch')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /ZIP|3MF|STL/ })).toHaveCount(0);
+  await shot(page, 'parts-exploded');
+  // a script cannot set a part dimension either
+  await store(page, "(s) => s.update((d) => ({ ...d, assembly: { ...d.assembly, components: { ...d.assembly.components, 'main-contour': { height: 4 } } } }))");
+  expect((await design(page)).assembly.components['main-contour'].height).toBeUndefined();
+  await page.keyboard.press('Escape');
+  await page.goto('/export');
+  await expect(page.getByTestId('package-parts').locator('li')).toHaveCount(before.length);
+  await expect(page.getByTestId('package-download')).toBeDisabled();
+  await page.getByTestId('package-files').locator('summary').click();
+  await shot(page, 'export-package-locked');
+  expect(downloads).toBe(0);
+  expect(d.pageErrors).toEqual([]);
+});
+
 test('preview: the build contains no release override', () => {
   const html = readFileSync(join(__dirname, '..', 'out', 'studio.html'), 'utf8');
   expect(html).not.toContain('CaseStudio');
