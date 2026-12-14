@@ -4,7 +4,7 @@ A case can be printed as separate parts: the main body plus camera contours, len
 its own closed solid with its own colour and material. This document describes how that works, what is tested, and what
 is not.
 
-Status: built and tested digitally on branch `ws/multipart`. **No part has been printed.** Fit, hold and repeated
+Status: built and tested digitally. **No part has been printed.** Fit, hold and repeated
 assembly are design-rule values until the procedure in "Physical testing" below has been carried out.
 
 ## Architecture
@@ -95,31 +95,18 @@ edited part (or another existing part) disappears or fails a check, puts the pre
 
 ## Release integration
 
-`services/multipartAccess.ts` is fail-closed. Until the release-management feature registry is wired in with
-`setMultipartGate(fn)`, the stage comes from `NEXT_PUBLIC_MULTIPART`:
+`services/multipartAccess.ts` asks the release registry (`can()` in `store/release.ts`); there is no separate switch.
 
-| Value | Shows |
+| Feature | Opens |
 |---|---|
-| unset / `off` | nothing (default) |
-| `view` | Parts panel, exploded view, colour and material per part (public preview) |
-| `export` | + STL / 3MF / ZIP downloads (planned for the official launch) |
-| `full` | + dimensional controls (internal) |
+| `multipart.view` | public preview: parts, exploded view, colour and released material per part |
+| `multipart.export` | goal 1 **and** administrator approval: ZIP package, multipart 3MF, STL per part |
+| `multipart.dimensions` | goal 2 **and** administrator approval: height, width, clearance, attachment |
 
-Feature ids for the registry: `multipart.view`, `multipart.export`, `multipart.dimensions`. `exportMultipart()` checks
-the gate itself before it does anything (tested: no geometry is requested when locked), then the export paywall
-(`requestExportAccess('stl' | '3mf')`), then that the geometry is current, then the engine's export blockers and every
-part's own checks. The stage decision for launch belongs to the owner (docs/release/OWNER-DECISIONS.md, item 10, on
-the release branch).
-
-At merge with release management:
-
-1. `setMultipartGate((f) => can(f))`, `can` from `@/store/release`.
-2. `registerPackageBuilder(packageBuilder({ current: () => waitForCurrentGeometry() }))` from `services/multipartExport.ts`.
-3. In `services/multipartExport.ts`: `exportGeometry(design, 'multipart.export')` and
-   `saveBlob(data, name, type, 'multipart.export')` are already passed; remove the casts once the types accept them.
-4. `requestExportAccess('package', { parts })` may return a permit (`complete` / `cancel`) or a boolean; both work.
-5. Files both branches changed, to merge by hand: `components/panels/controls.tsx`, `components/glass-ui/index.tsx`,
-   `components/drawing/DrawingWorkspace.tsx`, `e2e/audit.spec.ts`.
+Every download checks, in this order: the feature, the design and the phone (`assertExportable`), the export permit on the
+server (`package` = complete case, `part` = one component), that the geometry is current, the engine's export blockers,
+and that every final mesh is closed. The permit is completed after the file was saved and cancelled on any error.
+`components/export/PackageCard.tsx` registers the package builder for the export center.
 
 ## Export package (ZIP)
 

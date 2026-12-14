@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
 import { useFeature, useRelease } from '@/store/release';
-import { designViolations, deviceExportProblem, deviceStage, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
+import { designViolations, deviceExportProblem, deviceStage, measuredProfile, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
 import { formatUSD, STAGES, type StageId } from '@/data/release/stages';
 import { ComingSoonBadge, LockedGroup, UpcomingPanel } from '@/components/release';
 import type { DesignPatch } from '@/types/engine';
@@ -115,7 +115,7 @@ function PhonePanel() {
           ))}
         </details>
       )}
-      {current && <Note tone={current.verification === 'demonstration' ? 'warn' : 'info'}>{current.verification === 'print-tested' ? 'Print-tested profile (for the documented configuration only). ' : current.verification === 'dimension-verified' ? 'Dimension-verified profile; not print-tested. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
+      {current && <Note tone={current.verification === 'demonstration' ? 'warn' : 'info'}>{current.verification === 'print-tested' ? 'Print-tested profile (for the documented configuration only). ' : current.verification === 'dimension-verified' ? 'Dimension-verified profile; not print-tested. ' : measuredProfile(current) ? 'Measured from the manufacturer’s drawing; the fit has not been confirmed yet. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
       {customPhones && <p className="text-[11.5px] ink-3">Phone not listed, or measured your own? Create a profile in the <a className="underline" href="/phones/new">custom phone editor</a>.</p>}
     </div>
   );
@@ -547,9 +547,10 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
     { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
   ];
   const featureOf = (id: string) => FORMAT_FEATURE[id as ExportFormat] ?? 'export.visual';
-  // owner decision 2026-12-14: printing files leave as one ZIP per case, so STL / 3MF are not offered beside the package
+  // owner decision 2026-12-14: printing files leave as one ZIP per case, so STL / 3MF are not offered beside the
+  // package (the internal QA build keeps them to inspect single files)
   const packageOpen = isAvailable('multipart.export', release);
-  const shown = items.filter((it) => isAvailable(featureOf(it.id), release) && !(it.mfg && (packageOpen || design.assembly?.enabled)));
+  const shown = items.filter((it) => isAvailable(featureOf(it.id), release) && !(it.mfg && ((packageOpen && !release.internal) || design.assembly?.enabled)));
   const deviceProblem = deviceExportProblem(phone, release);
   const importButton = (
     <Section title="Import">
@@ -587,7 +588,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       {stale && <p className="flex items-center gap-1.5 text-[12px] ink-3"><Loader2 size={13} className="animate-spin" />Geometry is regenerating; manufacturing exports wait for the current design.</p>}
       {phone.verification !== 'print-tested' && (
         <Note tone="warn">
-          {phone.verification === 'demonstration'
+          {phone.verification === 'demonstration' && !measuredProfile(phone)
             ? `${phone.model}: camera, button and port positions are estimates, not measurements. Print a calibration coupon or a test print before relying on the fit.`
             : `${phone.model}: dimensions come from documented measurements, but this profile has not been print-tested. Only a test print confirms the fit.`}
         </Note>

@@ -6,7 +6,7 @@ import { DEVICE_GROUPS, GROUP_LABEL, type DeviceGroup } from '@/data/release/dev
 import { FEATURES, fundingFor } from '@/data/release/features';
 import { formatUSD, STAGES } from '@/data/release/stages';
 import { BASELINE, releaseStateSchema, type ReleaseConfig, type ReleaseState } from '@/data/release/state';
-import { availability, deviceExportProblem, deviceGroup, type Availability } from '@/engine/release/eligibility';
+import { availability, deviceExportProblem, measuredProfile, deviceGroup, type Availability } from '@/engine/release/eligibility';
 import { fetchReleaseHistory, fetchReleaseState, rollbackRelease, updateRelease, type ReleaseAudit } from '@/services/release';
 import { useRelease } from '@/store/release';
 import { Badge, Button, Segmented, Select, Toggle, VerificationBadge } from '@/components/glass-ui';
@@ -105,7 +105,7 @@ export function ReleaseDashboard() {
 
       {tab === 'phones' && (
         <div className="glass overflow-x-auto rounded-[24px] p-4">
-          <p className="px-2 pb-3 text-[12.5px] ink-2">Phones with estimated dimensions can be designed for, but STL and 3MF stay blocked until you approve them.</p>
+          <p className="px-2 pb-3 text-[12.5px] ink-2">Phones with estimated or not yet confirmed dimensions can be designed for, but STL and 3MF stay blocked until you approve them.</p>
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="text-[11px] uppercase tracking-[0.06em] ink-3"><tr><th className="p-2">Phone</th><th className="p-2">Profile</th><th className="p-2">Release group</th><th className="p-2">Export</th></tr></thead>
             <tbody>
@@ -119,7 +119,7 @@ export function ReleaseDashboard() {
                     </select>
                   </td>
                   <td className="p-2">{p.verification === 'demonstration'
-                    ? <label className="flex items-center gap-2"><input type="checkbox" checked={draft.approvedDevices.includes(p.id)} onChange={(e) => patch({ approvedDevices: toggle(draft.approvedDevices, p.id, e.target.checked) })} />Approve despite estimates</label>
+                    ? <label className="flex items-center gap-2"><input type="checkbox" checked={draft.approvedDevices.includes(p.id)} onChange={(e) => patch({ approvedDevices: toggle(draft.approvedDevices, p.id, e.target.checked) })} />{measuredProfile(p) ? 'Approve (measured from the drawing, not print-tested)' : 'Approve despite estimates'}</label>
                     : <span className="ink-2">{deviceExportProblem(p, draft) ? 'Blocked' : 'Allowed'}</span>}</td>
                 </tr>
               ))}

@@ -294,6 +294,6 @@ describe('the editor and the services enforce the release', () => {
   it('at launch, locked features and unverified phones still cannot be exported', async () => {
     set(at(1));
     await expect(exportGeometry(withParams({ wall: 3 }), 'export.stl')).rejects.toThrow(FeatureLockedError);
-    await expect(exportGeometry(fresh({ phoneId: 'samsung-galaxy-s25-ultra' }), 'export.3mf')).rejects.toThrow(/estimated/);
+    await expect(exportGeometry(fresh({ phoneId: 'samsung-galaxy-s25-ultra' }), 'export.3mf')).rejects.toThrow(/files for printing are not released/);
   });
 });

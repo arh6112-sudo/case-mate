@@ -23,6 +23,15 @@ const MATERIALS = ['tpu-95a', 'petg', 'pla'];
 const STYLES: CaseStyleId[] = ['slim', 'rugged', 'bumper', 'lattice', 'designer'];
 const LAUNCH_PATTERNS = PATTERNS.filter((p) => p !== 'none' && patternFeature(p) !== 'effects.carbon-fiber');
 
+/** Not buildable by physics, so the studio must refuse it: the lip PLA can stand on the iPhone Air does not reach the phone. */
+const NO_HOLD = new Set(['apple-iphone-air/pla']);
+const expectPrintable = (wasm: Wasm, d: Design) => {
+  const found = problems(wasm, d);
+  if (!NO_HOLD.has(`${d.phoneId}/${d.materialId}`)) { expect(found).toEqual([]); return; }
+  expect(found.length).toBeGreaterThan(0);
+  for (const p of found) expect(p).toContain('The phone would not be held'); // and nothing else is wrong
+};
+
 /** A design exactly as the released studio produces it. */
 function released(phoneId: string, materialId: string, style: CaseStyleId = 'slim', params: Partial<CaseParams> = {}): Design {
   const d = createDefaultDesign({ phoneId, materialId, style });
@@ -48,18 +57,18 @@ function problems(wasm: Wasm, d: Design): string[] {
 }
 
 describe('released defaults', () => {
-  it.each(LAUNCH)('%s: printable in TPU, PETG and PLA', async (id) => {
+  it.each(LAUNCH)('%s: printable in TPU, PETG and PLA (iPhone Air: not PLA)', async (id) => {
     const wasm = await wasmP;
     for (const m of MATERIALS) {
       const d = released(id, m);
       expect(designViolations(d, { ...BASELINE, stage: 1 })).toEqual([]);
-      expect(problems(wasm, d)).toEqual([]);
+      expectPrintable(wasm, d);
     }
   });
 
   it.each(['apple-iphone-17-pro', 'apple-iphone-air', 'apple-iphone-se-3', 'samsung-galaxy-s25-ultra', 'samsung-galaxy-s26'])('%s: every released style', async (id) => {
     const wasm = await wasmP;
-    for (const s of STYLES) for (const m of MATERIALS) expect(problems(wasm, released(id, m, s))).toEqual([]);
+    for (const s of STYLES) for (const m of MATERIALS) expectPrintable(wasm, released(id, m, s));
   });
 
   it('textures are printable on thin and thick backs', async () => {

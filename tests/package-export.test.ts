@@ -86,7 +86,7 @@ describe('complete case package (ZIP)', () => {
     const phone = 'samsung-galaxy-s25-ultra';
     if (deviceExportProblem(findPhone(phone), useRelease.getState().state)) {
       const d = multi({ phoneId: phone }); const { b } = await setup(d);
-      await expect(b.download(d)).rejects.toThrow(/estimated/);
+      await expect(b.download(d)).rejects.toThrow(/files for printing are not released/);
     }
     const d2 = multi({ assembly: { enabled: true, components: { 'main-contour': { height: 2 } } } }); const { b: b2 } = await setup(d2);
     await expect(b2.download(d2)).rejects.toThrow();

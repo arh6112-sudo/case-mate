@@ -53,10 +53,14 @@ export const deviceFeature = (phoneId: string, st: ReleaseState): string => (BUI
 export const isDeviceAvailable = (phoneId: string, st: ReleaseState) => isAvailable(deviceFeature(phoneId, st), st);
 export const deviceStage = (phoneId: string, st: ReleaseState) => GROUP_STAGE[deviceGroup(phoneId, st)];
 
-/** A funding goal never replaces verified geometry: estimated phones can be designed for, but not exported, until approved. */
-export function deviceExportProblem(phone: Pick<PhoneProfile, 'id' | 'brand' | 'model' | 'verification'>, st: ReleaseState): string | null {
+/** Camera, buttons and ports all come from the manufacturer's drawing (the profile may still await approval). */
+export const measuredProfile = (phone: Pick<PhoneProfile, 'dataStatus'>) => !!phone.dataStatus && (['camera', 'buttons', 'ports'] as const).every((k) => phone.dataStatus![k] === 'official-drawing');
+/** A funding goal never replaces verified geometry: unapproved phones can be designed for, but not exported. */
+export function deviceExportProblem(phone: Pick<PhoneProfile, 'id' | 'brand' | 'model' | 'verification' | 'dataStatus'>, st: ReleaseState): string | null {
   if (st.internal || phone.verification !== 'demonstration' || st.approvedDevices.includes(phone.id)) return null;
-  return `The ${phone.brand} ${phone.model} profile still uses estimated dimensions, so files for printing are not released for it yet.`;
+  return measuredProfile(phone)
+    ? `The ${phone.brand} ${phone.model} is measured from the manufacturer’s drawing, but its fit has not been confirmed yet, so files for printing are not released for it.`
+    : `The ${phone.brand} ${phone.model} profile still uses estimated dimensions, so files for printing are not released for it yet.`;
 }
 
 // ---------------------------------------------------------------- what a design uses
