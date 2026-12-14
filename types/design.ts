@@ -73,6 +73,8 @@ export const constructionSchema = z.object({
   mode: z.enum(['auto', 'flexible', 'rigid']),
   buttons: z.enum(['auto', 'covers', 'cutouts']),
   lip: z.enum(['auto', 'continuous', 'partial', 'interrupted']),
+  /** hard materials: 'spring-arms' adds flexing arms in the long walls (experimental, never chosen automatically) */
+  retention: z.enum(['auto', 'spring-arms']).optional(),
   relief: z.object({
     position: z.enum(['auto', 'none', 'volume', 'power', 'both']),
     /** extra length beyond the button cluster on each end */

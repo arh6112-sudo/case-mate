@@ -49,7 +49,9 @@ export interface ResolvedConstruction {
   notes: string[];
   /** open relief sections along the sidewalls (front frame) */
   reliefSpans: { side: 'left' | 'right'; y0: number; y1: number; zFrom: number }[];
-  /** spring arms in the long walls (brittle materials with little lip overlap); see engine/geometry/springArms.ts */
+  /** hard materials: the lip stays on the straight ends only, because corners cannot bend out of the phone's way */
+  cornerRelief?: boolean;
+  /** spring arms in the long walls, only on request (construction.retention); see engine/geometry/springArms.ts */
   springArms?: SpringArm[];
 }
 
