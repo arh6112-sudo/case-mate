@@ -9,7 +9,12 @@
  */
 import { DEFAULT_FIT, type Design } from '@/types/design';
 import type { MaterialProfile, PhoneProfile } from '@/types/profiles';
-import type { ResolvedConstruction } from '@/types/engine';
+import type { ResolvedConstruction, SpringArm } from '@/types/engine';
+import { MIN_RIGID_ENGAGEMENT, PRINT_TOLERANCE } from '../validation/mechanics';
+import { planSpringArms } from './springArms';
+
+/** with spring arms the end wall is kept to this share of the strain limit while the phone goes in */
+const INSERTION_SHARE = 0.83;
 
 export interface Dimensions {
   W: number; H: number; T: number; R: number; e: number;
@@ -94,10 +99,7 @@ export function resolveConstruction(design: Design, phone: PhoneProfile, materia
   }
 
   const rigid = mode === 'rigid';
-  const dims = computeDimensions(design, phone, material, rigid);
-  if (rigid && k.lip === 'auto' && dims.lipOverhang < design.params.lipOverhang) {
-    notes.push(`Lip overhang limited to ${dims.lipOverhang.toFixed(2)} mm for ${material.name}.`);
-  }
+  let dims = computeDimensions(design, phone, material, rigid);
   const fit = design.fit ?? DEFAULT_FIT;
   if (fit.clearanceX || fit.clearanceY || fit.clearanceZ || fit.printerCompensation) notes.push(`Precision fit: ${dims.cx.toFixed(2)} / ${dims.cy.toFixed(2)} / ${dims.cz.toFixed(2)} mm per side (X / Y / Z).`);
   if (fit.screenProtector > 0) notes.push(`${fit.screenProtector.toFixed(2)} mm allowed for a screen protector under the lip.`);
@@ -136,8 +138,29 @@ export function resolveConstruction(design: Design, phone: PhoneProfile, materia
   }
   if (lip === 'partial') notes.push('Partial retaining lip: retained at the ends and corners, straight walls along the long sides.');
 
+  // Brittle materials: where the fixed lip keeps less than MIN_RIGID_ENGAGEMENT on a phone that has slid to one side, spring
+  // arms in the long walls take over the hold. Not when the fixed lip can miss the phone altogether: then the ends are not
+  // held at all and the design stays refused (check 'mech-hold').
+  const overlap = dims.lipOverhang - Math.max(dims.cx, dims.cy);
+  let springArms: SpringArm[] | undefined;
+  if (rigid && material.flexibility === 'rigid' && k.lip === 'auto' && overlap > 0.005 && overlap < MIN_RIGID_ENGAGEMENT) {
+    springArms = planSpringArms(design, phone, material, dims, reliefSpans) ?? undefined;
+    if (springArms) notes.push(`Spring arms in both long walls (${springArms[0].length} mm, hook ${springArms[0].overhang.toFixed(2)} mm) hold the phone; the lip stays on the straight ends. Insert the bottom end first, then press the top end down.`);
+    if (springArms) {
+      // End lips with arms: the bottom end slides under its lip, so the top wall only bends by what the length play does not
+      // give (overhang - play + print tolerance). Same strain limit as before, applied to that travel.
+      const travel = (0.95 * material.allowableStrain * INSERTION_SHARE * dims.zTop ** 2) / (1.5 * dims.t);
+      const o = Math.min(design.params.lipOverhang, material.maxLipOverhang, Math.floor((travel + dims.cy - PRINT_TOLERANCE) * 100) / 100);
+      dims = { ...dims, lipOverhang: Math.max(dims.lipOverhang, o) };
+    } else notes.push('No room for spring arms in both long walls; the hold relies on the small lip alone.');
+  }
+
+  if (rigid && k.lip === 'auto' && dims.lipOverhang < design.params.lipOverhang) {
+    notes.push(`Lip overhang limited to ${dims.lipOverhang.toFixed(2)} mm for ${material.name}.`);
+  }
+
   return {
-    resolved: { mode, modeSource: fromMaterial ? 'material' : 'user', buttons, lip, relief: reliefSpans.length ? relief : 'none', clearance: dims.c, notes, reliefSpans },
+    resolved: { ...(springArms ? { springArms } : {}), mode, modeSource: fromMaterial ? 'material' : 'user', buttons, lip, relief: reliefSpans.length ? relief : 'none', clearance: dims.c, notes, reliefSpans },
     dims,
   };
 }

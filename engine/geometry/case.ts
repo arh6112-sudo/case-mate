@@ -2,6 +2,8 @@
  * Parametric, material-aware case generation with Manifold (exact mesh booleans).
  * Must be called inside `scoped()`; returns live Manifold objects owned by that scope.
  */
+import { ARM, notchPosition } from './springArms';
+import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
 import { layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
@@ -174,7 +176,20 @@ export function buildCase(
   const ov = d.lipOverhang;
   // Corner radius deliberately NOT concentric with the cavity's hull slices (R - ov would share arc
   // centres and vertex rays with them, making the boolean cut exactly along hull edges → pinches).
-  const opening = prism(rrect(wasm, W - 2 * ov, H - 2 * ov, Math.max(1, R - ov * 0.6 + 0.137), q), T * 0.5, zTop + 1);
+  const openingFull = prism(rrect(wasm, W - 2 * ov, H - 2 * ov, Math.max(1, R - ov * 0.6 + 0.137), q), T * 0.5, zTop + 1);
+  // Hooks of the spring arms: wall material kept beyond the normal lip, with a 45° lead-in on top for the phone.
+  const arms = k.springArms ?? [];
+  const hooks = arms.length
+    ? wasm.Manifold.union(arms.map((arm) => {
+      const sg = arm.side === 'right' ? 1 : -1;
+      const tip = W / 2 - arm.overhang, lead = Math.min(0.5, (zTop - d.zCav) * 0.6), out = Wc / 2 + 0.0137;
+      const pts = ([[tip, T * 0.45], [out, T * 0.45], [out, zTop + 2], [tip + lead, zTop + 2], [tip + lead, zTop], [tip, zTop - lead]] as [number, number][]).map(([x, z]): [number, number] => [sg * x, z]);
+      const cs = wasm.CrossSection.ofPolygons([sg > 0 ? pts : pts.reverse()]);
+      // the profile lies in x/z: extrude, then turn the extrusion axis onto y
+      return cs.extrude(arm.hookY1 - arm.hookY0).rotate([90, 0, 0]).translate([0, arm.hookY1, 0]);
+    }))
+    : null;
+  const opening = hooks ? openingFull.subtract(hooks) : openingFull;
 
   const cuts: M[] = [cavity, opening];
   const adds: M[] = [];
@@ -275,6 +290,13 @@ export function buildCase(
     }
   }
 
+  // ---------- Spring arms: keep text, patterns and slots off the floor slots and the arm's foot ----------
+  for (const arm of k.springArms ?? []) {
+    const sg = arm.side === 'right' ? 1 : -1;
+    const x0 = Wc / 2 - ARM.foot - ARM.slot - 0.5, x1 = Wo / 2 + 0.5;
+    backOpenings = backOpenings.add(wasm.CrossSection.square([x1 - x0, arm.y1 - arm.y0 + 1], true).translate([sg * (x0 + x1) / 2, (arm.y0 + arm.y1) / 2]));
+  }
+
   // ---------- Accessories: strap slots (through the back) ----------
   const accessories = (design.accessories ?? []).filter((x) => x.visible);
   for (const acc of accessories) {
@@ -297,22 +319,22 @@ export function buildCase(
     const s = b.side === 'right' ? 1 : -1;
     const yc = H / 2 - b.fromTop;
     if (reliefCovers(b.side, yc)) continue; // already fully open
-    const hz = Math.min(b.height + 1.6, T + clr - 0.6);
+    const { length: openLen, height: hz } = buttonOpening(design, b, d);
     if (k.buttons === 'cutouts') {
       const x0 = s > 0 ? Wc / 2 - 1 : -Wo / 2 - 1;
-      buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + t + 2, yc, zc: T / 2, len: b.length + 2, hz, r: hz / 2 - 0.01 }));
+      buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + t + 2, yc, zc: T / 2, len: openLen, hz, r: Math.min(hz, openLen) / 2 - 0.01 }));
     } else {
       const skin = Math.max(0.8, t * 0.45);
       const pocket = t - skin;
       if (pocket > 0.1) {
         const x0 = s > 0 ? Wc / 2 - 0.5 : -Wc / 2 - pocket;
-        buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + pocket + 0.5, yc, zc: T / 2, len: b.length + 1, hz: hz - 0.6, r: (hz - 0.6) / 2 - 0.01 }));
+        buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + pocket + 0.5, yc, zc: T / 2, len: openLen - 1, hz: hz - 0.6, r: (hz - 0.6) / 2 - 0.01 }));
       }
       // Raised, bevelled pad covering the whole button: a full-size base step plus a smaller crown,
       // limited to the flat part of the outer wall so it never runs onto the rounded edges.
       const flatLo = -B + ebOuter, flatHi = zTop - etOuter;
       const padH = Math.max(1.6, Math.min(b.height + 1.2, 2 * Math.min(T / 2 - flatLo, flatHi - T / 2) - 0.3));
-      const padL = b.length + 2;
+      const padL = openLen;
       const base = s > 0 ? Wo / 2 - 0.3 : -Wo / 2 - 0.5;
       nubs.push(sideSlotX(wasm, q, { x0: base, x1: base + 0.8, yc, zc: T / 2, len: padL, hz: padH, r: padH / 2 - 0.01 }));
       const crown = s > 0 ? Wo / 2 + 0.4 : -Wo / 2 - 0.85;
@@ -323,8 +345,8 @@ export function buildCase(
 
   // ---------- Bottom ports ----------
   for (const f of phone.bottom) {
-    const hz = Math.min(f.height + 1.2, T + clr - 0.4);
-    cuts.push(sideSlotY(wasm, q, { y0: -Ho / 2 - 1, y1: -Hc / 2 + 1, xc: f.x, zc: T / 2, len: f.width + 1.6, hz, r: hz / 2 - 0.01 }));
+    const { length: len, height: hz } = portOpening(design, f, d);
+    cuts.push(sideSlotY(wasm, q, { y0: -Ho / 2 - 1, y1: -Hc / 2 + 1, xc: f.x, zc: T / 2, len, hz, r: Math.min(hz, len) / 2 - 0.01 }));
     if (f.kind === 'usb-c') {
       // counterbore for cable overmolds (12.5 × 6.5 mm typical USB-C plug housing)
       const cb = Math.min(6.5, T + clr + B - 0.8);
@@ -353,17 +375,35 @@ export function buildCase(
   }
   if (k.lip === 'partial') {
     const keep = R + 8;
-    if (H / 2 - keep > 5) cuts.push(box(wasm, [-Wc / 2, -(H / 2 - keep), T * 0.4], [Wc / 2, H / 2 - keep, zTop + 1]));
+    if (hooks) {
+      // the corners cannot bend, so with spring arms the lip stays only where the ends are straight; the hooks stay
+      const inner = rrect(wasm, Wc + 0.0137, Hc + 0.0137, R + clr + 0.0731, q);
+      const ends = wasm.CrossSection.square([W - 2 * R, Ho + 4], true);
+      const sides = wasm.CrossSection.square([Wo + 4, 2 * (H / 2 - keep)], true);
+      cuts.push(prism(inner.subtract(ends.subtract(sides)), T * 0.4, zTop + 1).subtract(hooks));
+    } else if (H / 2 - keep > 5) cuts.push(box(wasm, [-Wc / 2, -(H / 2 - keep), T * 0.4], [Wc / 2, H / 2 - keep, zTop + 1]));
   }
-  if (k.mode === 'rigid' && design.construction.relief.notch) {
-    // finger notch on the side opposite the (first) relief, avoiding buttons on that side
-    const reliefSide = k.reliefSpans[0]?.side ?? 'left';
-    const side: 'left' | 'right' = k.relief === 'both' ? reliefSide : reliefSide === 'left' ? 'right' : 'left';
+  for (const arm of arms) {
+    // slot through the floor beside the wall (a strip of floor stays with the arm, so it prints from the bed), rounded
+    // at the root, and a slit through the wall at the free end
+    const sg = arm.side === 'right' ? 1 : -1;
+    const xs = Wc / 2 - ARM.foot - ARM.slot / 2 - 0.0137; // not on the line where the cavity's floor rounding starts
+    const yf = arm.y1 - ARM.slit;
+    // the slot ends inside the slit and the slit reaches a little past the slot: no shared faces between the two cuts
+    const slot = wasm.CrossSection.square([ARM.slot, arm.y1 - 0.31 - arm.y0 - ARM.rootRadius], false).translate([sg * xs - ARM.slot / 2, arm.y0 + ARM.rootRadius])
+      .add(wasm.CrossSection.circle(ARM.rootRadius, q.circle).translate([sg * xs, arm.y0 + ARM.rootRadius]));
+    const floorCut = prism(slot, -B - 1, T * 0.4);
+    const xi = xs - ARM.slot / 2 - 0.17, xo = Wo / 2 + 2;
+    const slit = box(wasm, [sg > 0 ? xi : -xo, yf, -B - 1], [sg > 0 ? xo : -xi, arm.y1, zTop + 1]);
+    cuts.push(floorCut, slit);
+    helpers.push({ id: `arm-${arm.side}`, role: 'helper', region: 'relief', color: '#ff7a1a', printable: false, label: 'Spring arm slot', m: floorCut.add(slit).intersect(box(wasm, [-Wo / 2, -Ho, -B], [Wo / 2, Ho, zTop])) });
+  }
+  const notchAt = k.mode === 'rigid' && design.construction.relief.notch ? notchPosition(design, phone, k) : null;
+  if (notchAt) {
+    // finger notch on the side opposite the (first) relief, avoiding buttons and spring arms on that side
+    const { side, y } = notchAt;
     const sg = side === 'right' ? 1 : -1;
-    const busy = phone.buttons.filter((b) => b.side === side).map((b) => [H / 2 - b.fromTop - b.length / 2 - 4, H / 2 - b.fromTop + b.length / 2 + 4]);
     const w = design.construction.relief.notchWidth;
-    const candidates = [-H * 0.18, -H * 0.3, H * 0.05, -H * 0.05];
-    const y = candidates.find((cy) => busy.every(([lo, hi]) => cy + w / 2 < lo || cy - w / 2 > hi)) ?? -H * 0.3;
     const dip = Math.min(w / 2, zTop - T * 0.45);
     const notch = wasm.Manifold.cylinder(t + 4, 1, 1, q.circle, true).scale([dip, w / 2, 1]).rotate([0, 90, 0]).translate([sg * (Wo / 2 - t / 2), y, zTop]);
     cuts.push(notch);
@@ -372,7 +412,7 @@ export function buildCase(
 
   // ---------- Grip ribs ----------
   if (p.grip === 'ribs') {
-    const busy = [...phone.buttons.map((b) => ({ side: b.side, y0: H / 2 - b.fromTop - b.length / 2 - 3, y1: H / 2 - b.fromTop + b.length / 2 + 3 })), ...k.reliefSpans.map((s) => ({ side: s.side, y0: s.y0 - 6, y1: s.y1 + 6 }))];
+    const busy = [...phone.buttons.map((b) => ({ side: b.side, y0: H / 2 - b.fromTop - b.length / 2 - 3, y1: H / 2 - b.fromTop + b.length / 2 + 3 })), ...k.reliefSpans.map((s) => ({ side: s.side, y0: s.y0 - 6, y1: s.y1 + 6 })), ...arms.map((s) => ({ side: s.side, y0: s.y0 - 2, y1: s.y1 + 2 }))];
     for (const side of ['left', 'right'] as const) {
       const sg = side === 'right' ? 1 : -1;
       for (let y = -H / 3; y <= H / 3; y += 2.6) {

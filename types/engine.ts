@@ -49,6 +49,28 @@ export interface ResolvedConstruction {
   notes: string[];
   /** open relief sections along the sidewalls (front frame) */
   reliefSpans: { side: 'left' | 'right'; y0: number; y1: number; zFrom: number }[];
+  /** spring arms in the long walls (brittle materials with little lip overlap); see engine/geometry/springArms.ts */
+  springArms?: SpringArm[];
+}
+
+/** A piece of the long side wall cut free as a spring, root at y0, hook at the free end (front frame, mm). */
+export interface SpringArm {
+  side: 'left' | 'right';
+  /** whole cut: root (y0) to the far side of the free-end slit (y1) */
+  y0: number;
+  y1: number;
+  hookY0: number;
+  hookY1: number;
+  /** free bending length, root to hook */
+  length: number;
+  /** hook reach over the edge of a centred phone */
+  overhang: number;
+  /** hook overlap left when the phone sits against the opposite wall */
+  hold: number;
+  /** calculated root strain with the hook pushed fully aside */
+  strain: number;
+  /** calculated sideways force (N) to push the hook off the phone by `hold` */
+  force: number;
 }
 
 export type CheckStatus = 'pass' | 'review' | 'fail' | 'info';
