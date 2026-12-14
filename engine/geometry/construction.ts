@@ -47,12 +47,16 @@ export function computeDimensions(design: Design, phone: PhoneProfile, material:
   const t = p.wall;
   const B = p.back;
   const lipAuto = design.construction.lip === 'auto';
-  const lipOverhang = rigid && lipAuto ? Math.min(p.lipOverhang, material.maxLipOverhang) : p.lipOverhang;
+  const zTop = zCav + p.screenLip;
+  // Automatic rigid lip: also keep the wall bending strain (1.5·t·o/L², see validation/mechanics.ts) within the material's
+  // limit, which a fixed overhang exceeds on thin phones and thick walls.
+  const strainLimit = Math.floor(((0.95 * material.allowableStrain * zTop * zTop) / (1.5 * t)) * 100) / 100;
+  const lipOverhang = rigid && lipAuto ? Math.min(p.lipOverhang, material.maxLipOverhang, strainLimit) : p.lipOverhang;
   return {
     W, H, T, R, e, c, cx, cy, cz, zCav, Wc, Hc,
     Wo: Wc + 2 * t, Ho: Hc + 2 * t, Ro: R + c + t,
     B, t,
-    zTop: zCav + p.screenLip,
+    zTop,
     lipOverhang,
     shrink,
   };

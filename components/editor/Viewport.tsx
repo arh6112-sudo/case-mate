@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
-import { categoryForLayer, useEditor } from '@/store/editor';
+import { categoryAvailable, categoryForLayer, useEditor } from '@/store/editor';
 import type { Selection } from '@/types/design';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { useCameraLayout } from '@/components/panels/cameraUi';
@@ -38,7 +38,7 @@ export function Viewport({ paused }: { paused?: boolean } = {}) {
     select(s);
     if (s?.kind === 'layer') {
       const l = useEditor.getState().design.layers.find((x) => x.id === s.id);
-      if (l) setCategory(categoryForLayer(l));
+      if (l && categoryAvailable(categoryForLayer(l))) setCategory(categoryForLayer(l));
     }
   }, [select, setCategory]);
   const onMoveLayer = useCallback((id: string, pos: [number, number], gesture: string) => updateLayer(id, { position: pos }, `drag-${gesture}`), [updateLayer]);

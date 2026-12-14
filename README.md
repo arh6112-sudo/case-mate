@@ -1,6 +1,14 @@
-# CaseStudio
+# CASEVO
 
-Parametric, material-aware, 3D-printable phone case designer. Pick a phone, a material and (optionally) a printer, customise the case on a live 3D model, and export STL / 3MF that reflects the real, material-dependent geometry.
+Design your own 3D-printable phone case in the browser: pick a phone, a style, colours, a pattern and a material, see the case in real-time 3D, and (from the official launch) export STL / multicolour 3MF that reflects the real, material-dependent geometry. (The code base was called CaseStudio; internal storage keys keep that name so saved work survives.)
+
+## Releases
+
+Features open in the order of the crowdfunding plan. **The public site is a preview** until an administrator authorizes the launch: designing works, exports, sharing and purchases do not. How releases work, what is open, the feature inventory and the decisions still open for the owner: [docs/release/README.md](docs/release/README.md).
+
+- Production builds: leave `NEXT_PUBLIC_RELEASE_STAGE` unset (the server decides; without a server the site is the preview).
+- QA builds: `NEXT_PUBLIC_RELEASE_STAGE=internal` unlocks everything implemented, `0`–`10` fixes a stage.
+- `node scripts/release-inventory.mjs` regenerates docs/release/FEATURE-INVENTORY.md and MATRIX.md from the registry.
 
 > The phone sets the dimensions, the material sets the construction, the printer sets the manufacturing limits, the user sets the design.
 

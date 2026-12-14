@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Ruler, Weight, ShieldCheck, Cpu, ChevronUp, Loader2, AlertTriangle } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useFeature } from '@/store/release';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { StatusDot, VerificationBadge, cx } from '@/components/glass-ui';
 
@@ -20,10 +21,11 @@ export function StatusBar({ className }: { className?: string }) {
   const printer = findPrinter(design.printerId);
   const checks = g?.checks ?? [];
   const fails = checks.filter((c) => c.status === 'fail').length;
-  const reviews = checks.filter((c) => c.status === 'review').length;
+  const report = useFeature('reports.manufacturing');
+  const reviews = report ? checks.filter((c) => c.status === 'review').length : 0;
   const size = g ? g.stats.bbox.max.map((v, i) => v - g.stats.bbox.min[i]) : null;
   const overall = fails ? 'fail' : reviews ? 'review' : 'pass';
-  const label = !g ? 'Analysing' : fails ? `${fails} issue${fails > 1 ? 's' : ''}` : reviews ? `${reviews} to review` : 'All checks passed';
+  const label = !g ? 'Analysing' : fails ? `${fails} issue${fails > 1 ? 's' : ''}` : reviews ? `${reviews} to review` : report ? 'All checks passed' : 'Geometry valid';
   const mode = g?.construction.mode ?? (material.flexibility === 'flexible' ? 'flexible' : 'rigid');
   const geo = status === 'working' ? 'Regenerating' : status === 'error' ? 'Geometry failed' : g ? `${g.stats.timeMs.toFixed(0)} ms` : '';
 

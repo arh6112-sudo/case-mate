@@ -1,14 +1,13 @@
 /**
- * Export paywall flow in the browser, with Supabase (auth, entitlements, Edge Functions) and Stripe Checkout
- * replaced by network mocks. Requires a build with the paywall on:
+ * Export quota and purchase flow after the launch, with Supabase (release state, auth, database functions, Edge Functions)
+ * and Stripe Checkout replaced by network mocks. Needs a build with accounts on and WITHOUT NEXT_PUBLIC_RELEASE_STAGE:
  *
  *   NEXT_PUBLIC_PAYWALL=on NEXT_PUBLIC_SUPABASE_URL=https://paywall-test.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon \
  *     node node_modules/next/dist/bin/next build
  *   E2E_PAYWALL=1 node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=local -g paywall
  *
- * What it proves: the walls appear on the first click of a paid format, sign-in leads to the plans, a plan starts
- * Stripe Checkout with the right design / phone, the return page confirms the purchase, and the export then works.
- * What it cannot prove: the real Stripe payment and webhook (see docs/PAYMENTS.md for the manual test).
+ * Proves: sign-in wall → plans → Stripe Checkout → confirmation → the export is reserved and completed on the server.
+ * Cannot prove: real Stripe payments and webhooks (docs/PAYMENTS.md), or the database rules (tests/sql.test.ts).
  */
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -23,7 +22,10 @@ const exp = Math.floor(Date.now() / 1000) + 3600;
 const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, email: user.email, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
 const session = { access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r1', user };
 
-interface Mock { rows: object[]; checkoutBodies: Record<string, unknown>[] }
+interface Mock { release: Record<string, unknown>; auth: string; status: Record<string, unknown>; checkout: Record<string, unknown>[]; rpc: { fn: string; body: Record<string, unknown> }[] }
+const LAUNCH = { stage: 1, fundingReached: [1], approvedFeatures: ['commerce.subscriptions'], disabledFeatures: [], approvedDevices: ['apple-iphone-17-pro'], deviceGroups: {}, checkoutEnabled: true, campaignUrl: null };
+const NONE = { plan: 'none', included: 0, used: 0, credits: 0, periodEnd: '2027-01-01T00:00:00Z' };
+const mock = (p: Partial<Mock> = {}): Mock => ({ release: LAUNCH, auth: 'no-access', status: NONE, checkout: [], rpc: [], ...p });
 
 async function mockBackend(page: Page, m: Mock) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -34,105 +36,105 @@ async function mockBackend(page: Page, m: Mock) {
     if (req.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors, body: 'ok' });
     if (url.includes('/auth/v1/token')) return json(r, session);
     if (url.includes('/auth/v1/user')) return json(r, user);
-    if (url.includes('/auth/v1/logout')) return r.fulfill({ status: 204, headers: cors, body: '' });
-    if (url.includes('/rest/v1/entitlements')) return json(r, m.rows);
-    if (url.includes('/functions/v1/create-checkout')) { m.checkoutBodies.push(req.postDataJSON()); return json(r, { url: 'https://checkout.stripe.com/c/pay/cs_test_mock' }); }
+    if (url.includes('/rest/v1/release_state')) return json(r, [{ revision: 1, config: m.release }]);
+    if (url.includes('/rest/v1/entitlements')) return json(r, []);
+    const fn = /\/rest\/v1\/rpc\/(\w+)/.exec(url)?.[1];
+    if (fn) {
+      m.rpc.push({ fn, body: req.postDataJSON() ?? {} });
+      return json(r, fn === 'authorize_export' ? { status: m.auth } : fn === 'export_status' ? m.status : fn !== 'is_release_admin');
+    }
+    if (url.includes('/functions/v1/create-checkout')) { m.checkout.push(req.postDataJSON()); return json(r, { url: 'https://checkout.stripe.com/c/pay/cs_test_mock' }); }
     return json(r, { error: `unmocked ${url}` }, 404);
   });
   await page.route('https://checkout.stripe.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Stripe Checkout (mock)</title><h1 id="stripe">Stripe Checkout (mock)</h1>' }));
 }
 
 const shot = async (page: Page, name: string) => { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
-const exportButton = (page: Page, name: RegExp) => page.locator('[data-panel="category"]').getByRole('button', { name });
+
+async function openLaunched(page: Page, fresh = true) {
+  await openStudio(page, { fresh, advanced: false });
+  if (fresh) await store(page, `(s) => s.update((d) => ({ ...d, phoneId: 'apple-iphone-17-pro' }))`);
+  await waitGeometry(page);
+  await openCategory(page, 'Export');
+}
+
+async function signIn(page: Page) {
+  // typed key by key, like a person: the inputs must keep focus between keystrokes (they used to lose it)
+  await page.getByLabel('Email').click();
+  await page.keyboard.type('buyer@example.com');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('correct horse');
+  await expect(page.getByLabel('Email')).toHaveValue('buyer@example.com');
+  await expect(page.getByLabel('Password')).toHaveValue('correct horse');
+  await page.getByTestId('paywall-auth-submit').click();
+}
 
 test.describe('paywall', () => {
-  test.skip(!process.env.E2E_PAYWALL, 'needs a build with NEXT_PUBLIC_PAYWALL=on (see file header)');
+  test.skip(!process.env.E2E_PAYWALL, 'needs a build with accounts on (see file header)');
 
   test('paywall: sign-in wall → plans → Stripe checkout → confirmation → export works', async ({ page }) => {
-    const m: Mock = { rows: [], checkoutBodies: [] };
+    const m = mock();
     await mockBackend(page, m);
-    await openStudio(page);
-    await store(page, `(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s26-ultra', name: 'Purple grip' }))`);
-    await waitGeometry(page);
-    const design = await store<{ id: string; phoneId: string }>(page, `(s) => ({ id: s.design.id, phoneId: s.design.phoneId })`);
-    expect(design.id).toBeTruthy();
-
-    // 1. first click on a paid format: sign-in wall, no download
-    await openCategory(page, 'Export');
+    await openLaunched(page);
+    const id = await store<string>(page, `(s) => s.design.id`);
     let downloads = 0;
     page.on('download', () => downloads++);
-    await exportButton(page, /^STL/).click();
+
+    // 1. first click: sign-in wall, no download
+    await page.getByTestId('export-stl').click();
     await expect(page.getByTestId('paywall-auth')).toBeVisible();
     await shot(page, 'auth-wall');
-    // the project file stays free
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('paywall-auth')).toBeHidden();
-    const [proj] = await Promise.all([page.waitForEvent('download'), exportButton(page, /^Project file/).click()]);
-    expect(proj.suggestedFilename()).toMatch(/\.casestudio\.json$/);
 
-    // 2. sign in → plans wall with the three prices
-    await exportButton(page, /^STL/).click();
-    await page.getByLabel('Email').fill('buyer@example.com');
-    await page.getByLabel('Password').fill('correct horse');
-    await page.getByTestId('paywall-auth-submit').click();
+    // 2. sign in → the server says no → plans, at the plan's prices
+    await signIn(page);
     await expect(page.getByTestId('paywall-plans')).toBeVisible();
-    for (const [plan, price] of [['design', /1[.,]50/], ['monthly', /10/], ['yearly', /100/]] as const) await expect(page.getByTestId(`plan-${plan}`)).toContainText(price);
-    await expect(page.getByTestId('plan-design')).toContainText('Galaxy S26 Ultra');
+    for (const [plan, price] of [['single', '€1.99'], ['standard', '€4.99'], ['pro', '€9.99'], ['ultimate', '€14.99']] as const) await expect(page.getByTestId(`plan-${plan}`)).toContainText(price);
     await shot(page, 'plans-wall');
-    expect(downloads).toBe(1); // only the project file
+    expect(m.rpc.find((x) => x.fn === 'authorize_export')?.body).toMatchObject({ p_design_id: id, p_phone_id: 'apple-iphone-17-pro', p_format: 'stl' });
+    expect(downloads).toBe(0);
 
-    // 3. "Buy this design" → create-checkout with this design and phone → Stripe
-    await page.getByTestId('plan-design').getByRole('button', { name: /Buy this design/ }).click();
+    // 3. nothing can be bought before the immediate-delivery consent; then subscribe → Stripe
+    await expect(page.getByTestId('plan-pro').getByRole('button', { name: 'Subscribe' })).toBeDisabled();
+    await page.getByTestId('checkout-consent').getByRole('checkbox').check();
+    await page.getByTestId('plan-pro').getByRole('button', { name: 'Subscribe' }).click();
     await expect(page.locator('#stripe')).toBeVisible();
-    expect(m.checkoutBodies[0]).toMatchObject({ plan: 'design', designId: design.id, phoneId: design.phoneId, designName: 'Purple grip', returnPath: '/studio' });
+    expect(m.checkout).toEqual([{ product: 'pro', returnPath: '/studio', consent: 'draft-2026-12-14' }]);
 
-    // 4. back from Stripe: the webhook has written the purchase → confirmation, then the export works
-    m.rows = [{ kind: 'design', design_id: design.id, phone_id: design.phoneId, plan: null, status: 'active', current_period_end: null, cancel_at_period_end: false }];
-    await page.goto('/studio?debug&checkout=success&session_id=cs_test_mock');
-    await expect(page.getByTestId('paywall-confirm')).toContainText('Your export is unlocked', { timeout: 60_000 });
-    await shot(page, 'payment-complete');
+    // 4. back from Stripe, the webhook has written the subscription
+    m.status = { ...NONE, plan: 'pro', included: 40 };
+    m.auth = 'ok';
+    await page.goto('/studio?debug&checkout=success');
+    await expect(page.getByTestId('paywall-confirm')).toContainText('You can export now', { timeout: 60_000 });
     expect(new URL(page.url()).searchParams.get('checkout')).toBeNull();
     await page.getByRole('button', { name: 'Continue' }).click();
     await waitGeometry(page);
-    expect(await store<string>(page, `(s) => s.design.id`)).toBe(design.id);
     await openCategory(page, 'Export');
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), exportButton(page, /^STL/).click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-stl').click()]);
     expect(dl.suggestedFilename()).toMatch(/\.stl$/);
-    await expect(page.getByTestId('paywall-plans')).toBeHidden();
-
-    // 5. the purchase is tied to the phone model: another phone needs a new purchase
-    await store(page, `(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s25-ultra' }))`);
-    await waitGeometry(page);
-    await exportButton(page, /^3MF/).click();
-    await expect(page.getByTestId('paywall-plans')).toBeVisible();
+    // the export was counted once, under the id it was reserved with
+    await expect.poll(() => m.rpc.filter((x) => x.fn === 'complete_export').length).toBe(1);
+    expect(m.rpc.find((x) => x.fn === 'complete_export')!.body.p_request_id).toBe(m.rpc.filter((x) => x.fn === 'authorize_export').at(-1)!.body.p_request_id);
   });
 
-  test('paywall: drawing exports and subscriptions', async ({ page }) => {
-    const m: Mock = { rows: [], checkoutBodies: [] };
+  test('paywall: nothing is sold while checkout is off', async ({ page }) => {
+    const m = mock({ release: { ...LAUNCH, checkoutEnabled: false } });
     await mockBackend(page, m);
-    await openStudio(page);
-    await page.getByTestId('workspace-view-2d').click();
-    await expect(page.getByTestId('drawing-workspace')).toBeVisible();
-    if (!(await page.getByTestId('drawing-export-pdf').isVisible())) await page.getByTestId('drawing-export-button').click();
-    await page.getByTestId('drawing-export-pdf').click();
-    await expect(page.getByTestId('paywall-auth')).toBeVisible();
-    await page.getByLabel('Email').fill('buyer@example.com');
-    await page.getByLabel('Password').fill('correct horse');
-    await page.getByTestId('paywall-auth-submit').click();
+    await openLaunched(page);
+    await page.getByTestId('export-3mf').click();
+    await signIn(page);
     await expect(page.getByTestId('paywall-plans')).toBeVisible();
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await store(page, `() => document.documentElement.setAttribute('data-theme', 'dark')`).catch(() => {});
-    await shot(page, 'plans-wall-2d');
-    await page.getByTestId('plan-yearly').getByRole('button', { name: /Subscribe/ }).click();
-    await expect(page.locator('#stripe')).toBeVisible();
-    expect(m.checkoutBodies[0]).toMatchObject({ plan: 'yearly' });
+    await expect(page.getByTestId('plan-pro').getByRole('button')).toBeDisabled();
+    await page.goto('/pricing');
+    await expect(page.getByTestId('pricing-status')).toContainText('Upcoming prices');
+    expect(m.checkout).toEqual([]);
+  });
 
-    // an active subscription: no wall at all, the drawing downloads directly
-    m.rows = [{ kind: 'subscription', design_id: null, phone_id: null, plan: 'yearly', status: 'active', current_period_end: new Date(Date.now() + 86400e3 * 300).toISOString(), cancel_at_period_end: false }];
-    await openStudio(page, { fresh: false });
-    await page.getByTestId('workspace-view-2d').click();
-    if (!(await page.getByTestId('drawing-export-pdf').isVisible())) await page.getByTestId('drawing-export-button').click();
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('drawing-export-pdf').click()]);
-    expect(dl.suggestedFilename()).toMatch(/\.pdf$/);
+  test('paywall: the public preview exports nothing and asks nobody to sign in', async ({ page }) => {
+    const m = mock({ release: { ...LAUNCH, stage: 0 } });
+    await mockBackend(page, m);
+    await openStudio(page, { advanced: false });
+    await expect(page.getByTestId('export-stl')).toHaveCount(0);
+    await expect(page.getByTestId('paywall-auth')).toHaveCount(0);
+    expect(m.rpc.filter((x) => x.fn === 'authorize_export')).toEqual([]);
   });
 });

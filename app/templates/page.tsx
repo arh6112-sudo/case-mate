@@ -9,6 +9,8 @@ import { caseStyles } from '@/data/case-styles';
 import { findMaterial } from '@/data/registry';
 import { openInStudio } from '@/store/openInStudio';
 import { currentDesign } from '@/store/openInStudio';
+import { useRelease } from '@/store/release';
+import { designViolations } from '@/engine/release/eligibility';
 
 function Swatch({ primary, accent, pattern }: { primary: string; accent: string; pattern: string }) {
   return (
@@ -35,10 +37,12 @@ export default function TemplatesPage() {
     openInStudio({ ...d, phoneId: current.phoneId }); // keep the user's phone
     router.push('/studio');
   };
+  const release = useRelease((s) => s.state);
+  const available = templates.filter((t) => !designViolations(t.build(), release).length);
   return (
     <PageShell title="Templates" subtitle="Ready-made starting points. Each one opens fully editable, on the phone you already picked.">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {templates.map((t, i) => {
+        {available.map((t, i) => {
           const d = t.build();
           const style = caseStyles.find((s) => s.id === d.style);
           return (

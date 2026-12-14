@@ -107,7 +107,7 @@ export function composeSheet(input: Omit<ComposeInput, 'scale'>, opts: SheetOpti
     cell(c1, y0, 'VERIFICATION', truncate(m.verification, 22));
     cell(c2, rows[0], `SCALE  ${fmtScale(scale)}   UNITS mm`, `REV ${m.revision}`);
     cell(c2, y0, m.convention === 'first-angle' ? 'FIRST-ANGLE PROJECTION' : 'THIRD-ANGLE PROJECTION', m.date);
-    T(MARGIN + 6, MARGIN + 13, 'CaseStudio engineering drawing — generated from the manufacturing mesh. Not a substitute for physical fit testing.', 1.8);
+    T(MARGIN + 6, MARGIN + 13, 'CASEVO engineering drawing — generated from the manufacturing mesh. Not a substitute for physical fit testing.', 1.8);
   } else {
     T(Wp - MARGIN - 4, MARGIN + 6, `SCALE ${fmtScale(scale)} · mm · ${opts.meta.convention === 'first-angle' ? 'FIRST-ANGLE' : 'THIRD-ANGLE'} PROJECTION`, 2.2, 'end');
   }

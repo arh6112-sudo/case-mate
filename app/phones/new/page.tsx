@@ -17,6 +17,8 @@ import { generateGeometry } from '@/services/geometryClient';
 import { hardwareErrors, hardwareParts, MEASURING_GUIDE, validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { modifyAndOpen } from '@/store/openInStudio';
 import { saveBlob } from '@/services/download';
+import { useFeature } from '@/store/release';
+import { LockedNotice } from '@/components/release';
 import type { PhoneProfile, PhoneButton, BottomFeature } from '@/types/profiles';
 import type { EngineResult } from '@/types/engine';
 
@@ -192,7 +194,7 @@ function Editor() {
     const r = writeCustom('phones', [...others, { ...check.profile, verification: 'demonstration', custom: true }]);
     setSaved(r.ok ? 'Saved to this browser.' : `Could not save: ${r.error}`);
   };
-  const exportJson = () => saveBlob(JSON.stringify({ format: 'casestudio.phone', version: 1, profile: p }, null, 2), `${p.id}.phone.json`, 'application/json');
+  const exportJson = () => saveBlob(JSON.stringify({ format: 'casestudio.phone', version: 1, profile: p }, null, 2), `${p.id}.phone.json`, 'application/json', 'export.phone-profile');
   const importJson = async (f: File) => {
     setImportError(null);
     if (f.size > 200_000) { setImportError('File is too large for a phone profile.'); return; }
@@ -328,5 +330,7 @@ function Editor() {
 }
 
 export default function CustomPhonePage() {
+  const available = useFeature('devices.custom');
+  if (!available) return <PageShell title="Custom phone"><LockedNotice id="devices.custom" /></PageShell>;
   return <Suspense fallback={null}><Editor /></Suspense>;
 }

@@ -3,7 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronsLeft, ChevronsRight, PanelRightOpen, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { BASIC_CATEGORIES, readWorkspace, useEditor } from '@/store/editor';
+import { BASIC_CATEGORIES, CATEGORY_FEATURE, readWorkspace, useEditor } from '@/store/editor';
+import { useRelease } from '@/store/release';
+import { isAvailable } from '@/engine/release/eligibility';
+import { PreviewBadge, ReleaseReview } from '@/components/release';
 import { snapshot } from '@/services/history';
 import { HistoryDialog } from './HistoryDialog';
 import { Onboarding } from './Onboarding';
@@ -131,7 +134,8 @@ function Rail({ vertical }: { vertical?: boolean }) {
   const category = useEditor((s) => s.category);
   const setCategory = useEditor((s) => s.setCategory);
   const workspace = useEditor((s) => s.workspace);
-  const items = CATEGORIES.filter((c) => workspace === 'advanced' || BASIC_CATEGORIES.includes(c.id));
+  const release = useRelease((s) => s.state);
+  const items = CATEGORIES.filter((c) => (!CATEGORY_FEATURE[c.id] || isAvailable(CATEGORY_FEATURE[c.id]!, release)) && (workspace === 'advanced' || BASIC_CATEGORIES.includes(c.id)));
   return (
     <nav aria-label="Customisation categories" className={cx('flex gap-0.5', vertical ? 'scroll-thin max-h-full flex-col overflow-y-auto overflow-x-hidden' : 'scroll-thin overflow-x-auto')}>
       {items.map(({ id, label, icon: Icon, group }, i) => {
@@ -189,7 +193,7 @@ export function StudioShell() {
   useEffect(() => { getProjectStore().then((s) => setStoreKind(s.kind)).catch(() => setStoreKind('local')); }, []);
   // Debug handle for automated UI tests (scripts/ui-check.mjs): only with ?debug in the URL.
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('debug')) (window as unknown as { __casestudio: unknown }).__casestudio = useEditor;
+    if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('debug')) (window as unknown as { __casestudio: unknown }).__casestudio = useEditor;
   }, []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
   useEffect(() => {
@@ -199,6 +203,7 @@ export function StudioShell() {
   }, []);
 
   const save = useCallback(async () => {
+    if (useEditor.getState().releaseReview) { setToast('View only: edit a copy to save changes.'); return; }
     setSaving(true);
     try {
       const { design, projectId } = useEditor.getState();
@@ -317,6 +322,8 @@ export function StudioShell() {
       )}
 
       {history && <HistoryDialog onClose={() => setHistory(false)} onToast={setToast} />}
+      {!focus && <div className="pointer-events-none absolute inset-x-0 top-[74px] z-10 flex justify-center sm:hidden"><PreviewBadge /></div>}
+      <ReleaseReview />
       {!focus && <Onboarding />}
       <AnimatePresence>
         {toast && (

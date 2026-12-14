@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { ChevronLeft, Redo2, Undo2, Save, Download, Check, Loader2, Cloud, HardDrive, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
 import { useEditor, type WorkspaceView } from '@/store/editor';
+import { useFeature } from '@/store/release';
+import { PreviewBadge } from '@/components/release';
 import { cx } from '@/components/glass-ui';
 
 const VIEWS: { id: WorkspaceView; label: string; title: string; icon: typeof Box }[] = [
@@ -42,6 +44,10 @@ export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: {
   const savedAt = useEditor((s) => s.savedAt);
   const setCategory = useEditor((s) => s.setCategory);
   const ic = { size: 17, strokeWidth: 1.7 };
+  const drawing = useFeature('engineering.drawing-2d');
+  const engineering = useFeature('engineering.advanced-mode');
+  const versions = useFeature('projects.history');
+  const readOnly = useEditor((s) => !!s.releaseReview);
   const state = dirty ? (lastAutosave ? 'Autosaved draft' : 'Unsaved') : savedAt ? 'Saved' : 'Draft';
 
   return (
@@ -58,22 +64,23 @@ export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: {
         {storeKind === 'cloud' ? <Cloud size={12} /> : <HardDrive size={12} />}
         {state}
       </span>
+      <PreviewBadge className="max-sm:hidden" />
       <div className="ml-auto flex items-center gap-0.5">
-        <WorkspaceViewSelector className="mr-1" />
-        <div role="radiogroup" aria-label="Workspace mode" className="field mr-1 hidden rounded-full p-0.5 text-[11.5px] font-medium md:flex">
+        {drawing && <WorkspaceViewSelector className="mr-1" />}
+        {engineering && <div role="radiogroup" aria-label="Workspace mode" className="field mr-1 hidden rounded-full p-0.5 text-[11.5px] font-medium md:flex">
           {(['basic', 'advanced'] as const).map((w) => (
             <button key={w} role="radio" aria-checked={workspace === w} onClick={() => setWorkspace(w)} title={w === 'basic' ? 'Basic: recommended settings' : 'Advanced Engineering: all mechanical and manufacturing controls'}
               className={workspace === w ? 'rounded-full bg-[var(--glass-strong)] px-2.5 py-1 text-[var(--ink)] shadow-sm' : 'rounded-full px-2.5 py-1 ink-3 hover:text-[var(--ink-2)]'}>
               {w === 'basic' ? 'Basic' : 'Engineering'}
             </button>
           ))}
-        </div>
-        <IconButton label="Version history" onClick={onHistory}><History {...ic} /></IconButton>
+        </div>}
+        {versions && <IconButton label="Version history" onClick={onHistory}><History {...ic} /></IconButton>}
         <Link href="/help" aria-label="Help" title="Help" className="hidden h-9 w-9 items-center justify-center rounded-full ink-2 hover:bg-[var(--field)] sm:inline-flex"><HelpCircle size={17} strokeWidth={1.7} /></Link>
         <IconButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo}><Undo2 {...ic} /></IconButton>
         <IconButton label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo}><Redo2 {...ic} /></IconButton>
         <ThemeSwitch />
-        <Button size="sm" onClick={onSave} disabled={saving} aria-label="Save project (Ctrl+S)">
+        <Button size="sm" onClick={onSave} disabled={saving || readOnly} aria-label="Save project (Ctrl+S)">
           {saving ? <Loader2 size={14} className="animate-spin" /> : dirty ? <Save size={14} /> : <Check size={14} />}
           <span className="hidden sm:inline">Save</span>
         </Button>

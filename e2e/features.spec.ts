@@ -222,9 +222,7 @@ test.describe('workspace and 2D drawing', () => {
     const bg = () => page.getByTestId('drawing-workspace').evaluate((el) => { const w = [...el.querySelectorAll('div')].find((d) => (d as HTMLElement).style.background); return w ? getComputedStyle(w).backgroundColor : ''; });
     const light = await bg();
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForTimeout(500);
-    const dark = await bg();
-    expect(dark).not.toBe(light);
+    await expect.poll(bg, { timeout: 10_000 }).not.toBe(light);
     for (const vp of [{ width: 520, height: 900 }, { width: 900, height: 1180 }]) {
       await page.setViewportSize(vp);
       await page.waitForTimeout(700);

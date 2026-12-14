@@ -10,10 +10,19 @@ import { builtinPhones } from '@/data/phones';
 import { getPhones } from '@/data/registry';
 import { modifyAndOpen } from '@/store/openInStudio';
 import type { PhoneProfile } from '@/types/profiles';
+import { useFeature, useRelease } from '@/store/release';
+import { deviceStage, isDeviceAvailable } from '@/engine/release/eligibility';
+import { ComingSoonBadge } from '@/components/release';
+import { formatUSD, STAGES } from '@/data/release/stages';
 
 export default function PhonesPage() {
   const router = useRouter();
-  const [phones, setPhones] = useState<PhoneProfile[]>(builtinPhones);
+  const [all, setPhones] = useState<PhoneProfile[]>(builtinPhones);
+  const release = useRelease((s) => s.state);
+  const customPhones = useFeature('devices.custom');
+  // scheduled phones are announced; unscheduled and custom profiles are not shown publicly
+  const phones = useMemo(() => all.filter((p) => isDeviceAvailable(p.id, release) || (!p.custom && deviceStage(p.id, release) !== null)).sort((a, b) => (deviceStage(a.id, release) ?? 99) - (deviceStage(b.id, release) ?? 99)), [all, release]);
+  const open = phones.filter((p) => isDeviceAvailable(p.id, release));
   const [q, setQ] = useState('');
   const [level, setLevel] = useState<'all' | 'custom' | 'demonstration' | 'verified'>('all');
   useEffect(() => setPhones(getPhones()), []);
@@ -23,14 +32,14 @@ export default function PhonesPage() {
     (level === 'all' || (level === 'custom' ? p.custom : level === 'verified' ? p.verification !== 'demonstration' : p.verification === 'demonstration'))), [phones, words, level]);
   const counts = { verified: phones.filter((p) => p.verification !== 'demonstration').length, custom: phones.filter((p) => p.custom).length };
   return (
-    <PageShell title="Phone library" subtitle={`${phones.length} profiles. ${counts.verified} dimension-verified or print-tested, ${counts.custom} custom. Demonstration profiles use published body sizes with estimated feature positions.`}
-      actions={<Link href="/phones/new"><Button variant="primary"><Plus size={14} />Custom phone</Button></Link>}>
+    <PageShell title="Phone library" subtitle={`${open.length} phones to design for now${phones.length > open.length ? `, ${phones.length - open.length} more planned` : ''}. Verified profiles come from measured dimensions; the others use published sizes with estimated camera, button and port positions.`}
+      actions={customPhones ? <Link href="/phones/new"><Button variant="primary"><Plus size={14} />Custom phone</Button></Link> : undefined}>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="field flex w-full max-w-sm items-center gap-2 rounded-xl px-3">
           <Search size={14} className="ink-3" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search models" aria-label="Search phones" className="h-9 flex-1 bg-transparent text-[13px] outline-none" />
         </div>
-        <div className="w-full max-w-md"><Segmented value={level} onChange={setLevel} options={[{ value: 'all', label: 'All' }, { value: 'verified', label: 'Verified' }, { value: 'demonstration', label: 'Demonstration' }, { value: 'custom', label: 'Custom' }]} /></div>
+        <div className="w-full max-w-md"><Segmented value={level} onChange={setLevel} options={[{ value: 'all', label: 'All' }, { value: 'verified', label: 'Verified' }, { value: 'demonstration', label: 'Estimated' }, ...(customPhones ? [{ value: 'custom' as const, label: 'Custom' }] : [])]} /></div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p) => (
@@ -43,8 +52,8 @@ export default function PhonesPage() {
               <VerificationBadge level={p.verification} short />
             </div>
             <div className="mt-auto flex gap-2">
-              <Button size="sm" variant="primary" onClick={() => { modifyAndOpen((d) => ({ ...d, phoneId: p.id })); router.push('/studio'); }}>Design</Button>
-              <Link href={`/phones/new?from=${encodeURIComponent(p.id)}`}><Button size="sm"><Copy size={13} />{p.custom ? 'Edit' : 'Duplicate'}</Button></Link>
+              {!isDeviceAvailable(p.id, release) ? <ComingSoonBadge>Coming soon · {formatUSD(STAGES[deviceStage(p.id, release)!].fundingTarget ?? 0)}</ComingSoonBadge> : <Button size="sm" variant="primary" onClick={() => { modifyAndOpen((d) => ({ ...d, phoneId: p.id })); router.push('/studio'); }}>Design</Button>}
+              {customPhones && <Link href={`/phones/new?from=${encodeURIComponent(p.id)}`}><Button size="sm"><Copy size={13} />{p.custom ? 'Edit' : 'Duplicate'}</Button></Link>}
             </div>
           </div>
         ))}

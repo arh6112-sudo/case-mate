@@ -8,6 +8,18 @@ import type { EngineResult, ExportMeshes } from '@/types/engine';
 import type { CalibrationRequest, CalibrationResult } from '@/engine/calibration';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { fontKey } from '@/data/fonts';
+import { assertAvailable, deviceExportProblem, designViolations, FeatureLockedError } from '@/engine/release/eligibility';
+import { releaseState } from '@/store/release';
+
+/** Manufacturing output: the format must be released, the design must only use released features, the phone must be cleared for export. */
+function assertExportable(design: Design, featureId: string) {
+  const st = releaseState();
+  assertAvailable(featureId, st);
+  const v = designViolations(design, st);
+  if (v.length) throw new FeatureLockedError(v[0].featureId);
+  const problem = deviceExportProblem(findPhone(design.phoneId), st);
+  if (problem) throw new Error(problem);
+}
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -42,12 +54,12 @@ export function resolveInput(design: Design, quality: 'preview' | 'final', phone
 }
 
 type CallType = 'generate' | 'export' | 'calibration' | 'calibration-export';
-function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', req?: CalibrationRequest, phone?: PhoneProfile): Promise<T> {
+function call<T>(type: CallType, design: Design, quality: 'preview' | 'final', req?: CalibrationRequest, phone?: PhoneProfile, featureId?: string): Promise<T> {
   const id = ++seq;
   const { input, fontKeys } = resolveInput(design, quality, phone);
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
-    getWorker().postMessage({ id, type, input, fontKeys, req });
+    getWorker().postMessage({ id, type, input, fontKeys, req, ...(featureId ? { release: { featureId, state: releaseState() } } : {}) });
   });
 }
 
@@ -60,8 +72,9 @@ export async function generateGeometry(design: Design, phone?: PhoneProfile): Pr
   return ticket === latest ? r : null;
 }
 
-export function exportGeometry(design: Design): Promise<ExportMeshes> {
-  return call<ExportMeshes>('export', design, 'final');
+export async function exportGeometry(design: Design, featureId: string): Promise<ExportMeshes> {
+  assertExportable(design, featureId);
+  return call<ExportMeshes>('export', design, 'final', undefined, undefined, featureId);
 }
 
 let latestCal = 0;
@@ -72,6 +85,7 @@ export async function generateCalibrationGeometry(design: Design, req: Calibrati
   return ticket === latestCal ? r : null;
 }
 
-export function exportCalibrationGeometry(design: Design, req: CalibrationRequest): Promise<ExportMeshes> {
-  return call<ExportMeshes>('calibration-export', design, 'final', req);
+export async function exportCalibrationGeometry(design: Design, req: CalibrationRequest): Promise<ExportMeshes> {
+  assertExportable(design, 'export.calibration');
+  return call<ExportMeshes>('calibration-export', design, 'final', req, undefined, 'export.calibration');
 }

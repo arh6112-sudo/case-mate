@@ -41,6 +41,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "1.56",
     "@tailwindcss/postcss": "4.1",
     "@types/node": "^22.20.7",

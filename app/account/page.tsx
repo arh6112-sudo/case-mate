@@ -5,8 +5,6 @@ import { PageShell } from '@/components/navigation/SiteNav';
 import { Button, Segmented, Badge } from '@/components/glass-ui';
 import { useTheme, type Theme } from '@/hooks/useTheme';
 import { getSupabase } from '@/services/supabase';
-import { AUTOSAVE_KEY } from '@/services/projects';
-import { CUSTOM_KEYS } from '@/data/registry';
 import { BillingSection } from '@/components/billing/BillingSection';
 
 export default function AccountPage() {
@@ -30,7 +28,7 @@ export default function AccountPage() {
   };
 
   const clearLocal = () => {
-    if (!confirm('Remove all locally stored projects, the autosave and custom profiles from this browser? This cannot be undone.')) return;
+    if (!confirm('Remove all projects and designs stored in this browser? This cannot be undone.')) return;
     Object.keys(localStorage).filter((k) => k.startsWith('casestudio.')).forEach((k) => localStorage.removeItem(k));
     setMsg('Local data cleared.');
   };
@@ -44,7 +42,7 @@ export default function AccountPage() {
         </section>
         <section className="glass space-y-4 rounded-[24px] p-6">
           <div className="flex items-center justify-between"><h2 className="text-[17px] font-semibold">Cloud sync</h2>{sb ? <Badge tone="ok">configured</Badge> : <Badge>local mode</Badge>}</div>
-          {!sb && <p className="text-[13px] leading-relaxed ink-2">Supabase is not configured, so projects are stored in this browser. Set <code className="text-[12px]">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="text-[12px]">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> (see README) to enable accounts and cloud projects.</p>}
+          {!sb && <p className="text-[13px] leading-relaxed ink-2">Accounts are not open yet. Your projects are stored in this browser.</p>}
           {sb && user && (
             <div className="space-y-3">
               <p className="text-[13px] ink-2">Signed in as <b className="text-[var(--ink)]">{user}</b>. Saved projects go to your account.</p>
@@ -64,7 +62,7 @@ export default function AccountPage() {
         {sb && user && <BillingSection />}
         <section className="glass space-y-4 rounded-[24px] p-6 md:col-span-2">
           <h2 className="text-[17px] font-semibold">Data in this browser</h2>
-          <p className="text-[13px] ink-2">Autosave ({AUTOSAVE_KEY}), local projects and custom profiles ({Object.values(CUSTOM_KEYS).join(', ')}) are stored in localStorage.</p>
+          <p className="text-[13px] ink-2">Your designs, projects and preferences are stored in this browser until you clear them.</p>
           <Button onClick={clearLocal}><Trash2 size={15} />Clear local data</Button>
         </section>
       </div>

@@ -1,0 +1,97 @@
+'use client';
+/**
+ * Export center: the complete case package (one ZIP). Shows exactly what the archive will contain before anything is
+ * downloaded. Locked until 'multipart.export' is released (goal 1 + administrator approval).
+ */
+import { useState } from 'react';
+import { CheckCircle2, Download, FileArchive, FileText, Layers, Loader2, Lock } from 'lucide-react';
+import { cx } from '@/components/glass-ui';
+import { ComingSoonBadge } from '@/components/release';
+import { useEditor } from '@/store/editor';
+import { useFeature, useRelease } from '@/store/release';
+import { findPhone } from '@/data/registry';
+import { deviceExportProblem } from '@/engine/release/eligibility';
+import { EXPORT_PACK, formatEuro, SINGLE_EXPORT_CENTS } from '@/data/commerce/plans';
+import { describePackage, downloadPackage, packageBuilderAvailable } from '@/services/packageExport';
+
+export function PackageCard() {
+  const design = useEditor((s) => s.design);
+  const g = useEditor((s) => s.geometry);
+  const stale = useEditor((s) => s.geometryRevision < s.designRevision || s.geometryStatus === 'working');
+  const readOnly = useEditor((s) => !!s.releaseReview);
+  const release = useRelease((s) => s.state);
+  const open = useFeature('multipart.export');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const phone = findPhone(design.phoneId);
+  const plan = describePackage(design, g);
+  const deviceProblem = deviceExportProblem(phone, release);
+  const built = packageBuilderAvailable();
+  const blocked = !open || !built || readOnly || stale || !plan.ready || !!deviceProblem;
+
+  const download = async () => {
+    if (busy) return; // a second click never starts a second paid request
+    setBusy(true); setError(null); setDone(null);
+    try {
+      const bytes = await downloadPackage(useEditor.getState().design);
+      if (bytes > 0) setDone(`ZIP downloaded (${(bytes / 1024).toFixed(0)} KB)`);
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+
+  return (
+    <section data-testid="package-card" aria-labelledby="package-title" className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="package-title" className="flex items-center gap-2 text-[15px] font-semibold"><FileArchive size={16} />Complete case package</h3>
+          <p className="mt-0.5 text-[12px] ink-3">{phone.brand} {phone.model} · {plan.parts.length} {plan.parts.length === 1 ? 'part' : 'parts'} · one ZIP</p>
+        </div>
+        {!open && <ComingSoonBadge />}
+      </div>
+
+      <ul className="space-y-1" data-testid="package-parts" aria-label="Parts">
+        {plan.parts.map((p) => (
+          <li key={p.id} className="field flex items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px]">
+            <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: p.color }} />
+            <span className="flex-1 font-medium">{p.name}</span>
+            <span className="ink-3">{p.materialName}{p.massGrams !== null ? ` · ${p.massGrams.toFixed(1)} g` : ''}</span>
+            {p.ok ? <CheckCircle2 size={13} className="text-[var(--color-ok)]" aria-label="valid" /> : <span className="text-[11px] text-[var(--color-bad)]">check</span>}
+          </li>
+        ))}
+      </ul>
+
+      <details className="group text-[12px]" data-testid="package-files">
+        <summary className="cursor-pointer select-none font-medium ink-2">What the ZIP contains ({plan.files.length} files)</summary>
+        <ul className="mt-1.5 space-y-0.5 pl-1">
+          {plan.files.map((f) => (
+            <li key={f.name} className="flex items-baseline gap-2">
+              {f.kind === 'stl' || f.kind === '3mf' ? <Layers size={11} className="shrink-0 ink-3" /> : <FileText size={11} className="shrink-0 ink-3" />}
+              <span className="font-mono text-[11.5px]">{f.name}</span><span className="ink-3">{f.detail}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px]">
+        <dt className="ink-3">Checks</dt>
+        <dd data-testid="package-validation">{!g || stale ? 'Updating…' : plan.problems.length ? <span className="text-[var(--color-bad)]">{plan.problems[0]}</span> : 'Every part is a valid solid'}</dd>
+        <dt className="ink-3">Material</dt><dd>{plan.massGrams !== null ? `about ${plan.massGrams.toFixed(0)} g of filament (estimate, without supports and purge)` : 'shown once the parts are generated'}</dd>
+        <dt className="ink-3">Counts as</dt>
+        <dd>one export for the whole package, whatever the number of parts. Without a plan {formatEuro(SINGLE_EXPORT_CENTS)}; extra exports {formatEuro(SINGLE_EXPORT_CENTS)} each or {EXPORT_PACK.exports} for {formatEuro(EXPORT_PACK.cents)}.</dd>
+      </dl>
+      {deviceProblem && open && <p className="text-[12px] text-[var(--color-warn)]">{deviceProblem}</p>}
+
+      <button type="button" data-testid="package-download" onClick={download} disabled={blocked || busy}
+        aria-describedby={!open ? 'package-locked' : undefined}
+        className={cx('flex w-full items-center justify-center gap-2 rounded-2xl p-3 text-[13.5px] font-semibold transition-all active:scale-[0.99]',
+          blocked ? 'field cursor-not-allowed opacity-70' : 'bg-[var(--ink)] text-[var(--bg-1)]')}>
+        {busy ? <Loader2 size={16} className="animate-spin" /> : open ? <Download size={16} /> : <Lock size={15} />}
+        Download ZIP
+      </button>
+      {!open && <p id="package-locked" className="text-[12px] leading-relaxed ink-2">Manufacturing files open with the official launch. Until then you can design, check and compare everything you see here; your design stays saved in this browser.</p>}
+      {open && !built && <p className="text-[12px] ink-3">The package builder is not part of this build.</p>}
+      {done && <p className="flex items-center gap-1.5 text-[12px] text-[var(--color-ok)]"><CheckCircle2 size={14} />{done}</p>}
+      {error && <p role="alert" className="text-[12px] text-[var(--color-bad)]">{error}</p>}
+    </section>
+  );
+}

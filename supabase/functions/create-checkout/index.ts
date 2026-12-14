@@ -1,13 +1,9 @@
-// POST { plan: 'design' | 'monthly' | 'yearly', designId?, phoneId?, designName?, returnPath? } → { url }
-// Creates a Stripe Checkout session for the signed-in user. Prices are defined here (EUR, incl. VAT as configured in
-// Stripe). Access is granted only by the stripe-webhook function once Stripe confirms the payment.
-import { customerFor, env, json, preflight, requestUser, safePath, stripe } from '../_shared/common.ts';
-
-const PRICES = {
-  design: { amount: 150, name: 'CaseStudio: single design export' },
-  monthly: { amount: 1000, name: 'CaseStudio Pro (monthly)', interval: 'month' as const },
-  yearly: { amount: 10000, name: 'CaseStudio Pro (yearly)', interval: 'year' as const },
-};
+// POST { product: 'standard' | 'pro' | 'ultimate' | 'single' | 'pack10', returnPath?, consent } → { url }
+// consent: version of the immediate-delivery consent the buyer ticked (data/commerce/legal.ts); stored on the session.
+// Creates a Stripe Checkout session for the signed-in user. Refused until the release state allows checkout.
+// Access is granted only by the stripe-webhook function once Stripe confirms the payment.
+import { admin, customerFor, env, json, preflight, requestUser, safePath, stripe } from '../_shared/common.ts';
+import { checkoutAllowed, CREDITS, SUBSCRIPTIONS, type CreditId, type SubscriptionId } from '../_shared/prices.ts';
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -16,49 +12,53 @@ Deno.serve(async (req) => {
   try {
     const user = await requestUser(req);
     if (!user) return json({ error: 'Please sign in first.' }, 401);
+
+    const db = admin();
+    const [release, policy] = await Promise.all([
+      db.from('release_state').select('config').eq('id', 1).maybeSingle(),
+      db.from('commercial_policy').select('confirmed').eq('id', 1).maybeSingle(),
+    ]);
+    if (release.error || policy.error || !checkoutAllowed(release.data?.config ?? null, policy.data?.confirmed === true)) {
+      return json({ error: 'Purchases open with the official launch.' }, 403);
+    }
+
     const body = await req.json().catch(() => ({}));
-    const plan = body.plan as keyof typeof PRICES;
-    if (!(plan in PRICES)) return json({ error: 'Unknown plan.' }, 400);
+    const product = String(body.product ?? '');
+    const isSub = Object.hasOwn(SUBSCRIPTIONS, product), isCredit = Object.hasOwn(CREDITS, product);
+    if (!isSub && !isCredit) return json({ error: 'Unknown product.' }, 400);
+    const consent = typeof body.consent === 'string' && /^[a-z0-9.-]{1,40}$/.test(body.consent) ? body.consent : null;
+    if (!consent) return json({ error: 'Please confirm the immediate delivery first.' }, 400);
+
+    const { data: subs, error } = await db.from('entitlements').select('plan, status, current_period_end').eq('user_id', user.id).eq('kind', 'subscription').in('status', ['active', 'trialing', 'past_due']);
+    if (error) throw error;
+    const active = (subs ?? []).filter((s) => !s.current_period_end || Date.parse(s.current_period_end) > Date.now());
+    if (isSub && active.length) return json({ error: 'You already have a subscription. Change it from your account.' }, 409);
+    if (product === 'pack10' && !active.some((s) => s.plan === 'standard' || s.plan === 'pro')) return json({ error: 'The 10-export pack is for Standard and Pro subscribers.' }, 403);
 
     const site = env('SITE_URL').replace(/\/$/, '');
     const path = safePath(body.returnPath);
-    const customer = await customerFor(user);
-    const s = stripe();
-
-    if (plan === 'design') {
-      const designId = typeof body.designId === 'string' ? body.designId.slice(0, 80) : '';
-      const phoneId = typeof body.phoneId === 'string' ? body.phoneId.slice(0, 80) : '';
-      const designName = typeof body.designName === 'string' ? body.designName.slice(0, 120) : 'Case design';
-      if (!designId || !phoneId) return json({ error: 'Missing design.' }, 400);
-      const metadata = { user_id: user.id, kind: 'design', design_id: designId, phone_id: phoneId, design_name: designName };
-      const session = await s.checkout.sessions.create({
-        mode: 'payment',
-        customer,
-        client_reference_id: user.id,
-        line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: PRICES.design.amount, product_data: { name: PRICES.design.name, description: `${designName} (${phoneId})` } } }],
-        metadata,
-        payment_intent_data: { metadata },
-        success_url: `${site}${path}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${site}${path}?checkout=cancel`,
-      });
-      return json({ url: session.url });
-    }
-
-    const p = PRICES[plan];
-    const session = await s.checkout.sessions.create({
-      mode: 'subscription',
-      customer,
+    const metadata = { user_id: user.id, kind: isSub ? 'subscription' : 'credits', product, consent_version: consent, consent_at: new Date().toISOString() };
+    const common = {
+      customer: await customerFor(user),
       client_reference_id: user.id,
-      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: p.amount, recurring: { interval: p.interval }, product_data: { name: p.name } } }],
-      metadata: { user_id: user.id, kind: 'subscription', plan },
-      subscription_data: { metadata: { user_id: user.id, plan } },
-      success_url: `${site}${path}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      metadata,
+      success_url: `${site}${path}?checkout=success`,
       cancel_url: `${site}${path}?checkout=cancel`,
-    });
+    };
+    const session = isSub
+      ? await stripe().checkout.sessions.create({
+        ...common, mode: 'subscription',
+        line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: SUBSCRIPTIONS[product as SubscriptionId].amount, recurring: { interval: 'month' }, product_data: { name: SUBSCRIPTIONS[product as SubscriptionId].name } } }],
+        subscription_data: { metadata: { user_id: user.id, plan: product } },
+      })
+      : await stripe().checkout.sessions.create({
+        ...common, mode: 'payment',
+        line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: CREDITS[product as CreditId].amount, product_data: { name: CREDITS[product as CreditId].name } } }],
+        payment_intent_data: { metadata },
+      });
     return json({ url: session.url });
   } catch (e) {
     console.error(e);
     return json({ error: 'Checkout could not be started. Please try again.' }, 500);
   }
 });
-

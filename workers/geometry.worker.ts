@@ -5,9 +5,11 @@
  */
 import { exportMeshes, generate, getWasm } from '@/engine/pipeline';
 import { exportCalibration, generateCalibration, type CalibrationRequest, type CalibrationResult } from '@/engine/calibration';
+import { assertAvailable, designViolations, FeatureLockedError } from '@/engine/release/eligibility';
+import type { ReleaseState } from '@/data/release/state';
 import type { EngineInput, EngineResult, ExportMeshes } from '@/types/engine';
 
-type Req = { id: number; type: 'generate' | 'export' | 'calibration' | 'calibration-export'; input: Omit<EngineInput, 'fonts'>; fontKeys: string[]; req?: CalibrationRequest };
+type Req = { id: number; type: 'generate' | 'export' | 'calibration' | 'calibration-export'; input: Omit<EngineInput, 'fonts'>; fontKeys: string[]; req?: CalibrationRequest; release?: { featureId: string; state: ReleaseState } };
 
 const fontBuffers: Record<string, ArrayBuffer> = {};
 async function loadFonts(keys: string[]) {
@@ -34,8 +36,15 @@ function transferables(r: EngineResult | ExportMeshes | CalibrationResult): Tran
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 ctx.onmessage = async (e: MessageEvent<Req>) => {
-  const { id, type, input, fontKeys, req } = e.data;
+  const { id, type, input, fontKeys, req, release } = e.data;
   try {
+    // exports need a released feature and a released design; previews do not
+    if (type === 'export' || type === 'calibration-export') {
+      if (!release) throw new Error('Export is not authorized.');
+      assertAvailable(release.featureId, release.state);
+      const v = designViolations(input.design, release.state);
+      if (v.length) throw new FeatureLockedError(v[0].featureId);
+    }
     const wasm = await getWasm('/wasm/manifold.wasm');
     const fonts = await loadFonts(fontKeys);
     const full: EngineInput = { ...input, fonts };

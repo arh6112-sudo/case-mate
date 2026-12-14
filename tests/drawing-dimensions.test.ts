@@ -163,3 +163,28 @@ describe('direct dimension editing changes the real geometry', () => {
     }
   });
 });
+
+describe('release management: the public 2D viewer edits only released parameters (owner decision 2026-12-14)', () => {
+  it('every driving dimension maps to a feature; at the preview none is editable, at goal 2 the shell thickness is', async () => {
+    const { BASELINE } = await import('@/data/release/state');
+    const { dimensionLock, pathFeature } = await import('@/engine/release/eligibility');
+    const { FEATURES } = await import('@/data/release/features');
+    const all = FEATURES.map((f) => f.id);
+    for (const [phoneId, opening] of [['apple-iphone-17-pro', 'single'], ['samsung-galaxy-s25-ultra', 'separate']] as const) {
+      for (const materialId of ['tpu-95a', 'pla']) {
+        const { ctx } = await build({ phoneId, materialId }, { cameraOpening: opening });
+        const driving = generateDimensions(ctx).filter((d) => d.role === 'driving' && d.binding);
+        expect(driving.length).toBeGreaterThan(0);
+        for (const d of driving) {
+          expect(pathFeature(d.binding!.path), d.binding!.path).not.toBeNull();
+          expect(dimensionLock(d.binding!.path, BASELINE), d.id).not.toBeNull();
+          expect(dimensionLock(d.binding!.path, { ...BASELINE, stage: 10, approvedFeatures: all }) === null, d.id).toBe(pathFeature(d.binding!.path) === 'shell.thickness'); // the others are unassigned (automatic)
+        }
+      }
+    }
+    const goal2 = { ...BASELINE, stage: 2, approvedFeatures: all };
+    expect(dimensionLock('params.wall', BASELINE)).toContain('goal 2');
+    expect(dimensionLock('params.wall', goal2)).toBeNull();
+    expect(dimensionLock('fit.clearanceX', goal2)).not.toBeNull(); // unassigned: stays automatic
+  });
+});

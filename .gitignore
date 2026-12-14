@@ -35,3 +35,6 @@ out/
 visual-review/
 test-results/
 playwright-report/
+
+# Supabase CLI link state
+supabase/.temp/

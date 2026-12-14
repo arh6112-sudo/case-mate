@@ -3,6 +3,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useFeature, useRelease } from '@/store/release';
+import { isAvailable, patternFeature } from '@/engine/release/eligibility';
+import { LockedGroup } from '@/components/release';
 import { PATTERNS, type CameraShape, type CaseParams, type Construction } from '@/types/design';
 import { PATTERN_INFO } from '@/engine/geometry/patterns';
 import { defaultParams } from '@/data/case-styles';
@@ -97,6 +100,10 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
   const maxTex = Math.max(0.2, Math.min(1, +(back - 0.6).toFixed(2)));
   const maxDepth = Math.max(0.2, Math.min(2, +(back - 0.6).toFixed(2)));
   const network = pattern !== 'none' && PATTERN_INFO[pattern].network;
+  const relief = useFeature('geometry.engrave-emboss');
+  const perforated = useFeature('patterns.perforated');
+  const release = useRelease((s) => s.state);
+  const patterns = PATTERNS.filter((id) => isAvailable(patternFeature(id), release));
   return (
     <div className="space-y-4">
       {style === 'lattice' ? (
@@ -106,7 +113,7 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
           <div className="space-y-1.5">
             <div className="text-[13px] ink-2">Back pattern</div>
             <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Back pattern">
-              {PATTERNS.map((id) => (
+              {patterns.map((id) => (
                 <button key={id} role="radio" aria-checked={pattern === id} title={id === 'none' ? 'None' : PATTERN_INFO[id].label}
                   onClick={() => update((d) => ({ ...d, params: { ...d.params, pattern: id, patternMode: d.params.patternMode === 'perforate' && id !== 'none' && !PATTERN_INFO[id].network ? 'engrave' : d.params.patternMode } }))}
                   className={cx('field flex flex-col items-center gap-0.5 rounded-xl px-0.5 py-2 text-[10px] leading-tight transition-colors',
@@ -119,9 +126,9 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
           </div>
           {pattern !== 'none' && (
             <>
-              <Segmented label="Pattern geometry" value={patternMode} onChange={(patternMode) => update((d) => ({ ...d, params: { ...d.params, patternMode } }))}
-                options={[{ value: 'engrave', label: 'Engrave' }, { value: 'emboss', label: 'Emboss' }, { value: 'inlay', label: 'Inlay' }, ...(network ? [{ value: 'perforate' as const, label: 'Perforate' }] : [])]} />
-              {patternMode === 'inlay' && <p className="text-[11.5px] ink-3">Inlays need a second filament colour; they are flush and exported as their own 3MF object.</p>}
+              {(relief || perforated) && <Segmented label="Pattern geometry" value={patternMode} onChange={(patternMode) => update((d) => ({ ...d, params: { ...d.params, patternMode } }))}
+                options={[...(relief ? [{ value: 'engrave' as const, label: 'Engrave' }, { value: 'emboss' as const, label: 'Emboss' }] : []), { value: 'inlay' as const, label: 'Inlay' }, ...(network && perforated ? [{ value: 'perforate' as const, label: 'Perforate' }] : [])]} />}
+              {patternMode === 'inlay' && <p className="text-[11.5px] ink-3">A flush inlay in a second filament colour.</p>}
               {patternMode === 'perforate' && <p className="text-[11.5px] ink-3">Cells between the lines are cut through the back. The web and the solid border keep the back in one piece; tiny cells are dropped.</p>}
               <ParamSlider k="patternScale" label="Scale" min={3} max={14} step={0.5} />
               <ParamSlider k="patternLine" label="Line width" min={0.4} max={3} step={0.05} hint="Keep at least 2 extrusion widths (about 0.9 mm with a 0.4 mm nozzle)." />
@@ -136,7 +143,10 @@ export function SurfaceControls({ accentToggle }: { accentToggle?: boolean }) {
         </>
       )}
       <ParamSelect k="texture" label="Physical texture" options={[{ value: 'none', label: 'Smooth' }, { value: 'ribs', label: 'Ribs' }, { value: 'dots', label: 'Dots' }, { value: 'knurl', label: 'Knurl' }]} />
-      {texture !== 'none' && <ParamSlider k="textureDepth" label="Texture depth" min={0.2} max={maxTex} step={0.05} hint={maxTex < 1 ? `Up to ${maxTex.toFixed(2)} mm with a ${back.toFixed(1)} mm back.` : undefined} />}
+      <LockedGroup ids={['patterns.extended']} title="More back patterns" />
+      <LockedGroup ids={['geometry.engrave-emboss']} title="Engraved and raised patterns" />
+      <LockedGroup ids={['effects.carbon-fiber', 'effects.galaxy', 'effects.starry', 'effects.diamond']} title="Premium surface effects" />
+      {texture !== 'none' && relief && <ParamSlider k="textureDepth" label="Texture depth" min={0.2} max={maxTex} step={0.05} hint={maxTex < 1 ? `Up to ${maxTex.toFixed(2)} mm with a ${back.toFixed(1)} mm back.` : undefined} />}
     </div>
   );
 }

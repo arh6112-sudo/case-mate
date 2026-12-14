@@ -19,6 +19,8 @@ import { generateDimensions, dimsForFeature } from '@/engine/drawing/dimensions'
 import { composeDrawing, fmtScale, type PlacedDim } from '@/engine/drawing/compose';
 import { composeInput, modeSpec, type DrawingContext } from '@/engine/drawing/document';
 import { planDimensionEdit, parseNumber } from '@/engine/drawing/edit';
+import { dimensionLock } from '@/engine/release/eligibility';
+import { useRelease } from '@/store/release';
 import { THEMES } from '@/engine/drawing/style';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import type { SectionProjection, ViewProjection } from '@/engine/drawing/projection';
@@ -97,7 +99,12 @@ export function DrawingWorkspace() {
   }, [geometry, geometryRevision, ctx, spec, specKey]);
 
   const shownCtx = proj?.ctx ?? null;
-  const dims: DimensionDef[] = useMemo(() => (shownCtx ? generateDimensions(shownCtx) : []), [shownCtx]);
+  const release = useRelease((s) => s.state);
+  // release management: a dimension whose parameter is not released yet is shown as a reference value
+  const dims: DimensionDef[] = useMemo(() => (shownCtx ? generateDimensions(shownCtx) : []).map((d) => {
+    const lock = d.role === 'driving' && d.binding ? dimensionLock(d.binding.path, release) : null;
+    return lock ? { ...d, role: 'reference' as const, readOnlyReason: lock } : d;
+  }), [shownCtx, release]);
   const selectedFeature = selection?.kind === 'feature' ? selection.id : null;
   const doc = useMemo(() => {
     if (!proj || !shownCtx) return null;
@@ -144,7 +151,8 @@ export function DrawingWorkspace() {
 
   const onExport = async (f: DrawingFormat) => {
     if (!shownCtx) return;
-    if (!(await requestExportAccess(`drawing-${f}`))) return;
+    const permit = await requestExportAccess(`drawing-${f}`);
+    if (!permit) return;
     setExporting(f);
     try {
       const r = await exportDrawing(f, {
@@ -152,8 +160,10 @@ export function DrawingWorkspace() {
         settings: { convention: d.convention, showDims: d.showDims, dimCategories: d.dimCategories, show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
         sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
       });
+      void permit.complete();
       setToast(`${f.toUpperCase()} exported (${f === 'dxf' ? 'model space 1:1' : `scale ${fmtScale(r.scale)}`}, ${(r.bytes / 1024).toFixed(0)} KB)`);
     } catch (e) {
+      void permit.cancel();
       setToast(`Export failed: ${(e as Error).message}`);
     } finally { setExporting(null); }
   };

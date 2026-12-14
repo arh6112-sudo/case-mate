@@ -1,25 +1,32 @@
 'use client';
 /** Skippable first-run guide. Each step opens the relevant panel; reopen any time via /studio?tour or Help. */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { X, ChevronRight, ChevronLeft } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
+import { can, useRelease } from '@/store/release';
 import { Button, IconButton } from '@/components/glass-ui';
 
 const KEY = 'casestudio.onboarded';
 
-const STEPS: { title: string; body: string; category: Category; advanced?: boolean }[] = [
-  { title: 'Pick your phone', body: 'The phone sets the dimensions. Most profiles are demonstration profiles: body size from the manufacturer, feature positions estimated.', category: 'phone' },
-  { title: 'Choose a style', body: 'Slim, rugged, bumper, lattice, magnetic or designer. Style is appearance; it never removes the parts that hold the phone.', category: 'style' },
-  { title: 'Choose the material', body: 'The material sets the construction. TPU flexes over the phone. PLA cannot, so it automatically gets open button slots, a partial lip and a removal notch.', category: 'material' },
-  { title: 'Printer (optional)', body: 'A printer adds build-volume, nozzle and multicolour checks. Material rules apply either way.', category: 'printer', advanced: true },
-  { title: 'Colours, patterns, text and images', body: 'Patterns, text, shapes, QR codes and images become real engraved, raised or inlaid geometry. Finishes only change the preview.', category: 'appearance' },
-  { title: 'Precision fit and calibration', body: 'In Engineering mode, tune per-side clearances and print small calibration coupons before the full case. There is no universal fit tolerance.', category: 'fit', advanced: true },
-  { title: 'Check, then export', body: 'Checks run on every change. Export 3MF (multicolour) or STL and slice it in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Only a test print confirms the fit.', category: 'check' },
+interface Step { title: string; body: string; category: Category; advanced?: boolean; feature?: string }
+const ALL_STEPS: Step[] = [
+  { title: 'Pick your phone', body: 'The phone sets the dimensions of your case.', category: 'phone' },
+  { title: 'Choose a style', body: 'Slim, rugged, bumper, lattice or designer. Style changes the look; it never removes the parts that hold the phone.', category: 'style' },
+  { title: 'Choose the material', body: 'TPU flexes over the phone. PLA cannot, so the case automatically gets open button slots, a partial lip and a removal notch.', category: 'material' },
+  { title: 'Make it yours', body: 'Pick your colours, then add a back pattern or a surface texture.', category: 'appearance' },
+  { title: 'Precision fit and calibration', body: 'In Engineering mode, tune per-side clearances and print small calibration coupons before the full case.', category: 'fit', advanced: true, feature: 'engineering.precision-fit' },
+  { title: 'Check, then export', body: 'Checks run on every change. Export 3MF (multicolour) or STL and slice it in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Only a test print confirms the fit.', category: 'check', feature: 'export.stl' },
 ];
+const PREVIEW_END: Step = { title: 'Keep designing', body: 'Your design saves in this browser as you work. Export opens with the official launch.', category: 'check' };
+const currentSteps = () => [...ALL_STEPS.filter((s) => !s.feature || can(s.feature)), ...(can('export.stl') ? [] : [PREVIEW_END])];
 
 export function Onboarding() {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
+  const review = useEditor((s) => !!s.releaseReview);
+  const release = useRelease((s) => s.state);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const STEPS = useMemo(currentSteps, [release]);
   const setCategory = useEditor((s) => s.setCategory);
   const setWorkspace = useEditor((s) => s.setWorkspace);
   useEffect(() => {
@@ -36,8 +43,8 @@ export function Onboarding() {
     setCategory(s.category);
   };
   useEffect(() => { if (open) go(0); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
-  if (!open) return null;
-  const s = STEPS[i];
+  if (!open || review) return null;
+  const s = STEPS[Math.min(i, STEPS.length - 1)];
   return (
     <div role="dialog" aria-label="Getting started" className="glass-strong absolute left-1/2 top-20 z-40 w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-[var(--radius-glass)] p-4 lg:left-auto lg:right-[340px] lg:translate-x-0">
       <div className="flex items-start justify-between gap-2">

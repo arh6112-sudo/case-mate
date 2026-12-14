@@ -46,7 +46,7 @@ export function createTextLayer(partial: Partial<TextLayer> = {}): TextLayer {
     position: [0, -30],
     rotation: 0,
     depth: 0.6,
-    text: 'CASESTUDIO',
+    text: 'CASEVO',
     fontId: 'inter',
     weight: 700,
     size: 7,

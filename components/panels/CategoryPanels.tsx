@@ -1,18 +1,24 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
+import { PackageCard } from '@/components/export/PackageCard';
 import {
   Smartphone, Shapes, FlaskConical, Wrench, Palette, Type, ImageIcon, Layers, ShieldCheck, Download,
   Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2, FileUp, CheckCircle2,
-  Camera, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
+  Camera, Clock, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
+import { useFeature, useRelease } from '@/store/release';
+import { designViolations, deviceExportProblem, deviceStage, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
+import { formatUSD, STAGES, type StageId } from '@/data/release/stages';
+import { ComingSoonBadge, LockedGroup, UpcomingPanel } from '@/components/release';
+import type { DesignPatch } from '@/types/engine';
 import { getMaterials, getPhones, findPhone, findPrinter } from '@/data/registry';
 import { criticalIssues, waitForCurrentGeometry } from './exportGuard';
 import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
 import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, PrintPrepSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
-import { exportDesign, saveBlob, fileBase, type ExportFormat } from '@/services/download';
+import { exportDesign, saveBlob, fileBase, FORMAT_FEATURE, type ExportFormat } from '@/services/download';
 import { requestExportAccess } from '@/store/paywall';
 import type { ExportKind } from '@/services/billing';
 import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
@@ -26,7 +32,7 @@ import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary
 import { ACCEPTED, importImage } from './imageImport';
 import { MagnetGuideSection } from './MagnetGuide';
 
-export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' }[] = [
+export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' | 'upcoming' }[] = [
   { id: 'phone', label: 'Phone', icon: Smartphone, group: 'device' },
   { id: 'style', label: 'Style', icon: Shapes, group: 'design' },
   { id: 'camera', label: 'Camera', icon: Camera, group: 'design' },
@@ -45,17 +51,24 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone;
   { id: 'engineering', label: 'Inspect', icon: Microscope, group: 'inspect' },
   { id: 'check', label: 'Checks', icon: ShieldCheck, group: 'inspect' },
   { id: 'export', label: 'Export', icon: Download, group: 'inspect' },
+  { id: 'upcoming', label: 'Soon', icon: Clock, group: 'upcoming' },
 ];
-export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes', accessories: 'Accessories' };
+export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes', accessories: 'Accessories', upcoming: 'Coming soon' };
 
 // ---------------------------------------------------------------- Phone
 function PhonePanel() {
   const phoneId = useEditor((s) => s.design.phoneId);
   const update = useEditor((s) => s.update);
-  const phones = useMemo(() => getPhones(), []);
+  const release = useRelease((s) => s.state);
+  const customPhones = useFeature('devices.custom');
+  const all = useMemo(() => getPhones(), []);
+  const phones = useMemo(() => all.filter((p) => isDeviceAvailable(p.id, release)), [all, release]);
+  const soon = useMemo(() => all.filter((p) => !isDeviceAvailable(p.id, release) && deviceStage(p.id, release) !== null && !p.custom), [all, release]);
+  const soonStages = [...new Set(soon.map((p) => deviceStage(p.id, release) as StageId))].sort((a, b) => a - b);
   const brands = useMemo(() => [...new Set(phones.map((p) => p.brand))], [phones]);
   const current = phones.find((p) => p.id === phoneId);
-  const [brand, setBrand] = useState(current?.brand ?? brands[0]);
+  const [picked, setBrand] = useState<string | null>(null);
+  const brand = picked && brands.includes(picked) ? picked : current?.brand ?? brands[0];
   const [q, setQ] = useState('');
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const list = phones
@@ -91,8 +104,19 @@ function PhonePanel() {
         ))}
         {!list.length && <p className="text-[12.5px] ink-3">No models match.</p>}
       </div>
+      {soonStages.length > 0 && (
+        <details className="field rounded-2xl px-3 py-2.5 text-[12.5px]" data-testid="phones-upcoming">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2">{soon.length} more phones<ComingSoonBadge /></summary>
+          {soonStages.map((s) => (
+            <div key={s} className="mt-2.5">
+              <div className="text-[11px] font-semibold ink-3">{STAGES[s].title}{STAGES[s].fundingTarget ? ` · ${formatUSD(STAGES[s].fundingTarget!)}` : ''}</div>
+              <p className="mt-0.5 leading-relaxed ink-2">{soon.filter((p) => deviceStage(p.id, release) === s).map((p) => p.model.startsWith(p.brand) ? p.model : `${p.brand} ${p.model}`).join(', ')}</p>
+            </div>
+          ))}
+        </details>
+      )}
       {current && <Note tone={current.verification === 'demonstration' ? 'warn' : 'info'}>{current.verification === 'print-tested' ? 'Print-tested profile (for the documented configuration only). ' : current.verification === 'dimension-verified' ? 'Dimension-verified profile; not print-tested. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
-      <p className="text-[11.5px] ink-3">Phone not listed, or measured your own? Create a profile in the <a className="underline" href="/phones/new">custom phone editor</a>.</p>
+      {customPhones && <p className="text-[11.5px] ink-3">Phone not listed, or measured your own? Create a profile in the <a className="underline" href="/phones/new">custom phone editor</a>.</p>}
     </div>
   );
 }
@@ -136,10 +160,15 @@ function StylePanel() {
   const style = useEditor((s) => s.design.style);
   const workspace = useEditor((s) => s.workspace);
   const setStyle = useEditor((s) => s.setStyle);
+  const release = useRelease((s) => s.state);
+  const thickness = useFeature('shell.thickness');
+  const edges = useFeature('shell.edges');
+  const cameraShape = useFeature('camera.protection-shape');
+  const build = useFeature('engineering.construction');
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-2">
-        {caseStyles.map((s) => (
+        {caseStyles.filter((s) => isAvailable(styleFeature(s.id), release)).map((s) => (
           <Card key={s.id} selected={s.id === style} onClick={() => setStyle(s.id)} className="flex flex-col items-start gap-1">
             <StyleIcon id={s.id} />
             <span className="text-[13.5px] font-medium">{s.name}</span>
@@ -148,16 +177,17 @@ function StylePanel() {
         ))}
       </div>
       <Section title="Shell">
-        <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />
-        <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />
+        {thickness && <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />}
+        {thickness && <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />}
         <ParamSlider k="cornerReinforcement" label="Corner reinforcement" min={0} max={3} />
-        <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />
+        {edges && <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />}
         <ParamSegmented k="grip" label="Side grip" options={[{ value: 'none', label: 'Smooth' }, { value: 'ribs', label: 'Ribs' }]} />
       </Section>
-      <Section title="Protection">
+      {build && <Section title="Protection">
         <ParamSlider k="screenLip" label="Screen lip height" min={0} max={2.5} step={0.05} />
-      </Section>
-      {workspace === 'basic' && <Section title="Camera"><CameraControls /></Section>}
+      </Section>}
+      <LockedGroup ids={['shell.thickness', 'shell.edges', 'camera.protection-shape']} title="Thickness, edge forms and camera protection" />
+      {workspace === 'basic' && cameraShape && <Section title="Camera"><CameraControls /></Section>}
       {style === 'bumper' && <Section title="Bumper"><ParamSlider k="bumperRim" label="Back rim width" min={4} max={20} step={0.5} /></Section>}
       {style === 'magnetic' && (
         <Section title="Magnet insert">
@@ -173,7 +203,8 @@ function StylePanel() {
 function MaterialPanel() {
   const design = useEditor((s) => s.design);
   const update = useEditor((s) => s.update);
-  const materials = useMemo(() => getMaterials(), []);
+  const release = useRelease((s) => s.state);
+  const materials = useMemo(() => getMaterials().filter((m) => isAvailable(materialFeature(m.id), release)), [release]);
   const printer = findPrinter(design.printerId);
   const setCategory = useEditor((s) => s.setCategory);
   const flex = { flexible: 'ok', 'semi-rigid': 'warn', rigid: 'accent' } as const;
@@ -197,6 +228,7 @@ function MaterialPanel() {
           })}
         </div>
       </Section>
+      <LockedGroup ids={['materials.additional']} />
       <Section title="Construction from material"><ConstructionSummary /></Section>
       <Section title="3D printer">
         <p className="text-[12px] ink-2">{printer ? `${printer.brand} ${printer.model} · ${printer.nozzle} mm nozzle` : 'No printer selected. Material rules still apply.'}</p>
@@ -235,7 +267,7 @@ function AppearancePanel() {
           <AccentTarget k="bumpers" label="Corner bumpers" />
           <AccentTarget k="pattern" label="Back pattern" />
         </div>
-        <p className="text-[11.5px] ink-3">Accent parts are exported as separate objects in 3MF for multicolour printers.</p>
+        <p className="text-[11.5px] ink-3">Accent parts print in a second filament colour.</p>
       </Section>
       <Section title="Visual finish" aside={<Badge>preview only</Badge>}>
         <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Visual finish">
@@ -247,8 +279,8 @@ function AppearancePanel() {
         <p className="text-[11px] ink-3">Finishes only change how the preview looks. What you get depends on the filament you load.</p>
         <Toggle label="Simulated layer lines" hint="Shader effect showing the printed look." checked={a.layerLines} onChange={(layerLines) => setA({ layerLines })} />
       </Section>
-      <Section title="Physical surface" aside={<Badge tone="accent">exported</Badge>}>
-        <p className="text-[12px] ink-2">Patterns and textures are real geometry and appear in STL and 3MF exports.</p>
+      <Section title="Physical surface" aside={<Badge tone="accent">printed</Badge>}>
+        <p className="text-[12px] ink-2">Patterns and textures are real geometry, part of the printed case.</p>
         <Button size="sm" variant="ghost" onClick={() => setCategory('patterns')}>Edit patterns and textures</Button>
       </Section>
     </div>
@@ -354,6 +386,7 @@ const SHAPE_ICON: Record<ShapeKind, React.ReactNode> = {
 function ShapesPanel() {
   const addLayer = useEditor((s) => s.addLayer);
   const n = useEditor((s) => s.design.layers.filter((l) => l.type === 'shape' || l.type === 'qr').length);
+  const qr = useFeature('personalization.qr');
   return (
     <div className="space-y-5">
       <Section title="Add shape">
@@ -366,9 +399,9 @@ function ShapesPanel() {
           ))}
         </div>
       </Section>
-      <Button variant="primary" className="w-full" onClick={() => addLayer(createQRLayer({ position: [0, -25 - n * 6] }))}><QrCode size={15} />Add QR code</Button>
+      {qr && <Button variant="primary" className="w-full" onClick={() => addLayer(createQRLayer({ position: [0, -25 - n * 6] }))}><QrCode size={15} />Add QR code</Button>}
       <LayerList filter="shape" />
-      <Note>Shapes and QR codes become real engraved, raised or inlaid geometry. QR codes keep their quiet zone free of patterns; test the printed code with your phone.</Note>
+      <Note>Shapes become real geometry.{qr ? ' QR codes keep their quiet zone free of patterns; test the printed code with your phone.' : ''}</Note>
     </div>
   );
 }
@@ -390,6 +423,8 @@ const ORDER: Record<CheckStatus, number> = { fail: 0, review: 1, info: 2, pass: 
 function ChecksPanel() {
   const g = useEditor((s) => s.geometry);
   const applyPatch = useEditor((s) => s.applyPatch);
+  const report = useFeature('reports.manufacturing');
+  if (g && !report) return <SimpleChecks />;
   if (!g) return <div className="flex items-center gap-2 text-[13px] ink-2"><Loader2 size={14} className="animate-spin" />Analysing geometry</div>;
   return (
     <div className="space-y-6">
@@ -425,8 +460,51 @@ function ChecksPanel() {
   );
 }
 
+/** A suggested fix is only offered when all it changes is released. */
+function patchAllowed(p: DesignPatch): boolean {
+  const s = useEditor.getState();
+  const d = s.design;
+  const next = p.kind === 'params' ? { ...d, params: { ...d.params, ...p.values } }
+    : p.kind === 'construction' ? { ...d, construction: { ...d.construction, ...p.values, relief: { ...d.construction.relief, ...(p.values.relief ?? {}) } } }
+      : { ...d, layers: d.layers.map((l) => (l.id === p.id ? ({ ...l, ...p.values } as typeof l) : l)) };
+  return !designViolations(next, useRelease.getState().state).length;
+}
+
+/** Public check: valid or not, and what is wrong. The detailed report is its own feature (reports.manufacturing). */
+function SimpleChecks() {
+  const checks = useEditor((s) => s.geometry?.checks) ?? [];
+  const applyPatch = useEditor((s) => s.applyPatch);
+  const fails = checks.filter((c) => c.status === 'fail');
+  // fit and retention estimates are safety information: shown even without the detailed report
+  const fitNotes = checks.filter((c) => c.status === 'review' && c.group === 'mechanical');
+  return (
+    <div className="space-y-4" data-testid="simple-checks">
+      <div className="field flex items-center gap-3 rounded-2xl p-4">
+        <StatusDot status={fails.length ? 'fail' : 'pass'} />
+        <div><div className="text-[13.5px] font-medium">{fails.length ? 'Needs attention' : 'Ready'}</div><div className="text-[12px] ink-2">{fails.length ? 'Fix these points so the case can be printed.' : 'The case geometry is valid.'}</div></div>
+      </div>
+      {fails.map((c) => (
+        <div key={c.id} className="rounded-2xl bg-[var(--color-bad)]/10 p-3 text-[12.5px]">
+          <div className="font-medium">{c.label}</div>
+          <p className="mt-1 ink-2">{c.detail}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {c.fixes?.filter((f) => patchAllowed(f.patch)).map((f) => <button key={f.label} onClick={() => applyPatch(f.patch)} className="rounded-full bg-[var(--color-accent)] px-3 py-1 text-[11.5px] font-medium text-white">{f.label}</button>)}
+          </div>
+        </div>
+      ))}
+      {fitNotes.map((c) => <Note key={c.id} tone="warn"><b className="font-medium">{c.label}.</b> {c.detail}</Note>)}
+      <Note>A valid design still needs a test print to confirm the fit on your phone.</Note>
+      <LockedGroup ids={['reports.manufacturing']} title="Detailed print report" />
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- Export
 export function ExportPanel({ compact }: { compact?: boolean }) {
+  const release = useRelease((s) => s.state);
+  const report = isAvailable('reports.manufacturing', release);
+  const cost = isAvailable('reports.cost', release);
+  const readOnly = useEditor((s) => !!s.releaseReview);
   const design = useEditor((s) => s.design);
   const g = useEditor((s) => s.geometry);
   const load = useEditor((s) => s.load);
@@ -449,25 +527,53 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   });
   const run = async (id: string, fn: () => Promise<number | void>) => {
     setError(null); setDone(null);
-    // every format except the project file is behind the export paywall (no-op while the paywall is off)
-    if (id !== 'project' && !(await requestExportAccess(id as ExportKind))) return;
+    // every format except the project file needs an export permit (always granted while the paywall is off)
+    const permit = id === 'project' ? null : await requestExportAccess(id as ExportKind);
+    if (id !== 'project' && !permit) return;
     setBusy(id);
     try {
       const size = await fn();
+      void permit?.complete(); // counts the export only now that the file exists
       setDone(typeof size === 'number' ? `${id.toUpperCase()} downloaded (${(size / 1024).toFixed(0)} KB)` : `${id.toUpperCase()} downloaded`);
-    } catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+    } catch (e) { void permit?.cancel(); setError((e as Error).message); } finally { setBusy(null); }
   };
   const file = (fmt: ExportFormat) => run(fmt, () => exportDesign(design, fmt));
   const items: { id: string; title: string; desc: string; action: () => void; primary?: boolean; mfg?: boolean }[] = [
     { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => manufacturing('3mf'), primary: true, mfg: true },
     { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => manufacturing('stl'), mfg: true },
     { id: 'obj', title: 'OBJ + MTL', desc: 'Visualisation: geometry with colour materials for design tools.', action: () => file('obj') },
-    { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${fileBase(design)}.glb`, 'model/gltf-binary'); return b.byteLength; }) },
-    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${fileBase(design)}.png`, 'image/png'); return b.size; }) },
+    { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${fileBase(design)}.glb`, 'model/gltf-binary', 'export.visual'); return b.byteLength; }) },
+    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${fileBase(design)}.png`, 'image/png', 'export.visual'); return b.size; }) },
     { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
   ];
+  const featureOf = (id: string) => FORMAT_FEATURE[id as ExportFormat] ?? 'export.visual';
+  const shown = items.filter((it) => isAvailable(featureOf(it.id), release));
+  const deviceProblem = deviceExportProblem(phone, release);
+  const importButton = (
+    <Section title="Import">
+      <Button size="sm" onClick={() => fileRef.current?.click()}><FileUp size={14} />Open project file</Button>
+      <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = parseProject(await f.text());
+        if (r.ok) load(r.design); else setError(r.error);
+        e.target.value = '';
+      }} />
+      {error && !shown.length && <Note tone="warn">{error}</Note>}
+    </Section>
+  );
+  if (!shown.length) {
+    return (
+      <div className="space-y-5" data-testid="export-locked">
+        <div className="field rounded-2xl p-4"><PackageCard /></div>
+        <a href="/roadmap" className="inline-block text-[12.5px] font-medium text-[var(--color-accent)]">See the roadmap</a>
+        {!compact && importButton}
+      </div>
+    );
+  }
   return (
     <div className="space-y-5">
+      {!compact && <div className="field rounded-2xl p-4"><PackageCard /></div>}
       {blockers.length > 0 ? (
         <div data-testid="export-blocked" role="alert" className="rounded-2xl bg-[var(--color-bad)]/10 p-3 text-[12px] leading-relaxed">
           <p className="font-semibold text-[var(--color-bad)]">STL and 3MF export is blocked</p>
@@ -475,6 +581,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
           <p className="mt-1.5 text-[11px] ink-3">Resolve these first (see Check). The case would not print as a valid, independent solid.</p>
         </div>
       ) : fails.length > 0 && <Note tone="warn">{fails.length} check{fails.length > 1 ? 's' : ''} failed: {fails.map((f) => f.label).join(', ')}. You can still export, but review them first.</Note>}
+      {deviceProblem && <div data-testid="export-device-locked"><Note tone="warn">{deviceProblem}</Note></div>}
       {stale && <p className="flex items-center gap-1.5 text-[12px] ink-3"><Loader2 size={13} className="animate-spin" />Geometry is regenerating; manufacturing exports wait for the current design.</p>}
       {phone.verification !== 'print-tested' && (
         <Note tone="warn">
@@ -484,8 +591,8 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
         </Note>
       )}
       <div className="space-y-1.5">
-        {items.map((it) => (
-          <button key={it.id} onClick={it.action} disabled={!!busy || (it.mfg && blockers.length > 0)} data-testid={`export-${it.id}`}
+        {shown.map((it) => (
+          <button key={it.id} onClick={it.action} disabled={!!busy || readOnly || (it.mfg && (blockers.length > 0 || !!deviceProblem))} data-testid={`export-${it.id}`}
             className={cx('flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] disabled:opacity-50', it.primary ? 'bg-[var(--ink)] text-[var(--bg-1)]' : 'field')}>
             <div className="flex-1">
               <div className="text-[13.5px] font-semibold">{it.title}</div>
@@ -497,23 +604,14 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       </div>
       {done && <p className="flex items-center gap-1.5 text-[12px] text-[var(--color-ok)]"><CheckCircle2 size={14} />{done}</p>}
       {error && <Note tone="warn">{error}</Note>}
-      {!compact && <PrintPrepSection />}
-      {!compact && <CostSection />}
+      {!compact && report && <PrintPrepSection />}
+      {!compact && cost && <CostSection />}
       {!compact && (
         <>
           <Section title="Slicers">
-            <p className="text-[12px] leading-relaxed ink-2">Open the 3MF or STL in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Print with the back on the build plate{printer ? `, ${printer.layerHeight.default} mm layers on your ${printer.model}` : ''}. CaseStudio does not generate G-code: slice with your printer's own validated profile.</p>
+            <p className="text-[12px] leading-relaxed ink-2">Open the 3MF or STL in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Print with the back on the build plate{printer ? `, ${printer.layerHeight.default} mm layers on your ${printer.model}` : ''}. CASEVO does not generate G-code: slice with your printer's own validated profile.</p>
           </Section>
-          <Section title="Import">
-            <Button size="sm" onClick={() => fileRef.current?.click()}><FileUp size={14} />Open project file</Button>
-            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const r = parseProject(await f.text());
-              if (r.ok) load(r.design); else setError(r.error);
-              e.target.value = '';
-            }} />
-          </Section>
+          {importButton}
         </>
       )}
     </div>
@@ -540,5 +638,6 @@ export function CategoryPanel({ category }: { category: Category }) {
     case 'engineering': return <EngineeringPanel />;
     case 'calibration': return <CalibrationPanel />;
     case 'accessories': return <AccessoriesPanel />;
+    case 'upcoming': return <UpcomingPanel />;
   }
 }

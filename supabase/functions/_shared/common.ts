@@ -1,4 +1,4 @@
-// Shared helpers for the CaseStudio billing Edge Functions (Deno runtime).
+// Shared helpers for the CASEVO billing Edge Functions (Deno runtime).
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient, type SupabaseClient, type User } from 'npm:@supabase/supabase-js@2.49.4';
 

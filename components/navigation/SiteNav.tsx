@@ -5,14 +5,15 @@ import { Moon, Sun, Monitor, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTheme, type Theme } from '@/hooks/useTheme';
 import { Button, cx, spring } from '@/components/glass-ui';
+import { PreviewBadge } from '@/components/release';
+import { SiteFooter } from '@/components/public/SiteFooter';
 
 const LINKS = [
   { href: '/templates', label: 'Templates' },
   { href: '/phones', label: 'Phones' },
   { href: '/projects', label: 'Projects' },
-  { href: '/printers', label: 'Printers' },
-  { href: '/materials', label: 'Materials' },
-  { href: '/export', label: 'Export' },
+  { href: '/roadmap', label: 'Roadmap' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/help', label: 'Help' },
 ];
 
@@ -22,7 +23,7 @@ export function Logo({ compact }: { compact?: boolean }) {
       <span className="relative grid h-7 w-7 place-items-center rounded-[9px] bg-[var(--ink)] text-[var(--bg-1)] shadow-md">
         <span className="h-3.5 w-2.5 rounded-[3px] border-[1.8px] border-current" />
       </span>
-      {!compact && <span className="text-[15px]">CaseStudio</span>}
+      {!compact && <span className="text-[15px]">CASEVO</span>}
     </Link>
   );
 }
@@ -45,6 +46,7 @@ export function SiteNav() {
     <header className="sticky top-3 z-40 mx-auto w-full max-w-6xl px-4">
       <nav className="glass flex h-14 items-center gap-2 rounded-full pl-5 pr-2">
         <Logo />
+        <PreviewBadge className="hidden md:inline" />
         <div className="mx-auto hidden items-center gap-0.5 md:flex">
           {LINKS.map((l) => {
             const active = path?.startsWith(l.href);
@@ -63,6 +65,7 @@ export function SiteNav() {
         </div>
       </nav>
       <div className="scroll-thin mt-2 flex gap-1 overflow-x-auto md:hidden">
+        <PreviewBadge className="self-center" />
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} className={cx('glass shrink-0 rounded-full px-3 py-1 text-[12.5px]', path?.startsWith(l.href) ? 'text-[var(--ink)]' : 'ink-2')}>{l.label}</Link>
         ))}
@@ -73,7 +76,7 @@ export function SiteNav() {
 
 export function PageShell({ title, subtitle, children, actions }: { title: string; subtitle?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="min-h-dvh pb-24">
+    <div className="min-h-dvh">
       <SiteNav />
       <main className="mx-auto mt-10 w-full max-w-6xl px-4">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -85,6 +88,7 @@ export function PageShell({ title, subtitle, children, actions }: { title: strin
         </motion.div>
         {children}
       </main>
+      <SiteFooter />
     </div>
   );
 }

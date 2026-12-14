@@ -3,6 +3,8 @@ import { MousePointerClick, X } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import type { CaseRegion } from '@/types/design';
 import { findPhone } from '@/data/registry';
+import { useFeature } from '@/store/release';
+import { LockedGroup } from '@/components/release';
 import { IconButton, Section, StatusDot } from '@/components/glass-ui';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { LayerEditor } from './LayerEditor';
@@ -22,6 +24,7 @@ function regionForFeature(id: string): CaseRegion | null {
 function FeatureEditor({ id }: { id: string }) {
   const select = useEditor((s) => s.select);
   const layout = useCameraLayout();
+  const editOpenings = useFeature('engineering.camera-openings');
   const opening = id.startsWith('cam:') ? layout.openings.find((o) => o.id === id) : undefined;
   const region = regionForFeature(id);
   const title = opening ? openingLabel(opening) : region ? REGION_META[region].title : id;
@@ -34,7 +37,7 @@ function FeatureEditor({ id }: { id: string }) {
         </div>
         <IconButton label="Clear selection (Esc)" onClick={() => select(null)}><X size={16} /></IconButton>
       </div>
-      {opening ? <CameraEditor focusId={opening.id} /> : region ? <RegionEditor region={region} /> : <Note>This feature has no editable parameters here.</Note>}
+      {opening ? (editOpenings ? <CameraEditor focusId={opening.id} /> : <RegionEditor region="camera" />) : region ? <RegionEditor region={region} /> : <Note>This feature has no editable parameters here.</Note>}
     </div>
   );
 }
@@ -54,20 +57,29 @@ function RegionEditor({ region }: { region: CaseRegion }) {
   const style = useEditor((s) => s.design.style);
   const phone = findPhone(useEditor((s) => s.design.phoneId));
   const construction = useEditor((s) => s.geometry?.construction);
+  const thickness = useFeature('shell.thickness');
+  const edges = useFeature('shell.edges');
+  const cameraShape = useFeature('camera.protection-shape');
+  const openings = useFeature('engineering.camera-openings');
+  const build = useFeature('engineering.construction');
+  const fit = useFeature('engineering.precision-fit');
+  const shellLock = <LockedGroup ids={['shell.thickness', 'shell.edges']} title="Thickness and edge forms" />;
   switch (region) {
     case 'case':
       return (
         <div className="space-y-4">
-          <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />
-          <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />
+          {thickness && <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />}
+          {thickness && <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />}
           <ParamSlider k="cornerReinforcement" label="Corner reinforcement" min={0} max={3} />
-          <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />
+          {edges && <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />}
+          {shellLock}
         </div>
       );
     case 'back':
       return (
         <div className="space-y-4">
-          <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />
+          {thickness && <ParamSlider k="back" label="Back thickness" min={0.8} max={4} />}
+          {!thickness && shellLock}
           <SurfaceControls accentToggle />
           {style === 'magnetic' && <ParamSlider k="magnetRecessDepth" label="Magnet recess depth" min={0} max={1.5} step={0.05} />}
           {style === 'bumper' && <ParamSlider k="bumperRim" label="Bumper rim width" min={4} max={20} step={0.5} />}
@@ -76,32 +88,34 @@ function RegionEditor({ region }: { region: CaseRegion }) {
     case 'sidewall':
       return (
         <div className="space-y-4">
-          <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />
+          {thickness && <ParamSlider k="wall" label="Wall thickness" min={0.6} max={4} />}
           <ParamSlider k="cornerReinforcement" label="Corner reinforcement" min={0} max={3} />
           <AccentTarget k="bumpers" label="Corner bumpers in accent colour" />
-          <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />
+          {edges && <ParamSegmented k="edgeShape" label="Edge shape" options={[{ value: 'rounded', label: 'Rounded' }, { value: 'chamfer', label: 'Chamfer' }, { value: 'flat', label: 'Flat' }]} />}
+          {shellLock}
           <ParamSegmented k="grip" label="Side grip" options={[{ value: 'none', label: 'Smooth' }, { value: 'ribs', label: 'Ribs' }]} />
         </div>
       );
     case 'lip':
       return (
         <div className="space-y-4">
-          <ParamSlider k="screenLip" label="Height above screen" min={0} max={2.5} step={0.05} />
-          <ParamSlider k="lipOverhang" label="Retaining overhang" min={0} max={3} step={0.05} />
-          {construction && <p className="text-[12px] ink-2">Lip style in use: <b>{construction.lip}</b>. Change it under Construction.</p>}
+          {!build && <Note>The lip is set automatically for your phone and material.</Note>}
+          {build && <><ParamSlider k="screenLip" label="Height above screen" min={0} max={2.5} step={0.05} />
+          <ParamSlider k="lipOverhang" label="Retaining overhang" min={0} max={3} step={0.05} /></>}
+          {construction && <p className="text-[12px] ink-2">Lip style in use: <b>{construction.lip}</b>.{build ? ' Change it under Construction.' : ''}</p>}
         </div>
       );
     case 'camera':
       return (
         <div className="space-y-5">
-          <CameraControls />
-          <Section title="Openings"><CameraEditor /></Section>
+          {cameraShape ? <CameraControls /> : <><Note>The opening follows your phone's camera, with clearance around every lens.</Note><AccentTarget k="camera" label="Camera ring in accent colour" /><LockedGroup ids={['camera.protection-shape']} /></>}
+          {openings && <Section title="Openings"><CameraEditor /></Section>}
         </div>
       );
     case 'buttons':
       return (
         <div className="space-y-4">
-          <ConstructionControls compact />
+          {build ? <ConstructionControls compact /> : <ConstructionSummary />}
           <AccentTarget k="buttons" label="Button covers in accent colour" />
           <Section title={`${phone.model} buttons`}>
             <ul className="space-y-1 text-[12px] ink-2">
@@ -111,7 +125,7 @@ function RegionEditor({ region }: { region: CaseRegion }) {
         </div>
       );
     case 'relief':
-      return <div className="space-y-4"><ConstructionSummary /><ConstructionControls compact /></div>;
+      return <div className="space-y-4"><ConstructionSummary />{build && <ConstructionControls compact />}</div>;
     case 'ports':
       return (
         <div className="space-y-4">
@@ -119,7 +133,7 @@ function RegionEditor({ region }: { region: CaseRegion }) {
             {phone.bottom.map((b) => <li key={b.id} className="flex justify-between"><span className="uppercase">{b.kind}</span><span className="ink-3">{b.width} × {b.height} mm</span></li>)}
           </ul>
           <Note>Openings are sized from the phone profile plus its tolerance ({phone.tolerance} mm) and the fit clearance.</Note>
-          <ParamSlider k="clearanceAdjust" label="Fit clearance adjustment" min={-0.3} max={0.6} step={0.05} />
+          {fit && <ParamSlider k="clearanceAdjust" label="Fit clearance adjustment" min={-0.3} max={0.6} step={0.05} />}
         </div>
       );
   }
@@ -130,6 +144,7 @@ export function PropertiesPanel() {
   const layers = useEditor((s) => s.design.layers);
   const select = useEditor((s) => s.select);
   const checks = useEditor((s) => s.geometry?.checks) ?? [];
+  const report = useFeature('reports.manufacturing');
 
   if (selection?.kind === 'layer') {
     const layer = layers.find((l) => l.id === selection.id);
@@ -151,12 +166,12 @@ export function PropertiesPanel() {
       </div>
     );
   }
-  const issues = checks.filter((c) => c.status === 'fail' || c.status === 'review');
+  const issues = checks.filter((c) => c.status === 'fail' || (report && c.status === 'review'));
   return (
     <div className="space-y-5">
       <div className="field flex items-center gap-3 rounded-2xl p-4">
         <MousePointerClick size={20} className="shrink-0 ink-3" />
-        <p className="text-[12.5px] ink-2">Click any part of the case (back, sidewalls, lip, camera ring, buttons, relief slots) or a text or image layer to edit it here.</p>
+        <p className="text-[12.5px] ink-2">Click any part of the case (back, sidewalls, lip, camera ring, buttons, relief slots) to edit it here.</p>
       </div>
       <Section title="Construction"><ConstructionSummary /></Section>
       <Section title="Needs attention">

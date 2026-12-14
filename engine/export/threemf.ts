@@ -33,8 +33,8 @@ export function to3MF(meshes: ExportMeshes, opts: { title: string; designer?: st
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
 <metadata name="Title">${esc(opts.title)}</metadata>
-<metadata name="Designer">${esc(opts.designer ?? 'CaseStudio')}</metadata>
-<metadata name="Application">CaseStudio</metadata>
+<metadata name="Designer">${esc(opts.designer ?? 'CASEVO')}</metadata>
+<metadata name="Application">CASEVO</metadata>
 <resources>
 <basematerials id="1">${materials}</basematerials>
 ${objects}

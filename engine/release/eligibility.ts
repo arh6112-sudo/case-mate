@@ -1,0 +1,227 @@
+/**
+ * Feature eligibility: the single rule set that decides what is available. Pure functions of (registry, release state),
+ * used by the UI, the editor store, the geometry client, the worker and the tests.
+ */
+import { caseStyles, defaultParams } from '@/data/case-styles';
+import { builtinPhones } from '@/data/phones';
+import { builtinMaterials } from '@/data/materials';
+import { createDefaultDesign } from '@/data/defaults';
+import { DEFAULT_DEVICE_GROUP, GROUP_STAGE, type DeviceGroup } from '@/data/release/devices';
+import { feature, isFeatureId, type FeatureDef } from '@/data/release/features';
+import type { ReleaseState } from '@/data/release/state';
+import type { PhoneProfile } from '@/types/profiles';
+import { DEFAULT_CAMERA_DESIGN, DEFAULT_FIT, newDesignId, type CaseParams, type CaseStyleId, type Design, type Layer, type PatternId } from '@/types/design';
+
+export type Availability = 'available' | 'coming-soon' | 'not-implemented' | 'awaiting-approval' | 'disabled' | 'unassigned' | 'needs-plan';
+
+/** Commercial side: does the user's plan include features marked 'complete'? (undefined = not a question, e.g. preview) */
+export interface AccessContext { completeAccess?: boolean }
+
+export function availability(id: string, st: ReleaseState, ctx: AccessContext = {}): Availability {
+  const f = feature(id);
+  if (f.readiness === 'not-implemented') return 'not-implemented';
+  if (st.disabledFeatures.includes(id)) return 'disabled';
+  for (const d of f.dependsOn) { const a = availability(d, st, ctx); if (a !== 'available') return a; }
+  if (st.internal) return 'available';
+  if (f.stage === null) return 'unassigned';
+  if (f.stage > st.stage) return 'coming-soon';
+  if (f.readiness === 'needs-approval' && !st.approvedFeatures.includes(id)) return 'awaiting-approval';
+  if (f.access === 'complete' && ctx.completeAccess === false) return 'needs-plan';
+  return 'available';
+}
+export const isAvailable = (id: string, st: ReleaseState, ctx?: AccessContext) => availability(id, st, ctx) === 'available';
+
+export class FeatureLockedError extends Error {
+  constructor(public featureId: string) {
+    super(`${isFeatureId(featureId) ? feature(featureId).name : featureId}: not available yet.`);
+    this.name = 'FeatureLockedError';
+  }
+}
+export function assertAvailable(id: string, st: ReleaseState) {
+  if (!isAvailable(id, st)) throw new FeatureLockedError(id);
+}
+
+// ---------------------------------------------------------------- devices
+export const deviceGroup = (phoneId: string, st: ReleaseState): DeviceGroup => st.deviceGroups[phoneId] ?? DEFAULT_DEVICE_GROUP.get(phoneId) ?? 'unassigned';
+
+const BUILTIN = new Map(builtinPhones.map((p) => [p.id, p]));
+const GROUP_FEATURE: Record<DeviceGroup, string> = {
+  preview: 'catalog.preview', launch: 'catalog.launch', stage2: 'catalog.stage2', 'stage4-tablets': 'tablets.ipad', stage5: 'catalog.stage5', unassigned: 'devices.unassigned',
+};
+/** The registry feature a device belongs to. Custom and unknown phones are never public. */
+export const deviceFeature = (phoneId: string, st: ReleaseState): string => (BUILTIN.has(phoneId) ? GROUP_FEATURE[deviceGroup(phoneId, st)] : 'devices.custom');
+export const isDeviceAvailable = (phoneId: string, st: ReleaseState) => isAvailable(deviceFeature(phoneId, st), st);
+export const deviceStage = (phoneId: string, st: ReleaseState) => GROUP_STAGE[deviceGroup(phoneId, st)];
+
+/** A funding goal never replaces verified geometry: estimated phones can be designed for, but not exported, until approved. */
+export function deviceExportProblem(phone: Pick<PhoneProfile, 'id' | 'brand' | 'model' | 'verification'>, st: ReleaseState): string | null {
+  if (st.internal || phone.verification !== 'demonstration' || st.approvedDevices.includes(phone.id)) return null;
+  return `The ${phone.brand} ${phone.model} profile still uses estimated dimensions, so files for printing are not released for it yet.`;
+}
+
+// ---------------------------------------------------------------- what a design uses
+/** The launch patterns named in the plan; the preview offers these, the launch adds the other released patterns. */
+export const PREVIEW_PATTERNS: readonly PatternId[] = ['hex', 'voronoi', 'waves', 'ripple', 'topographic', 'diamond'];
+/**
+ * The feature a design path belongs to, for edits that do not go through a panel (2D dimensions). Paths not listed are
+ * covered by designViolations() when the edit is applied; listing them here lets the 2D viewer show them as reference
+ * values up front instead of rejecting the typed value.
+ */
+export function pathFeature(path: string): string | null {
+  if (path === 'params.wall' || path === 'params.back') return 'shell.thickness';
+  if (path === 'params.edgeShape' || path === 'params.edgeRadius') return 'shell.edges';
+  if (path === 'params.cameraShape' || path === 'params.cameraProtection') return 'camera.protection-shape';
+  if (path === 'params.screenLip' || path === 'params.lipOverhang' || path.startsWith('construction.')) return 'engineering.construction';
+  if (path.startsWith('fit.')) return 'engineering.precision-fit';
+  if (path.startsWith('camera.')) return 'engineering.camera-openings';
+  if (path.startsWith('assembly.')) return /\.(height|width|clearance|method)$/.test(path) ? 'multipart.dimensions' : 'multipart.view';
+  return null;
+}
+/** Why a dimension that drives this path cannot be edited in this release (null = editable). */
+export function dimensionLock(path: string, st: ReleaseState): string | null {
+  const id = pathFeature(path);
+  if (!id || isAvailable(id, st)) return null;
+  const x = feature(id);
+  return x.stage !== null && x.visibility === 'public' ? `Shown for reference. Editing it comes with ${x.name.toLowerCase()} (goal ${x.stage}).` : 'Shown for reference; this value is set automatically.';
+}
+
+/** per-part overrides that are dimensional controls (multipart.dimensions); colour, material and enabled are basic */
+export const MULTIPART_DIMENSIONS = ['height', 'width', 'clearance', 'method'] as const;
+export const CORE_MATERIALS: readonly string[] = ['PLA', 'PETG', 'TPU'];
+
+export const patternFeature = (p: PatternId): string => (p === 'carbon' ? 'effects.carbon-fiber' : p === 'none' || PREVIEW_PATTERNS.includes(p) ? 'patterns.basic' : 'patterns.extended');
+/** the feature a pattern geometry mode belongs to (inlay is always allowed) */
+export const patternModeFeature = (m: CaseParams['patternMode']): string | null => (m === 'inlay' ? null : m === 'perforate' ? 'patterns.perforated' : 'geometry.engrave-emboss');
+export function materialFeature(materialId: string): string {
+  const m = builtinMaterials.find((x) => x.id === materialId);
+  return !m ? 'materials.custom' : CORE_MATERIALS.includes(m.family) ? 'materials.core' : 'materials.additional';
+}
+export const styleFeature = (s: CaseStyleId): string => (s === 'magnetic' ? 'styles.magnetic' : 'styles.basic');
+export const layerFeature = (t: Layer['type']): string => (t === 'text' ? 'personalization.text' : t === 'image' ? 'personalization.images' : t === 'shape' ? 'personalization.shapes' : 'personalization.qr');
+
+const styleDefaults = (s: CaseStyleId): Partial<CaseParams> => caseStyles.find((x) => x.id === s)?.defaults ?? {};
+
+/** Shell thickness the engine uses while the thickness controls are locked: the style's value, never below the material's minimum. */
+export function shellDefaults(style: CaseStyleId, materialId: string): Pick<CaseParams, 'wall' | 'back'> {
+  const d = styleDefaults(style);
+  const minWall = builtinMaterials.find((m) => m.id === materialId)?.minWall ?? 0;
+  return { wall: Math.max(d.wall ?? defaultParams.wall, minWall), back: d.back ?? defaultParams.back };
+}
+
+const CAMERA_PARAMS = ['cameraShape', 'cameraOpening', 'cameraCornerRadius', 'cameraProtection', 'cameraClearance', 'cameraRingWidth'] as const;
+const CONSTRUCTION = createDefaultDesign().construction;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export interface Violation { featureId: string; detail: string }
+
+/** Every unavailable feature a design makes use of (empty = the design is fully within the current release). */
+export function designViolations(d: Design, st: ReleaseState): Violation[] {
+  const out: Violation[] = [];
+  if (st.internal) return out;
+  const need = (featureId: string, detail: string) => {
+    if (!isAvailable(featureId, st) && !out.some((v) => v.featureId === featureId)) out.push({ featureId, detail });
+  };
+  const p = d.params;
+  const sd = styleDefaults(d.style);
+  /** the value is one the engine picks by itself (global or style default) */
+  const auto = (k: keyof CaseParams, ...more: unknown[]) => ([defaultParams[k], sd[k], ...more] as unknown[]).includes(p[k]);
+
+  const phone = BUILTIN.get(d.phoneId);
+  need(deviceFeature(d.phoneId, st), phone ? `the ${phone.brand} ${phone.model}` : 'a custom phone');
+  need(materialFeature(d.materialId), 'its material');
+  need(styleFeature(d.style), `the ${d.style} style`);
+  if (p.magnetRecessDepth > 0) need('styles.magnetic', 'a magnet recess');
+  const sh = shellDefaults(d.style, d.materialId);
+  if (!auto('wall', sh.wall) || !auto('back', sh.back)) need('shell.thickness', 'custom wall or back thickness');
+  if (p.edgeShape !== defaultParams.edgeShape) need('shell.edges', 'a custom edge form');
+  if (!CAMERA_PARAMS.every((k) => auto(k))) need('camera.protection-shape', 'custom camera protection');
+  if (d.camera.adjust !== 'global' || Object.keys(d.camera.openings).length || d.camera.combined.length) need('engineering.camera-openings', 'edited camera openings');
+  if (!same({ ...DEFAULT_FIT, ...d.fit }, DEFAULT_FIT) || !auto('clearanceAdjust')) need('engineering.precision-fit', 'custom fit values');
+  const constructionAuto = (Object.keys(CONSTRUCTION) as (keyof typeof CONSTRUCTION)[]).every((k) => k === 'relief' || d.construction[k] === CONSTRUCTION[k])
+    && (Object.keys(CONSTRUCTION.relief) as (keyof typeof CONSTRUCTION.relief)[]).every((k) => d.construction.relief[k] === CONSTRUCTION.relief[k]);
+  if (!constructionAuto || !auto('lipOverhang') || !auto('screenLip')) need('engineering.construction', 'manual construction settings');
+  if (p.pattern !== 'none' && d.style !== 'lattice') {
+    need(patternFeature(p.pattern), `the ${p.pattern} pattern`);
+    const m = patternModeFeature(p.patternMode);
+    if (m) need(m, p.patternMode === 'perforate' ? 'a perforated pattern' : 'an engraved or raised pattern');
+  }
+  if (p.texture !== 'none') {
+    need('textures.basic', 'a surface texture');
+    if (!auto('textureDepth')) need('geometry.engrave-emboss', 'a custom texture depth');
+  }
+  for (const l of d.layers) {
+    need(layerFeature(l.type), `the layer “${l.name}”`);
+    if (l.mode !== 'inlay' || (l.type === 'image' && l.conversion === 'relief')) need('geometry.engrave-emboss', `raised, recessed or decal artwork (“${l.name}”)`);
+  }
+  if ((d.accessories ?? []).length) need('accessories.lanyard', 'accessories');
+  // multipart cases (types/design.ts `assembly`): read structurally so this file does not depend on the multipart types.
+  // Colour, material and on/off per part belong to multipart.view; dimensions and attachment to multipart.dimensions.
+  const assembly = (d as { assembly?: { enabled?: boolean; components?: Record<string, Record<string, unknown>> } }).assembly;
+  if (assembly?.enabled) {
+    need('multipart.view', 'a multi-part case');
+    for (const [id, o] of Object.entries(assembly.components ?? {})) {
+      if (MULTIPART_DIMENSIONS.some((k) => o?.[k] !== undefined && !(k === 'method' && o[k] === 'auto'))) need('multipart.dimensions', `custom dimensions for the part “${id}”`);
+    }
+  }
+  return out;
+}
+
+/**
+ * Parameters whose controls are locked are chosen by the engine: style and material defaults. Used when the style or the
+ * material changes (so nothing of the previous style is left behind) and for compatible copies.
+ */
+export function automaticParams(d: Pick<Design, 'style' | 'materialId' | 'params'>, st: ReleaseState): CaseParams {
+  const can = (id: string) => isAvailable(id, st);
+  const sd = styleDefaults(d.style);
+  const p = { ...d.params };
+  const reset = (...ks: readonly (keyof CaseParams)[]) => ks.forEach((k) => Object.assign(p, { [k]: sd[k] ?? defaultParams[k] }));
+  if (!can('styles.magnetic')) p.magnetRecessDepth = 0;
+  if (!can('shell.thickness')) Object.assign(p, shellDefaults(d.style, d.materialId));
+  if (!can('shell.edges')) reset('edgeShape');
+  if (!can('camera.protection-shape')) reset(...CAMERA_PARAMS);
+  if (!can('engineering.precision-fit')) reset('clearanceAdjust');
+  if (!can('engineering.construction')) reset('lipOverhang', 'screenLip');
+  if (!can('geometry.engrave-emboss')) reset('textureDepth');
+  const pm = patternModeFeature(p.patternMode);
+  if (pm && !can(pm)) p.patternMode = 'inlay';
+  return p;
+}
+
+/** A new layer in the form that is currently released (flush inlay until engraving and embossing are available). */
+export function releasedLayer<T extends Layer>(l: T, st: ReleaseState): T {
+  if (isAvailable('geometry.engrave-emboss', st)) return l;
+  return { ...l, mode: 'inlay', ...(l.type === 'image' && l.conversion === 'relief' ? { conversion: 'silhouette' } : {}) };
+}
+
+/**
+ * A copy of the design with everything unavailable reset to the engine's defaults. Never mutates the original and always
+ * gets a new id, so the copy cannot overwrite it.
+ */
+export function compatibleCopy(d: Design, st: ReleaseState): Design {
+  const can = (id: string) => isAvailable(id, st);
+  const c: Design = structuredClone(d);
+  c.id = newDesignId();
+  c.name = `${d.name} (preview copy)`;
+  const base = createDefaultDesign();
+  if (!isDeviceAvailable(c.phoneId, st)) { c.phoneId = base.phoneId; c.camera = structuredClone(DEFAULT_CAMERA_DESIGN); }
+  if (!can(materialFeature(c.materialId))) c.materialId = base.materialId;
+  if (!can(styleFeature(c.style))) c.style = 'slim';
+  c.params = automaticParams(c, st);
+  if (!can('engineering.camera-openings')) c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
+  if (!can('engineering.precision-fit')) { c.fit = { ...DEFAULT_FIT }; }
+  if (!can('engineering.construction')) { c.construction = structuredClone(CONSTRUCTION); }
+  if (c.params.pattern !== 'none' && c.style !== 'lattice' && !can(patternFeature(c.params.pattern))) c.params.pattern = 'none';
+  c.layers = c.layers
+    .filter((l) => can(layerFeature(l.type)))
+    .map((l) => releasedLayer(l, st));
+  if (!can('accessories.lanyard')) c.accessories = [];
+  if (!can('multipart.view')) delete (c as { assembly?: unknown }).assembly;
+  else if (!can('multipart.dimensions')) {
+    const a = (c as { assembly?: { components?: Record<string, Record<string, unknown>> } }).assembly;
+    for (const o of Object.values(a?.components ?? {})) for (const k of MULTIPART_DIMENSIONS) delete o[k];
+  }
+  return c;
+}
+
+/** Features the public may see announced: scheduled by the plan but not available yet. */
+export const upcoming = (all: readonly FeatureDef[], st: ReleaseState) => all.filter((x) => x.visibility === 'public' && x.stage !== null && !isAvailable(x.id, st));

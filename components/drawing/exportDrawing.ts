@@ -15,6 +15,8 @@ import { toDXF } from '@/engine/drawing/export/dxf';
 import { toPDF } from '@/engine/drawing/export/pdf';
 import { projectDrawing } from '@/services/drawingClient';
 import { saveBlob, fileBase } from '@/services/download';
+import { assertAvailable } from '@/engine/release/eligibility';
+import { releaseState } from '@/store/release';
 
 export type DrawingFormat = 'pdf' | 'svg' | 'dxf' | 'png';
 
@@ -61,13 +63,14 @@ export async function buildDrawingPage(format: DrawingFormat, a: ExportArgs) {
 }
 
 export async function exportDrawing(format: DrawingFormat, a: ExportArgs): Promise<{ bytes: number; scale: number }> {
+  assertAvailable('export.drawing', releaseState());
   const page = await buildDrawingPage(format, a);
   const name = `${fileBase(a.ctx.design)}-drawing`;
-  if (format === 'svg') { const s = toSVG(page); saveBlob(s, `${name}.svg`, 'image/svg+xml'); return { bytes: s.length, scale: page.scale }; }
-  if (format === 'dxf') { const s = toDXF(page); saveBlob(s, `${name}.dxf`, 'application/dxf'); return { bytes: s.length, scale: 1 }; }
-  if (format === 'pdf') { const b = toPDF(page, { title: a.ctx.design.name }); saveBlob(b as BlobPart, `${name}.pdf`, 'application/pdf'); return { bytes: b.byteLength, scale: page.scale }; }
+  if (format === 'svg') { const s = toSVG(page); saveBlob(s, `${name}.svg`, 'image/svg+xml', 'export.drawing'); return { bytes: s.length, scale: page.scale }; }
+  if (format === 'dxf') { const s = toDXF(page); saveBlob(s, `${name}.dxf`, 'application/dxf', 'export.drawing'); return { bytes: s.length, scale: 1 }; }
+  if (format === 'pdf') { const b = toPDF(page, { title: a.ctx.design.name }); saveBlob(b as BlobPart, `${name}.pdf`, 'application/pdf', 'export.drawing'); return { bytes: b.byteLength, scale: page.scale }; }
   const { toPNG } = await import('@/engine/drawing/export/png');
   const blob = await toPNG(page, 200);
-  saveBlob(blob, `${name}.png`, 'image/png');
+  saveBlob(blob, `${name}.png`, 'image/png', 'export.drawing');
   return { bytes: blob.size, scale: page.scale };
 }

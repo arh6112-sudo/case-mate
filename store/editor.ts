@@ -13,6 +13,15 @@ import { guardEdit } from '@/engine/validation/editGuard';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
 import type { CalibrationKind, CalibrationResult } from '@/engine/calibration';
+import { automaticParams, compatibleCopy, designViolations, releasedLayer, type Violation } from '@/engine/release/eligibility';
+import { can, releaseState, showComingSoon, useRelease } from './release';
+
+/** Studio categories that are not simply public: the feature that unlocks them. */
+export const CATEGORY_FEATURE: Partial<Record<Category, string>> = {
+  camera: 'camera.protection-shape', construction: 'engineering.construction', fit: 'engineering.precision-fit', text: 'personalization.text', images: 'personalization.images',
+  shapes: 'personalization.shapes', accessories: 'accessories.lanyard', layers: 'personalization.layers', engineering: 'engineering.inspection', calibration: 'engineering.calibration',
+};
+export const categoryAvailable = (c: Category) => c === 'export' || !CATEGORY_FEATURE[c] || can(CATEGORY_FEATURE[c]!);
 
 const WORKSPACE_KEY = 'casestudio.workspace';
 export function readWorkspace(): Workspace {
@@ -25,7 +34,7 @@ export const DEFAULT_VIEW: ViewState = {
   lighting: 'neutral', exposure: 1, ortho: false, grid: false, section: { enabled: false, axis: 'x', pos: 0, flip: false }, measure: false, heatmap: 'none',
 };
 
-export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'accessories', 'check', 'export'];
+export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'accessories', 'check', 'export', 'upcoming'];
 
 const HISTORY_LIMIT = 120;
 const COALESCE_MS = 700;
@@ -33,7 +42,7 @@ const COALESCE_MS = 700;
 export type Category =
   | 'phone' | 'style' | 'camera' | 'material' | 'printer' | 'construction' | 'fit'
   | 'appearance' | 'patterns' | 'text' | 'images' | 'shapes' | 'accessories' | 'layers'
-  | 'engineering' | 'calibration' | 'check' | 'export';
+  | 'engineering' | 'calibration' | 'check' | 'export' | 'upcoming';
 
 export type Workspace = 'basic' | 'advanced';
 /** Which viewer(s) the studio shows. All of them read the same design, selection and geometry. */
@@ -97,6 +106,11 @@ interface EditorState {
   designRevision: number;
   /** designRevision the current `geometry` was generated from (stale while < designRevision) */
   geometryRevision: number;
+  /**
+   * Set while the shown design uses features that are not released: it can be viewed but not edited, saved or exported.
+   * The original stays untouched; the user may continue with a compatible copy.
+   */
+  releaseReview: { violations: Violation[] } | null;
 
   update: (fn: (d: Design) => Design, coalesceKey?: string) => void;
   applyPatch: (p: DesignPatch) => void;
@@ -116,6 +130,10 @@ interface EditorState {
   undo: () => void;
   redo: () => void;
   load: (d: Design, projectId?: string | null) => void;
+  /** replaces a read-only design by a compatible copy (new id, not linked to the original project) and returns the original */
+  continueWithCopy: () => Design | null;
+  /** re-evaluates the open design after the release state changed */
+  recheckRelease: () => void;
   select: (s: Selection) => void;
   setHovered: (id: string | null) => void;
   setCategory: (c: Category) => void;
@@ -154,11 +172,18 @@ export const useEditor = create<EditorState>((set, get) => ({
   splitRatio: 0.5,
   designRevision: 0,
   geometryRevision: -1,
+  releaseReview: null,
 
   update: (fn, coalesceKey) => {
-    const { design, past, lastKey, lastAt } = get();
+    const { design, past, lastKey, lastAt, releaseReview } = get();
     let next = fn(design);
     if (next === design) return;
+    if (releaseReview) { showComingSoon(releaseReview.violations[0].featureId); return; }
+    // locked parameters follow the chosen style and material
+    if (next.materialId !== design.materialId || next.style !== design.style) next = { ...next, params: automaticParams(next, releaseState()) };
+    // release gate: no edit (control, shortcut, quick fix, template, script) can introduce an unreleased feature
+    const locked = designViolations(next, releaseState());
+    if (locked.length) { showComingSoon(locked[0].featureId); return; }
     // per-opening camera adjustments belong to one phone's hardware: a new phone starts from the global camera settings,
     // and fresh adjustments are stamped with the hardware signature they were made for
     if (next.phoneId !== design.phoneId && next.camera === design.camera) next = { ...next, camera: { ...DEFAULT_CAMERA_DESIGN } };
@@ -184,10 +209,12 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (!r.ok) return { ok: false, error: r.error };
     const guard = guardEdit(before, r.design);
     if (!guard.ok) return guard;
+    const locked = designViolations(r.design, releaseState());
+    if (locked.length) { showComingSoon(locked[0].featureId); return { ok: false, error: 'Not available yet.' }; }
     get().update(() => r.design, coalesceKey ?? `set:${path}`);
     return { ok: true };
   },
-  setWorkspaceView: (workspaceView) => set({ workspaceView }),
+  setWorkspaceView: (workspaceView) => { if (workspaceView === '3d' || can('engineering.drawing-2d')) set({ workspaceView }); },
   setSplitRatio: (r) => set({ splitRatio: Math.min(0.8, Math.max(0.2, r)) }),
 
   applyPatch: (p) => {
@@ -201,8 +228,10 @@ export const useEditor = create<EditorState>((set, get) => ({
   updateLayer: (id, values, key) =>
     get().update((d) => ({ ...d, layers: d.layers.map((l) => (l.id === id ? ({ ...l, ...values } as Layer) : l)) }), key ? `${id}:${key}` : undefined),
 
-  addLayer: (layer) => {
+  addLayer: (raw) => {
+    const layer = releasedLayer(raw, releaseState());
     get().update((d) => ({ ...d, layers: [...d.layers, layer] }));
+    if (!get().design.layers.some((l) => l.id === layer.id)) return; // not released
     set({ selection: { kind: 'layer', id: layer.id }, category: categoryForLayer(layer) });
   },
 
@@ -246,11 +275,37 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
 
   // designs from storage: camera adjustments without a hardware signature (or for other hardware) are dropped
-  load: (d, projectId = null) => set({ design: reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, findPhone(d.phoneId), 'drop'), past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1 }),
+  load: (d, projectId = null) => {
+    const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, findPhone(d.phoneId), 'drop');
+    const violations = designViolations(design, releaseState());
+    set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });
+  },
+  continueWithCopy: () => {
+    const { design, releaseReview, load } = get();
+    if (!releaseReview) return null;
+    load(compatibleCopy(design, releaseState()), null);
+    set({ dirty: true });
+    return design;
+  },
+  recheckRelease: () => {
+    const { design, releaseReview, workspace, workspaceView, category, view } = get();
+    const violations = designViolations(design, releaseState());
+    if (violations.length || releaseReview) set({ releaseReview: violations.length ? { violations } : null, past: violations.length ? [] : get().past, future: violations.length ? [] : get().future });
+    if (workspace === 'advanced' && !can('engineering.advanced-mode')) set({ workspace: 'basic' });
+    if (workspaceView !== '3d' && !can('engineering.drawing-2d')) set({ workspaceView: '3d' });
+    if (!categoryAvailable(category)) set({ category: 'phone' });
+    if (!can('engineering.inspection')) set({ view: { ...view, section: DEFAULT_VIEW.section, measure: false, heatmap: 'none' } });
+  },
   select: (selection) => set({ selection }),
   setHovered: (hovered) => set({ hovered }),
-  setCategory: (category) => set({ category }),
-  setView: (v) => set({ view: { ...get().view, ...v } }),
+  setCategory: (category) => {
+    if (categoryAvailable(category)) set({ category });
+    else showComingSoon(CATEGORY_FEATURE[category]!);
+  },
+  setView: (v) => {
+    const { section: _s, measure: _m, heatmap: _h, ...open } = v;
+    set({ view: { ...get().view, ...(can('engineering.inspection') ? v : open) } });
+  },
   presetCamera: (name) => set({ cameraPreset: { name, nonce: Date.now() } }),
   setGeometry: (geometry, geometryStatus, geometryError = null, revision) => {
     // never let an outdated worker result replace geometry of a newer design
@@ -259,6 +314,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
   markSaved: (projectId) => set({ projectId, dirty: false, savedAt: Date.now() }),
   setWorkspace: (workspace) => {
+    if (workspace === 'advanced' && !can('engineering.advanced-mode')) return;
     try { window.localStorage.setItem(WORKSPACE_KEY, workspace); } catch { /* storage unavailable */ }
     // switching modes never touches the design; only the visible tools change
     const { category } = get();
@@ -269,6 +325,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   clearMeasurements: () => set({ measurements: [] }),
   setCalibration: (calibration) => set({ calibration }),
 }));
+
+useRelease.subscribe((s, prev) => { if (s.state !== prev.state) useEditor.getState().recheckRelease(); });
 
 export function categoryForLayer(l: Layer): Category {
   return l.type === 'text' ? 'text' : l.type === 'image' ? 'images' : 'shapes';

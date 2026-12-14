@@ -13,10 +13,13 @@ import '@fontsource/pacifico/400.css';
 import './globals.css';
 import { themeScript } from '@/hooks/useTheme';
 import { PaywallHost } from '@/components/billing/PaywallHost';
+import { ReleaseHost } from '@/components/release';
 
 export const metadata: Metadata = {
-  title: { default: 'CaseStudio', template: '%s · CaseStudio' },
-  description: 'Design parametric, material-aware, 3D-printable phone cases.',
+  title: { default: 'CASEVO: design your own phone case in 3D', template: '%s · CASEVO' },
+  description: 'Design your own phone case in 3D: pick your phone, colours, pattern and material. Export and printing open with the official launch.',
+  applicationName: 'CASEVO',
+  openGraph: { title: 'CASEVO', description: 'Design your own phone case in 3D.', siteName: 'CASEVO', type: 'website' },
 };
 
 export const viewport: Viewport = {
@@ -29,10 +32,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
+      {/* No explicit <head>: rendering it makes React 19.1 hydrate the scoped head singleton, and when hydration yields
+          for a late chunk the body cursor can resume inside <head> (React #418 on meta charSet). The theme script runs first in
+          <body>, still before any content paints. */}
+      <body className="ambient min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="ambient min-h-dvh">{children}<PaywallHost /></body>
+        {children}<PaywallHost /><ReleaseHost /></body>
     </html>
   );
 }

@@ -8,6 +8,7 @@ import { DIM_CATEGORIES } from '@/engine/drawing/dimensions';
 import { VIEWS } from '@/engine/drawing/views';
 import { useDrawing, type DetailPreset } from '@/store/drawing';
 import type { DrawingFormat } from './exportDrawing';
+import { useFeature } from '@/store/release';
 
 type Menu = 'views' | 'dims' | 'settings' | 'export' | null;
 
@@ -38,6 +39,8 @@ export function DrawingToolbar(props: {
   onFit: () => void; onZoom: (f: number) => void; onExport: (f: DrawingFormat) => void; exporting: DrawingFormat | null;
   listOpen: boolean; onToggleList: () => void; hasRelief: boolean;
 }) {
+  // release management: the viewer is public, drawing files are not released (export.drawing)
+  const drawingFiles = useFeature('export.drawing');
   const d = useDrawing();
   const [menu, setMenu] = useState<Menu>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -118,7 +121,7 @@ export function DrawingToolbar(props: {
           </Pop>
         )}
       </div>
-      <div className="relative">
+      {drawingFiles && <div className="relative">
         <TBtn label="Export drawing" testid="drawing-export-button" active={menu === 'export'} onClick={() => toggle('export')}>{props.exporting ? <Loader2 {...ic} className="animate-spin" /> : <Download {...ic} />}<span className="hidden md:inline">Export</span></TBtn>
         {menu === 'export' && (
           <Pop className="left-auto right-0 w-[260px]">
@@ -140,7 +143,7 @@ export function DrawingToolbar(props: {
             <p className="px-2.5 pt-1.5 text-[10.5px] leading-snug ink-3">PDF / SVG / PNG: sheet at the stated scale; print PDFs at 100 % and check the 50 mm bar. DXF: model space 1:1 in mm.</p>
           </Pop>
         )}
-      </div>
+      </div>}
       <TBtn label="Dimension list" testid="drawing-dimension-list-button" active={props.listOpen} onClick={props.onToggleList}><List {...ic} /></TBtn>
     </div>
   );

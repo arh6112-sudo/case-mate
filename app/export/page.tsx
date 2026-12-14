@@ -11,7 +11,12 @@ import { useAutosave } from '@/hooks/useAutosave';
 import { useEditor } from '@/store/editor';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 
+/** Always open: before the launch it shows what the package will contain, with the download locked (owner decision 2026-12-14). */
 export default function ExportCenter() {
+  return <ExportCenterContent />;
+}
+
+function ExportCenterContent() {
   useAutosave();
   useGeometry();
   const design = useEditor((s) => s.design);
@@ -24,7 +29,7 @@ export default function ExportCenter() {
   g?.checks.forEach((c) => counts[c.status]++);
 
   return (
-    <PageShell title="Export center" subtitle="Final-quality geometry is regenerated at export time in millimetres. Files are built in your browser."
+    <PageShell title="Export center" subtitle="One ZIP per case: a print file for every part, the complete 3MF, component information and assembly instructions."
       actions={<Link href="/studio"><Button><PenLine size={15} />Back to studio</Button></Link>}>
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">

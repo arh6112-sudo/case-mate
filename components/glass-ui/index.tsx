@@ -221,5 +221,5 @@ export const FILAMENT_SWATCHES = ['#1b1d22', '#f4f1ea', '#2b2f36', '#c9ccd3', '#
 export function VerificationBadge({ level, short }: { level: 'demonstration' | 'dimension-verified' | 'print-tested'; short?: boolean }) {
   if (level === 'print-tested') return <Badge tone="ok">{short ? 'Print-tested' : 'Print-tested profile'}</Badge>;
   if (level === 'dimension-verified') return <Badge tone="ok">{short ? 'Dimensions verified' : 'Dimension-verified profile'}</Badge>;
-  return <Badge tone="warn">{short ? 'Demo' : 'Demonstration profile'}</Badge>;
+  return <Badge tone="warn">{short ? 'Estimated' : 'Estimated dimensions'}</Badge>;
 }

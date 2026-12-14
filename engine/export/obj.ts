@@ -2,7 +2,7 @@ import type { ExportMeshes } from '@/types/engine';
 
 /** Wavefront OBJ + MTL with one group per colour (millimetres). */
 export function toOBJ(meshes: ExportMeshes, name: string): { obj: string; mtl: string } {
-  const lines = [`# CaseStudio export - units: mm`, `mtllib ${name}.mtl`];
+  const lines = [`# CASEVO export - units: mm`, `mtllib ${name}.mtl`];
   const mtl: string[] = [];
   let offset = 1;
   meshes.groups.forEach((g, gi) => {

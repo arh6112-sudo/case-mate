@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { Copy, Eye, EyeOff, Lock, Trash2, Unlock, Search, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useFeature } from '@/store/release';
+import { LockedGroup } from '@/components/release';
 import { SHAPES, type ImageLayer, type Layer, type QRLayer, type ShapeLayer, type TextLayer } from '@/types/design';
 import { encodeQR } from '@/engine/geometry/vector';
 import { Select } from '@/components/glass-ui';
@@ -88,15 +90,18 @@ function ModeControls({ layer }: { layer: Layer }) {
   const recess = layer.mode === 'engrave' || layer.mode === 'inlay';
   const max = recess ? Math.max(0.2, +(back - MIN_FLOOR).toFixed(2)) : 3;
   const value = Math.min(layer.depth, max);
+  const relief = useFeature('geometry.engrave-emboss');
+  const thickness = useFeature('shell.thickness');
   return (
     <Section title="Print as">
-      <Segmented value={layer.mode} options={MODE_OPTIONS.map((o) => ({ ...o }))} onChange={(mode) => updateLayer(layer.id, { mode })} />
+      <Segmented value={layer.mode} options={MODE_OPTIONS.filter((o) => relief || o.value === 'inlay').map((o) => ({ ...o }))} onChange={(mode) => updateLayer(layer.id, { mode })} />
       <p className="text-[11.5px] ink-3">{MODE_HINT[layer.mode]}</p>
+      <LockedGroup ids={['geometry.engrave-emboss']} />
       {layer.mode !== 'visual' && (
         <>
           <Slider label={layer.mode === 'emboss' ? 'Height' : 'Depth'} value={value} min={0.2} max={max} step={0.05} onChange={(depth) => updateLayer(layer.id, { depth }, 'depth')}
             hint={recess ? `Up to ${max.toFixed(2)} mm: the ${back.toFixed(1)} mm back keeps a ${MIN_FLOOR} mm floor.` : undefined} />
-          {recess && back < 3.5 && (
+          {thickness && recess && back < 3.5 && (
             <button className="text-[11.5px] font-medium text-[var(--color-accent)]" onClick={() => update((d) => ({ ...d, params: { ...d.params, back: Math.min(4, +(d.params.back + 0.4).toFixed(1)) } }))}>
               Thicken back by 0.4 mm for deeper {layer.mode === 'engrave' ? 'engraving' : 'inlays'}
             </button>
@@ -168,6 +173,7 @@ export function ImageEditor({ layer }: { layer: ImageLayer }) {
   const updateLayer = useEditor((s) => s.updateLayer);
   const set = (v: Partial<ImageLayer>, key?: string) => updateLayer(layer.id, v, key);
   const c = layer.crop;
+  const relief = useFeature('geometry.engrave-emboss');
   return (
     <div className="space-y-6">
       <LayerHeader layer={layer} />
@@ -186,7 +192,7 @@ export function ImageEditor({ layer }: { layer: ImageLayer }) {
       <TransformControls layer={layer} />
       <Section title="Conversion to printable geometry">
         <Segmented value={layer.conversion} onChange={(conversion) => set({ conversion, ...(conversion === 'multicolor' && layer.mode !== 'visual' ? { mode: 'inlay' as const } : {}) })}
-          options={[{ value: 'silhouette', label: 'Silhouette' }, { value: 'relief', label: 'Relief' }, { value: 'multicolor', label: 'Multicolour' }]} />
+          options={[{ value: 'silhouette', label: 'Silhouette' }, ...(relief ? [{ value: 'relief' as const, label: 'Relief' }] : []), { value: 'multicolor', label: 'Multicolour' }]} />
         <p className="text-[11.5px] ink-3">
           {layer.conversion === 'silhouette' && 'One shape traced from brightness. Best for logos and line art.'}
           {layer.conversion === 'relief' && 'Brightness becomes stepped height levels, like a lithophane-style relief.'}

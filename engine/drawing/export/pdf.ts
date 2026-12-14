@@ -60,7 +60,7 @@ export function toPDF(page: VectorPage, meta: { title?: string } = {}): Uint8Arr
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Title (${(meta.title ?? 'CaseStudio drawing').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, '?')}) /Producer (CaseStudio) >>`,
+    `<< /Title (${(meta.title ?? 'CASEVO drawing').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, '?')}) /Producer (CASEVO) >>`,
   ];
   let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';
   const offsets: number[] = [];
