@@ -7,10 +7,11 @@ import type { Design } from '@/types/design';
 import type { PhoneProfile } from '@/types/profiles';
 import type { FeatureBox, ResolvedConstruction } from '@/types/engine';
 import type { Dimensions } from './construction';
+import { buttonOpening, portOpening } from './openings';
 
 export function featureBoxes(design: Design, phone: PhoneProfile, d: Dimensions, k: ResolvedConstruction): FeatureBox[] {
   const p = design.params;
-  const { W, H, T, R, c: clr, Wc, Hc, Wo, Ho, Ro, B, t, zTop } = d;
+  const { W, H, T, R, Wc, Hc, Wo, Ho, Ro, B, t, zTop } = d;
   const out: FeatureBox[] = [];
   const ebOuter = p.edgeShape === 'flat' ? 0.3 : Math.min(B + 1.2, 2.4);
   const etOuter = p.edgeShape === 'flat' ? 0.3 : Math.min(1.2, p.screenLip + t * 0.5);
@@ -21,22 +22,20 @@ export function featureBoxes(design: Design, phone: PhoneProfile, d: Dimensions,
     const s = b.side === 'right' ? 1 : -1;
     const yc = H / 2 - b.fromTop;
     if (reliefCovers(b.side, yc)) continue;
-    const hz = Math.min(b.height + 1.6, T + clr - 0.6);
+    const { length: len, height: hz } = buttonOpening(design, b, d);
     if (k.buttons === 'cutouts') {
-      const len = b.length + 2;
       out.push({ id: `btn:${b.id}`, kind: 'button-opening', label: `${label(b.kind)} opening`, side: b.side,
         min: [s > 0 ? Wc / 2 : -Wo / 2, yc - len / 2, T / 2 - hz / 2], max: [s > 0 ? Wo / 2 : -Wc / 2, yc + len / 2, T / 2 + hz / 2], radius: hz / 2 });
     } else {
       const flatLo = -B + ebOuter, flatHi = zTop - etOuter;
       const padH = Math.max(1.6, Math.min(b.height + 1.2, 2 * Math.min(T / 2 - flatLo, flatHi - T / 2) - 0.3));
-      const padL = b.length + 2;
+      const padL = len;
       const x0 = s > 0 ? Wo / 2 - 0.3 : -Wo / 2 - 0.85, x1 = s > 0 ? Wo / 2 + 0.85 : -Wo / 2 + 0.3;
       out.push({ id: `btn:${b.id}`, kind: 'button-cover', label: `${label(b.kind)} cover`, side: b.side, min: [x0, yc - padL / 2, T / 2 - padH / 2], max: [x1, yc + padL / 2, T / 2 + padH / 2], radius: padH / 2 });
     }
   }
   for (const f of phone.bottom) {
-    const hz = Math.min(f.height + 1.2, T + clr - 0.4);
-    const len = f.width + 1.6;
+    const { length: len, height: hz } = portOpening(design, f, d);
     const name = { 'usb-c': 'USB-C port', speaker: 'Speaker opening', microphone: 'Microphone opening', 'sim-tray': 'Slot' }[f.kind];
     out.push({ id: `port:${f.id}`, kind: 'port-opening', label: name, side: 'bottom', min: [f.x - len / 2, -Ho / 2, T / 2 - hz / 2], max: [f.x + len / 2, -Hc / 2, T / 2 + hz / 2], radius: hz / 2 });
   }

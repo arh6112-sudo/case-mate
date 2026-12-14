@@ -2,17 +2,17 @@
  * Geometry pipeline: design + profiles → parts, construction, validation.
  * Runs in a Web Worker in the app and directly in Node for tests.
  */
-import { loadManifold, scoped, type Wasm } from './geometry/manifold';
+import { loadManifold, scoped, type M, type Wasm } from './geometry/manifold';
 import { QUALITY } from './geometry/shapes';
 import { resolveConstruction } from './geometry/construction';
 import { buildCase } from './geometry/case';
-import { checkWatertight, overhangArea, toMeshData } from './geometry/mesh';
+import { checkWatertight, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
 import { analyzeMechanics } from './validation/mechanics';
 import { validate } from './validation/validate';
-import type { EngineInput, EngineResult, ExportMeshes, Part } from '@/types/engine';
+import type { EngineInput, EngineResult, ExportMeshes, MeshData, Part } from '@/types/engine';
 import { DENSITY } from './cost';
 import { resolveCameraLayout } from './camera/layout';
-import { assemblyExport, describeAssembly } from './assembly/assemble';
+import { manufacturingMesh, assemblyExport, describeAssembly } from './assembly/assemble';
 import { featureBoxes } from './geometry/features';
 
 
@@ -86,6 +86,13 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
 }
 
 /** Final-quality printable meshes: one combined solid (STL) and disjoint per-colour groups (3MF). */
+/** File mesh of a solid; only when a strict reader would find collapsed triangles or open edges is it cleaned like the part files. */
+function cleanMesh(m: M): MeshData {
+  const mesh = toMeshData(m, false);
+  const d = fileDefects(mesh);
+  return d.openEdges || d.degenerate ? manufacturingMesh(m) : mesh;
+}
+
 export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
   const { design, phone, material, printer } = input;
   const q = QUALITY.final;
@@ -95,7 +102,7 @@ export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
     const printable = build.parts.filter((p) => p.printable && !p.m.isEmpty());
     const assembly = build.assembly ? assemblyExport(wasm, build, input) : undefined;
     // multipart: the body STL is the cleaned main-body mesh of the assembly (identical to its part file)
-    const combined = assembly ? assembly.components[0].mesh : toMeshData(build.combined, false);
+    const combined = assembly ? assembly.components[0].mesh : cleanMesh(build.combined);
     // Separate physical components are never merged with the body (or each other), even in the same colour.
     // Parts of the same colour are spatially disjoint, so their union is a plain merge.
     const byColor = new Map<string, typeof printable>();
@@ -106,7 +113,7 @@ export function exportMeshes(wasm: Wasm, input: EngineInput): ExportMeshes {
     const groups = [...byColor.entries()].map(([key, ps]) => ({
       color: key.slice(0, 7),
       name: ps.slice(0, 3).map((p) => p.label).join(' + ') + (ps.length > 3 ? ` +${ps.length - 3}` : ''),
-      mesh: toMeshData(ps.length === 1 ? ps[0].m : wasm.Manifold.union(ps.map((p) => p.m)), false),
+      mesh: cleanMesh(ps.length === 1 ? ps[0].m : wasm.Manifold.union(ps.map((p) => p.m))),
     }));
     return { combined, groups, ...(assembly ? { assembly } : {}) };
   });

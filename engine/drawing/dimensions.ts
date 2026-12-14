@@ -16,6 +16,7 @@ import type { DimCategory, DimensionDef, DimensionBinding, Vec3, ViewId } from '
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { cameraFieldRange, resolveCameraLayout } from '@/engine/camera/layout';
 import { polygonDistance } from './geom2d';
+import { buttonLengthRange, buttonOpening, heightRange, maxButtonHeight, maxPortHeight, portLengthRange, portOpening, DEFAULT_ROOM, MAX_ROOM, type OpeningRange } from '@/engine/geometry/openings';
 
 export interface DimContext {
   design: Design;
@@ -206,6 +207,27 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
 
   // ---------- buttons / ports / accessories (as cut by the engine) ----------
   const feats: FeatureBox[] = result?.features ?? [];
+  // Button and port openings: the size of the OPENING is editable (stored as room around the hardware); the position and
+  // the hardware itself are not. The typed size minus the hardware size is written to design.openings.
+  const roomBind = (id: string, axis: 'length' | 'height', hardware: number, r: OpeningRange, what: string) => ({
+    role: 'driving' as const, binding: bind(`openings.${id}.${axis}`, 1, hardware, [0, MAX_ROOM], `${what} The phone’s own ${id.startsWith('btn:') ? 'button' : 'port'} (${hardware.toFixed(2)} mm) stays fixed.`, { min: r.min, max: r.max, reason: r.reason }),
+  });
+  const openingBinding = (f: FeatureBox, axis: 'length' | 'height') => {
+    const b = phone.buttons.find((x) => `btn:${x.id}` === f.id);
+    if (b && f.kind === 'button-opening') {
+      return axis === 'length'
+        ? { value: buttonOpening(design, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button opening.') }
+        : { value: buttonOpening(design, b, D).height, ...roomBind(f.id, axis, b.height, heightRange(b.height, DEFAULT_ROOM.button.height, maxButtonHeight(D)), 'Height of this button opening.') };
+    }
+    if (b && f.kind === 'button-cover' && axis === 'length') return { value: buttonOpening(design, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button cover and of the pocket behind it.') };
+    const o = phone.bottom.find((x) => `port:${x.id}` === f.id);
+    if (o) {
+      return axis === 'length'
+        ? { value: portOpening(design, o, D).length, ...roomBind(f.id, axis, o.width, portLengthRange(design, phone, o, D), 'Width of this opening.') }
+        : { value: portOpening(design, o, D).height, ...roomBind(f.id, axis, o.height, heightRange(o.height, DEFAULT_ROOM.port.height, maxPortHeight(D)), 'Height of this opening.') };
+    }
+    return null;
+  };
   for (const f of feats) {
     const [x0, y0, z0] = f.min, [x1, y1, z1] = f.max;
     const why = f.kind === 'accessory' ? 'Measured from the accessory geometry; edit it in the Accessories panel.' : 'Derived from the phone’s button / port position and the construction rules (hardware: custom phone editor).';
@@ -214,14 +236,14 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     if (f.side === 'left' || f.side === 'right') {
       const x = f.side === 'left' ? x0 : x1;
       const view: ViewId = f.side === 'left' ? 'left' : 'right';
-      add({ id: `${f.id}:length`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} length`, value: y1 - y0, a: [x, y0, z1], b: [x, y1, z1], views: [view], ...ref(why) });
-      add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x, y0, z0], b: [x, y0, z1], views: [view], ...ref(why) });
+      add({ id: `${f.id}:length`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} length`, value: y1 - y0, a: [x, y0, z1], b: [x, y1, z1], views: [view], ...(openingBinding(f, 'length') ?? ref(why)) });
+      add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x, y0, z0], b: [x, y0, z1], views: [view], ...(openingBinding(f, 'height') ?? ref(f.kind === 'button-cover' ? 'The cover height follows the flat part of the side wall and the button height.' : why)) });
       add({ id: `${f.id}:from-top`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} from top`, value: Ho / 2 - (y0 + y1) / 2, a: [x, Ho / 2, z1], b: [x, (y0 + y1) / 2, z1], views: [view], ...ref(why) });
     } else if (f.side === 'top' || f.side === 'bottom') {
       const y = f.side === 'bottom' ? y0 : y1;
       const view: ViewId = f.side === 'bottom' ? 'bottom' : 'top';
-      add({ id: `${f.id}:width`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} width`, value: x1 - x0, a: [x0, y, z1], b: [x1, y, z1], views: [view], ...ref(why) });
-      add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x0, y, z0], b: [x0, y, z1], views: [view], ...ref(why) });
+      add({ id: `${f.id}:width`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} width`, value: x1 - x0, a: [x0, y, z1], b: [x1, y, z1], views: [view], ...(openingBinding(f, 'length') ?? ref(why)) });
+      add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x0, y, z0], b: [x0, y, z1], views: [view], ...(openingBinding(f, 'height') ?? ref(why)) });
     } else {
       add({ id: `${f.id}:width`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} width`, value: x1 - x0, a: [x0, y1, z0], b: [x1, y1, z0], views: ['back'], ...ref(why) });
       add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} length`, value: y1 - y0, a: [x0, y0, z0], b: [x0, y1, z0], views: ['back'], ...ref(why) });

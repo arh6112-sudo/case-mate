@@ -303,6 +303,12 @@ export type AssemblyDesign = z.infer<typeof assemblyDesignSchema>;
 /** Current design schema version. v1/v2 documents are migrated on parse: new fields take neutral defaults. */
 export const DESIGN_VERSION = 3 as const;
 
+/**
+ * Room around the phone's buttons and ports, keyed by feature id ('btn:pwr', 'port:usb'): opening size minus hardware size
+ * (mm, both sides together). Absent = the standard room (engine/geometry/openings.ts). The hardware itself never changes.
+ */
+export const openingRoomSchema = z.object({ length: z.number().min(0.6).max(8).optional(), height: z.number().min(0).max(8).optional() });
+
 export const designSchema = z.object({
   /** stable id of this design (single-design purchases are tied to it); missing in designs saved before 2026-12-05 */
   id: z.string().optional(),
@@ -320,6 +326,8 @@ export const designSchema = z.object({
   camera: cameraDesignSchema.default(DEFAULT_CAMERA_DESIGN),
   /** multipart construction; optional so existing projects stay one-piece */
   assembly: assemblyDesignSchema.optional(),
+  /** button and port openings; optional so existing projects keep their exact geometry */
+  openings: z.record(z.string(), openingRoomSchema).optional(),
   layers: z.array(layerSchema),
 });
 export type Design = z.infer<typeof designSchema>;

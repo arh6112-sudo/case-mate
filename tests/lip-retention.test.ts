@@ -36,9 +36,13 @@ describe('rigid lip retention', () => {
   it.each([['apple-iphone-air', 'petg'], ['apple-iphone-air', 'tpu-95a'], ['apple-iphone-17-pro', 'pla']])('%s in %s still holds', (id, m) => {
     expect(run(id, m).check?.status).not.toBe('fail');
   });
-  it('a small overlap is reported as marginal, not passed', () => {
-    const r = run('samsung-galaxy-s25', 'pla');
-    expect(r.engagement).toBeGreaterThan(0);
-    expect(r.check!.status).toBe('review');
+  it('a small overlap without room for spring arms is reported as marginal, not passed', () => {
+    // Rugged walls on the iPhone 17: buttons on both sides leave no free stretch of wall long enough for an arm
+    const design = createDefaultDesign({ phoneId: 'apple-iphone-17', materialId: 'pla', style: 'rugged', params: { ...createDefaultDesign().params, wall: 2.2, back: 1.8, screenLip: 1.2 } });
+    const phone = builtinPhones.find((p) => p.id === design.phoneId)!, material = builtinMaterials.find((m) => m.id === 'pla')!;
+    const { dims, resolved } = resolveConstruction(design, phone, material);
+    expect(resolved.springArms).toBeUndefined();
+    expect(dims.lipOverhang - dims.cx).toBeGreaterThan(0.005);
+    expect(analyzeMechanics(design, phone, material, null, dims, resolved).checks.find((c) => c.id === 'mech-hold')!.status).toBe('review');
   });
 });
