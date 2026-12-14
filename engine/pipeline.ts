@@ -8,6 +8,7 @@ import { resolveConstruction } from './geometry/construction';
 import { buildCase } from './geometry/case';
 import { checkWatertight, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
 import { analyzeMechanics } from './validation/mechanics';
+import { openingCheck } from './validation/openings';
 import { validate } from './validation/validate';
 import type { EngineInput, EngineResult, ExportMeshes, MeshData, Part } from '@/types/engine';
 import { DENSITY } from './cost';
@@ -72,6 +73,7 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
     const checks = [
       ...validate({ design, phone, material, printer, dims, construction: resolved, build, stats, status, watertight, featureLoss, colorCount }),
       ...mech.checks,
+      ...openingCheck(design, phone, material),
     ];
     const assembly = build.assembly ? describeAssembly(build, input) : undefined;
     if (assembly) checks.push({

@@ -111,9 +111,10 @@ export const FEATURES: readonly FeatureDef[] = [
 
   // ---------------------------------------------------------------- not assigned by the plan: internal until the owner decides
   f({ id: 'engineering.advanced-mode', name: 'Engineering workspace', description: 'All mechanical and manufacturing controls.', stage: null, ui: ['TopBar workspace switch'], sources: ['components/navigation/TopBar.tsx', AP], tests: [GATE] }),
-  // owner decision 2026-12-14: the 2D viewer is public from the preview. Its dimensions are editable only where the
-  // parameter they drive is released (engine/release/eligibility.ts › dimensionLock); drawing files stay unassigned.
-  f({ id: 'engineering.drawing-2d', name: '2D engineering viewer', description: '3D, 2D and split view, orthographic views and dimensions, editable where the parameter is released.', stage: 0, ui: ['TopBar 3D / 2D / Split', 'Views', 'Dimensions'], sources: ['components/drawing/DrawingWorkspace.tsx', 'engine/drawing/dimensions.ts'], tests: [GATE, 'tests/drawing.test.ts', E2E] }),
+  // owner decisions 2026-12-14: the 2D viewer is public from the preview, and ordinary dimensions can be corrected in it
+  // (which ones: engine/release/eligibility.ts › DIRECT_EDIT). The panels of those parameters and drawing files stay locked.
+  f({ id: 'engineering.drawing-2d', name: '2D engineering viewer', description: '3D, 2D and split view, orthographic views and dimensions.', stage: 0, ui: ['TopBar 3D / 2D / Split', 'Views', 'Dimensions'], sources: ['components/drawing/DrawingWorkspace.tsx', 'engine/drawing/dimensions.ts'], tests: [GATE, 'tests/drawing.test.ts', E2E] }),
+  f({ id: 'engineering.dimension-edit', name: 'Dimension editing in the 2D viewer', description: 'Click a dimension in the drawing and type a new value: fit, camera, button and port openings, removal relief. Parameters a later goal unlocks stay locked here too.', stage: 0, dependsOn: ['engineering.drawing-2d'], ui: ['2D viewer dimensions', 'Dimension list'], sources: ['engine/drawing/edit.ts', 'store/dimensionEdit.ts'], tests: [GATE, 'tests/drawing-dimensions.test.ts', E2E] }),
   f({ id: 'engineering.inspection', name: 'Sections, measuring and heatmaps', description: 'Cross-sections, point-to-point measuring and heatmaps.', stage: null, ui: ['Inspect panel', 'ViewToolbar'], sources: [AP], tests: [GATE] }),
   f({ id: 'engineering.calibration', name: 'Calibration test prints', description: 'Coupons at several clearances.', stage: null, ui: ['Calibrate panel'], sources: ['engine/calibration.ts', AP], tests: [GATE] }),
   f({ id: 'engineering.precision-fit', name: 'Precision fit', description: 'Per-side clearances and compensation.', stage: null, ui: ['Fit panel'], sources: [AP], tests: [GATE] }),

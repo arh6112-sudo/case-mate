@@ -35,7 +35,7 @@ export interface DrawingState {
   clearMeasurements: () => void;
 }
 
-export const DEFAULT_DIM_CATEGORIES: DimCategory[] = ['overall', 'camera', 'walls', 'relief', 'lip'];
+export const DEFAULT_DIM_CATEGORIES: DimCategory[] = ['overall', 'camera', 'walls', 'relief', 'lip', 'buttons', 'ports'];
 
 export const useDrawing = create<DrawingState>((set, get) => ({
   mode: { kind: 'all' },

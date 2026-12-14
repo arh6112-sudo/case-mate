@@ -4,7 +4,7 @@ import { FEATURES, feature, fundingFor } from '@/data/release/features';
 import { STAGE_IDS, STAGES } from '@/data/release/stages';
 import { DEFAULT_DEVICE_GROUP, GROUP_STAGE } from '@/data/release/devices';
 import { BASELINE, buildOverride, releaseStateSchema, type ReleaseState } from '@/data/release/state';
-import { availability, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
+import { availability, dimensionLock, pathFeature, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
 import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
 import { caseStyles } from '@/data/case-styles';
@@ -111,7 +111,8 @@ describe('stage 0: public preview', () => {
     ['perforated pattern', withParams({ pattern: 'hex', patternMode: 'perforate' }), 'patterns.perforated'],
     ['texture depth', withParams({ texture: 'dots', textureDepth: 0.8 }), 'geometry.engrave-emboss'],
     ['magnet', withParams({ magnetRecessDepth: 0.5 }), 'styles.magnetic'],
-    ['fit', { ...fresh(), fit: { ...fresh().fit, left: 0.2 } as Design['fit'] }, 'engineering.precision-fit'],
+    ['shrinkage', fresh({ fit: { ...fresh().fit, shrinkageOverride: 1 } }), 'engineering.precision-fit'],
+    ['unknown fit value', { ...fresh(), fit: { ...fresh().fit, left: 0.2 } as Design['fit'] }, 'engineering.precision-fit'],
     ['lip', withParams({ screenLip: 2 }), 'engineering.construction'],
     ['construction mode', { ...fresh(), construction: { ...fresh().construction, mode: 'rigid' } }, 'engineering.construction'],
     ['text', fresh({ layers: [createTextLayer({ mode: 'inlay' })] }), 'personalization.text'],
@@ -187,6 +188,41 @@ describe('multipart release assignment (owner, 2026-12-14)', () => {
   });
 });
 
+describe('dimension corrections in the 2D viewer (owner decision 2026-12-14)', () => {
+  const s = at(0), off = at(0, { disabledFeatures: ['engineering.dimension-edit'] });
+  const base = fresh();
+  const corrections: [string, Design, string][] = [
+    ['fit', fresh({ fit: { ...base.fit, clearanceX: 0.1 } }), 'engineering.precision-fit'],
+    ['relief', fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, margin: 8 } } }), 'engineering.construction'],
+    ['button opening', fresh({ openings: { 'btn:pwr': { length: 3 } } }), 'engineering.construction'],
+    ['camera opening', fresh({ camera: { adjust: 'individual', openings: { module: { clearance: 1, offset: [0.2, 0] } }, combined: [] } }), 'engineering.camera-openings'],
+  ];
+  it.each(corrections)('%s: free in the preview, for nobody once switched off', (_n, d, id) => {
+    expect(ids(d, s)).toEqual([]);
+    expect(ids(d, off)).toEqual([id]);
+    expect(designViolations(compatibleCopy(d, off), off)).toEqual([]);
+  });
+  it('does not open the neighbouring features', () => {
+    for (const f of ['shell.thickness', 'shell.edges', 'camera.protection-shape', 'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'multipart.dimensions', 'engineering.advanced-mode', 'export.drawing']) expect(isAvailable(f, s), f).toBe(false);
+    const cam = (o: object, combined: string[][] = []) => fresh({ camera: { adjust: 'individual', openings: { module: o }, combined } });
+    for (const d of [cam({ protection: 1 }), cam({ surroundWidth: 2 }), cam({ shape: 'pill' }), cam({}, [['lens-1', 'lens-2']])]) expect(ids(d, s)).toEqual(['engineering.camera-openings']);
+    expect(ids(fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, notch: false } } }), s)).toEqual(['engineering.construction']);
+  });
+  it('a crowdfunding lock cannot be bypassed through the 2D drawing, and opens in both places together', () => {
+    const PATHS = ['params.wall', 'params.back', 'params.edgeRadius', 'params.cameraProtection', 'assembly.components.main-contour.clearance', 'assembly.components.main-contour.height', 'assembly.components.main-contour.width'];
+    set(s); useEditor.getState().load(fresh());
+    for (const p of PATHS) {
+      expect(dimensionLock(p, s), p).toContain('goal 2');
+      expect(isAvailable(pathFeature(p)!, s), p).toBe(false); // the same feature id hides the slider in the panels
+      expect(dimensionLock(p, allApproved(2)), p).toBeNull();
+      expect(isAvailable(pathFeature(p)!, allApproved(2)), p).toBe(true);
+    }
+    const before = useEditor.getState().design;
+    for (const [p, v] of [['params.wall', 2.2], ['params.back', 2.2]] as const) expect(useEditor.getState().setValue(p as never, v).ok, p).toBe(false);
+    expect(useEditor.getState().design).toBe(before);
+  });
+});
+
 describe('personalization before and after goal 5', () => {
   it('is inlay only until engraving opens', () => {
     const three = allApproved(3), five = allApproved(5);
@@ -227,12 +263,12 @@ describe('the editor and the services enforce the release', () => {
 
   it('refuses locked edits and explains why', () => {
     const d = st().design;
-    st().update((x) => ({ ...x, params: { ...x.params, wall: 3 } }));
+    st().update((x) => ({ ...x, params: { ...x.params, edgeShape: 'flat' } }));
     expect(st().design).toBe(d);
-    expect(useRelease.getState().notice).toBe('shell.thickness');
+    expect(useRelease.getState().notice).toBe('shell.edges');
     st().addLayer(createTextLayer()); expect(st().design.layers).toHaveLength(0);
-    st().applyPatch({ kind: 'params', values: { back: 3 } }); expect(st().design).toBe(d);
-    expect(st().setValue('params.wall' as never, 3).ok).toBe(false);
+    st().applyPatch({ kind: 'params', values: { cameraProtection: 1.5 } }); expect(st().design).toBe(d);
+    expect(st().setValue('params.screenLip' as never, 2).ok).toBe(false);
     st().update((x) => ({ ...x, phoneId: 'google-pixel-9' })); expect(st().design.phoneId).toBe(d.phoneId);
     expect(st().past).toHaveLength(0);
   });
@@ -257,10 +293,10 @@ describe('the editor and the services enforce the release', () => {
     for (const c of Object.keys(CATEGORY_FEATURE) as Category[]) { st().setCategory(c); expect(st().category, c).not.toBe(c); }
   });
   it('a project with locked features opens read-only and is never changed', () => {
-    const d = withParams({ wall: 3 }, { layers: [createTextLayer()] });
+    const d = withParams({ edgeShape: 'flat' }, { layers: [createTextLayer()] });
     const before = JSON.stringify(d);
     st().load(d, 'p1');
-    expect(st().releaseReview!.violations.map((v) => v.featureId)).toEqual(['shell.thickness', 'personalization.text', 'geometry.engrave-emboss']);
+    expect(st().releaseReview!.violations.map((v) => v.featureId)).toEqual(['shell.edges', 'personalization.text', 'geometry.engrave-emboss']);
     st().update((x) => ({ ...x, name: 'changed' }));
     expect(st().design.name).toBe(d.name);
     const original = st().continueWithCopy()!;
@@ -270,7 +306,7 @@ describe('the editor and the services enforce the release', () => {
   });
   it('rolling the release back locks an open design without changing it', () => {
     set(allApproved(2));
-    st().update((x) => ({ ...x, params: { ...x.params, wall: 3 } }));
+    st().update((x) => ({ ...x, params: { ...x.params, edgeShape: 'flat' } }));
     const d = st().design;
     set(at(0));
     expect(st().releaseReview).not.toBeNull();
@@ -293,7 +329,7 @@ describe('the editor and the services enforce the release', () => {
   });
   it('at launch, locked features and unverified phones still cannot be exported', async () => {
     set(at(1));
-    await expect(exportGeometry(withParams({ wall: 3 }), 'export.stl')).rejects.toThrow(FeatureLockedError);
+    await expect(exportGeometry(withParams({ edgeShape: 'flat' }), 'export.stl')).rejects.toThrow(FeatureLockedError);
     await expect(exportGeometry(fresh({ phoneId: 'samsung-galaxy-s25-ultra' }), 'export.3mf')).rejects.toThrow(/files for printing are not released/);
   });
 });

@@ -216,15 +216,15 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     const b = phone.buttons.find((x) => `btn:${x.id}` === f.id);
     if (b && f.kind === 'button-opening') {
       return axis === 'length'
-        ? { value: buttonOpening(design, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button opening.') }
-        : { value: buttonOpening(design, b, D).height, ...roomBind(f.id, axis, b.height, heightRange(b.height, DEFAULT_ROOM.button.height, maxButtonHeight(D)), 'Height of this button opening.') };
+        ? { value: buttonOpening(design, phone, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button opening.') }
+        : { value: buttonOpening(design, phone, b, D).height, ...roomBind(f.id, axis, b.height, heightRange(b.height, DEFAULT_ROOM.button.height, maxButtonHeight(D)), 'Height of this button opening.') };
     }
-    if (b && f.kind === 'button-cover' && axis === 'length') return { value: buttonOpening(design, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button cover and of the pocket behind it.') };
+    if (b && f.kind === 'button-cover' && axis === 'length') return { value: buttonOpening(design, phone, b, D).length, ...roomBind(f.id, axis, b.length, buttonLengthRange(design, phone, b, D, resolved), 'Length of this button cover and of the pocket behind it.') };
     const o = phone.bottom.find((x) => `port:${x.id}` === f.id);
     if (o) {
       return axis === 'length'
-        ? { value: portOpening(design, o, D).length, ...roomBind(f.id, axis, o.width, portLengthRange(design, phone, o, D), 'Width of this opening.') }
-        : { value: portOpening(design, o, D).height, ...roomBind(f.id, axis, o.height, heightRange(o.height, DEFAULT_ROOM.port.height, maxPortHeight(D)), 'Height of this opening.') };
+        ? { value: portOpening(design, phone, o, D).length, ...roomBind(f.id, axis, o.width, portLengthRange(design, phone, o, D), 'Width of this opening.') }
+        : { value: portOpening(design, phone, o, D).height, ...roomBind(f.id, axis, o.height, heightRange(o.height, DEFAULT_ROOM.port.height, maxPortHeight(D)), 'Height of this opening.') };
     }
     return null;
   };

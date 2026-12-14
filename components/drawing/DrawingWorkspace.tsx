@@ -31,7 +31,7 @@ import { DimensionList } from './DimensionList';
 import { exportDrawing, type DrawingFormat } from './exportDrawing';
 import { requestExportAccess } from '@/store/paywall';
 import { editComponent, useAssemblyView } from '@/store/assembly';
-import { multipartAllowed } from '@/services/multipartAccess';
+import { applyDimensionEdit, useDimensionEdit } from '@/store/dimensionEdit';
 
 interface ProjState { key: string; revision: number; ctx: DrawingContext; views: Partial<Record<ViewId, ViewProjection>>; section: SectionProjection | null; specKey: string }
 
@@ -70,6 +70,8 @@ export function DrawingWorkspace() {
   // a part-dimension edit that the regenerated parts reject is undone; say why here as well as in the Parts panel
   const partNotice = useAssemblyView((s) => s.notice);
   useEffect(() => { if (partNotice) setToast(partNotice); }, [partNotice]);
+  const editNotice = useDimensionEdit((s) => s.notice);
+  useEffect(() => { if (editNotice) { setToast(editNotice); useDimensionEdit.setState({ notice: null }); } }, [editNotice]);
 
   // remember which design each revision was, so the drawing pairs geometry with the design it was built from
   const designs = useRef(new Map<number, Design>());
@@ -123,7 +125,7 @@ export function DrawingWorkspace() {
   const highlight = useMemo(() => dimsForFeature(dims, selectedFeature), [dims, selectedFeature]);
 
   useEffect(() => { if (stale) setEditing(null); }, [stale]);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), Math.max(3200, toast.length * 60)); return () => clearTimeout(t); }, [toast]);
 
   /** commit a typed value through the shared, validated edit path; returns an error message or null */
   const commit = useCallback((dim: DimensionDef, text: string): string | null => {
@@ -134,17 +136,16 @@ export function DrawingWorkspace() {
     const plan = planDimensionEdit(st.design, dim, v);
     if (!plan.ok) return plan.error + (plan.limit !== undefined ? ` Nearest allowed: ${plan.limit.toFixed(dim.precision)} mm.` : '');
     if (Math.abs(v - dim.value) < 0.5 * 10 ** -dim.precision) return null;
-    // separate-part dimensions: the central gate decides (multipart.dimensions); the edit regenerates the part and its
-    // pocket and is undone, with the reason, when the result fails (last valid design kept)
+    // the edit regenerates the geometry and is undone, with the reason, when the result fails (last valid design kept);
+    // a separate part is judged together with its pocket (store/assembly.ts)
     const part = /^assembly\.components\.([^.]+)\.(\w+)$/.exec(plan.path);
     if (part) {
-      if (!multipartAllowed('multipart.dimensions')) return 'Part dimensions are not available yet; change colours and materials in the Parts panel.';
+      const lock = dimensionLock(plan.path, useRelease.getState().state);
+      if (lock) return lock;
       editComponent(part[1], { [part[2]]: plan.value }, false);
       return null;
     }
-    const r = st.setValue(plan.path, plan.value, `dim:${dim.id}`);
-    if (!r.ok) return r.error + (r.limit !== undefined ? ` Nearest allowed: ${r.limit} mm.` : '');
-    return null;
+    return applyDimensionEdit(plan.path, plan.value, `dim:${dim.id}`);
   }, [stale]);
 
   const onDimClick = useCallback((pd: PlacedDim) => {

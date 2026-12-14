@@ -22,7 +22,7 @@ export function featureBoxes(design: Design, phone: PhoneProfile, d: Dimensions,
     const s = b.side === 'right' ? 1 : -1;
     const yc = H / 2 - b.fromTop;
     if (reliefCovers(b.side, yc)) continue;
-    const { length: len, height: hz } = buttonOpening(design, b, d);
+    const { length: len, height: hz } = buttonOpening(design, phone, b, d);
     if (k.buttons === 'cutouts') {
       out.push({ id: `btn:${b.id}`, kind: 'button-opening', label: `${label(b.kind)} opening`, side: b.side,
         min: [s > 0 ? Wc / 2 : -Wo / 2, yc - len / 2, T / 2 - hz / 2], max: [s > 0 ? Wo / 2 : -Wc / 2, yc + len / 2, T / 2 + hz / 2], radius: hz / 2 });
@@ -35,7 +35,7 @@ export function featureBoxes(design: Design, phone: PhoneProfile, d: Dimensions,
     }
   }
   for (const f of phone.bottom) {
-    const { length: len, height: hz } = portOpening(design, f, d);
+    const { length: len, height: hz } = portOpening(design, phone, f, d);
     const name = { 'usb-c': 'USB-C port', speaker: 'Speaker opening', microphone: 'Microphone opening', 'sim-tray': 'Slot' }[f.kind];
     out.push({ id: `port:${f.id}`, kind: 'port-opening', label: name, side: 'bottom', min: [f.x - len / 2, -Ho / 2, T / 2 - hz / 2], max: [f.x + len / 2, -Hc / 2, T / 2 + hz / 2], radius: hz / 2 });
   }

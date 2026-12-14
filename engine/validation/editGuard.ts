@@ -10,6 +10,7 @@ import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { resolveCameraLayout } from '@/engine/camera/layout';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { analyzeMechanics } from '@/engine/validation/mechanics';
+import { openingProblems } from '@/engine/validation/openings';
 
 export function guardEdit(before: Design, after: Design): EditResult {
   const ctx = (d: Design) => [findPhone(d.phoneId), findMaterial(d.materialId), findPrinter(d.printerId)] as const;
@@ -18,6 +19,10 @@ export function guardEdit(before: Design, after: Design): EditResult {
   const old = new Set(a.conflicts.filter((c) => c.severity === 'error').map((c) => c.id));
   const added = b.conflicts.filter((c) => c.severity === 'error' && !old.has(c.id));
   if (added.length) return { ok: false, error: added[0].message, conflicts: added.map((c) => c.id) };
+  const [phone, material] = ctx(after);
+  const had = new Set(openingProblems(before, ...(ctx(before).slice(0, 2) as [typeof phone, typeof material])).map((p) => p.id));
+  const opening = openingProblems(after, phone, material).find((p) => !had.has(p.id));
+  if (opening) return { ok: false, error: opening.message, conflicts: [opening.id] };
   return guardHold(before, after);
 }
 

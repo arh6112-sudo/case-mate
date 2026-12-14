@@ -319,7 +319,7 @@ export function buildCase(
     const s = b.side === 'right' ? 1 : -1;
     const yc = H / 2 - b.fromTop;
     if (reliefCovers(b.side, yc)) continue; // already fully open
-    const { length: openLen, height: hz } = buttonOpening(design, b, d);
+    const { length: openLen, height: hz } = buttonOpening(design, phone, b, d);
     if (k.buttons === 'cutouts') {
       const x0 = s > 0 ? Wc / 2 - 1 : -Wo / 2 - 1;
       buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + t + 2, yc, zc: T / 2, len: openLen, hz, r: Math.min(hz, openLen) / 2 - 0.01 }));
@@ -345,7 +345,7 @@ export function buildCase(
 
   // ---------- Bottom ports ----------
   for (const f of phone.bottom) {
-    const { length: len, height: hz } = portOpening(design, f, d);
+    const { length: len, height: hz } = portOpening(design, phone, f, d);
     cuts.push(sideSlotY(wasm, q, { y0: -Ho / 2 - 1, y1: -Hc / 2 + 1, xc: f.x, zc: T / 2, len, hz, r: Math.min(hz, len) / 2 - 0.01 }));
     if (f.kind === 'usb-c') {
       // counterbore for cable overmolds (12.5 × 6.5 mm typical USB-C plug housing)
