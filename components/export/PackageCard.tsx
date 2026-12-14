@@ -12,7 +12,11 @@ import { useFeature, useRelease } from '@/store/release';
 import { findPhone } from '@/data/registry';
 import { deviceExportProblem } from '@/engine/release/eligibility';
 import { EXPORT_PACK, formatEuro, SINGLE_EXPORT_CENTS } from '@/data/commerce/plans';
-import { describePackage, downloadPackage, packageBuilderAvailable } from '@/services/packageExport';
+import { describePackage, downloadPackage, packageBuilderAvailable, registerPackageBuilder } from '@/services/packageExport';
+import { packageBuilder } from '@/services/multipartExport';
+import { waitForCurrentGeometry } from '@/components/panels/exportGuard';
+
+registerPackageBuilder(packageBuilder({ current: () => waitForCurrentGeometry() }));
 
 export function PackageCard() {
   const design = useEditor((s) => s.design);
@@ -71,6 +75,8 @@ export function PackageCard() {
           ))}
         </ul>
       </details>
+
+      {plan.archive && <p className="break-all font-mono text-[11px] ink-3" data-testid="package-name">{plan.archive}</p>}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px]">
         <dt className="ink-3">Checks</dt>

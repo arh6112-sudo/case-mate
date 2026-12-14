@@ -1,24 +1,17 @@
 /**
- * Who may see and export multipart cases. Fail-closed: without a decision everything is off.
- *
- * Until the release-management feature registry (multipart.view / multipart.export / multipart.dimensions) is wired in,
- * the stage comes from NEXT_PUBLIC_MULTIPART:
- *   unset / "off"  nothing multipart is shown
- *   "view"         parts, exploded view and colours/materials per part (public preview)
- *   "export"       + manufacturing files (STL per part, 3MF, ZIP)            ($5,000 official launch)
- *   "full"         + dimensional controls per part (internal / later milestone)
- * The release session replaces the source with `setMultipartGate()`; every check below goes through it, and
- * services/multipartExport.ts re-checks before it builds any file, so a hidden button is never the only lock.
+ * Who may see and export multipart cases: the release registry (data/release/features.ts) through `can()`.
+ *   multipart.view        parts, exploded view, colour and material per part   (public preview)
+ *   multipart.export      manufacturing files: ZIP package, 3MF, STL per part  (goal 1 + administrator approval)
+ *   multipart.dimensions  height, width, clearance, attachment per part        (goal 2 + administrator approval)
+ * Fail-closed: an error in the gate means "not allowed". services/multipartExport.ts re-checks before it builds any
+ * file, the geometry worker and the server check again, so a hidden button is never the only lock.
  */
+import { can } from '@/store/release';
+
 export type MultipartFeature = 'multipart.view' | 'multipart.export' | 'multipart.dimensions';
 
-const LEVEL: Record<string, number> = { off: 0, view: 1, export: 2, full: 3 };
-const NEED: Record<MultipartFeature, number> = { 'multipart.view': 1, 'multipart.export': 2, 'multipart.dimensions': 3 };
-
-const fromEnv = (f: MultipartFeature) => (LEVEL[process.env.NEXT_PUBLIC_MULTIPART ?? 'off'] ?? 0) >= NEED[f];
-let gate: (f: MultipartFeature) => boolean = fromEnv;
-
-/** Hook for the centralized feature authorization (release management). */
+let gate: (f: MultipartFeature) => boolean = can;
+/** Replaces the gate (tests only). */
 export function setMultipartGate(fn: (f: MultipartFeature) => boolean) { gate = fn; }
 
 export function multipartAllowed(f: MultipartFeature): boolean {

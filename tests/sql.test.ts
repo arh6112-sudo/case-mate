@@ -178,16 +178,16 @@ describe('exports and quotas (005)', () => {
     expect(await pair()).toBe(1);
   });
 
-  it('the multipart package needs goal 1 plus approval of multipart.view and multipart.export', async () => {
+  it('the multipart package needs goal 1 plus approval of multipart.export', async () => {
     await subscribe('ultimate');
     expect((await authorizeParts('package', 4)).status).toBe('not-released');
-    await release({ ...CONFIG, approvedFeatures: ['multipart.export'] });
+    await release({ ...CONFIG, approvedFeatures: ['multipart.view'] });
     expect((await authorizeParts('package', 4)).status).toBe('not-released');
     await release({ ...CONFIG, stage: 0, approvedFeatures: ['multipart.view', 'multipart.export'] });
     expect((await authorizeParts('package', 4)).status).toBe('not-released');
     await release({ ...CONFIG, approvedFeatures: ['multipart.view', 'multipart.export'], disabledFeatures: ['multipart.view'] });
     expect((await authorizeParts('part', 1)).status).toBe('not-released');
-    await release({ ...CONFIG, approvedFeatures: ['multipart.view', 'multipart.export'] });
+    await release({ ...CONFIG, approvedFeatures: ['multipart.export'] });
     expect((await authorizeParts('package', 4)).status).toBe('ok');
     expect((await authorizeParts('package', 0)).status).toBe('invalid');
     expect((await authorizeParts('package', 33)).status).toBe('invalid');

@@ -153,14 +153,15 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
 
 describe('multipart export access', () => {
   it('is locked unless the multipart stage allows exports, before anything is generated', async () => {
-    vi.stubEnv('NEXT_PUBLIC_MULTIPART', 'view');
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_RELEASE_STAGE', '0'); // public preview: viewing is open, files are not
     const { exportMultipart } = await import('@/services/multipartExport');
     const { MultipartLockedError, setMultipartGate } = await import('@/services/multipartAccess');
     const current = vi.fn(async () => null);
     const d = createDefaultDesign({ assembly: { enabled: true, components: {} } });
     await expect(exportMultipart(d, { kind: 'zip' }, { current })).rejects.toBeInstanceOf(MultipartLockedError);
     await expect(exportMultipart(d, { kind: 'stl', componentId: 'main-body' }, { current })).rejects.toBeInstanceOf(MultipartLockedError);
-    // the centralized gate overrides the environment; a throwing gate counts as locked
+    // a throwing gate counts as locked
     setMultipartGate(() => { throw new Error('registry unavailable'); });
     await expect(exportMultipart(d, { kind: '3mf', mode: 'separate' }, { current })).rejects.toBeInstanceOf(MultipartLockedError);
     expect(current).not.toHaveBeenCalled();

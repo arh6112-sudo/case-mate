@@ -184,12 +184,12 @@ begin
   if p_parts is null or p_parts not between 1 and 32 then return jsonb_build_object('status', 'invalid'); end if;
 
   -- the same rules as data/release/features.ts: export.stl / export.3mf from goal 1; multipart files from goal 1 and only
-  -- once an administrator approved both multipart.view and multipart.export
+  -- once an administrator approved multipart.export (multipart.view is open from the preview, but may be switched off)
   select config into cfg from public.release_state where id = 1;
   feat := case when p_format in ('package', 'part') then 'multipart.export' else 'export.' || p_format end;
   if cfg is null or (cfg ->> 'stage')::int < 1 or coalesce(cfg -> 'disabledFeatures', '[]') ? feat
      or (feat = 'multipart.export' and (
-       not coalesce(cfg -> 'approvedFeatures', '[]') ?& array['multipart.view', 'multipart.export']
+       not coalesce(cfg -> 'approvedFeatures', '[]') ? 'multipart.export'
        or coalesce(cfg -> 'disabledFeatures', '[]') ? 'multipart.view')) then
     return jsonb_build_object('status', 'not-released');
   end if;

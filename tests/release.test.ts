@@ -4,7 +4,7 @@ import { FEATURES, feature, fundingFor } from '@/data/release/features';
 import { STAGE_IDS, STAGES } from '@/data/release/stages';
 import { DEFAULT_DEVICE_GROUP, GROUP_STAGE } from '@/data/release/devices';
 import { BASELINE, buildOverride, releaseStateSchema, type ReleaseState } from '@/data/release/state';
-import { availability, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, releasedLayer, upcoming } from '@/engine/release/eligibility';
+import { availability, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
 import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
 import { caseStyles } from '@/data/case-styles';
@@ -117,7 +117,8 @@ describe('stage 0: public preview', () => {
     ['text', fresh({ layers: [createTextLayer({ mode: 'inlay' })] }), 'personalization.text'],
     ['shape', fresh({ layers: [createShapeLayer({ mode: 'inlay' })] }), 'personalization.shapes'],
     ['QR', fresh({ layers: [createQRLayer({ mode: 'inlay' })] }), 'personalization.qr'],
-    ['multipart', { ...fresh(), assembly: { enabled: true } } as Design, 'multipart.view'],
+    ['part dimensions', { ...fresh(), assembly: { enabled: true, components: { 'main-contour': { height: 2 } } } } as Design, 'multipart.dimensions'],
+    ['part material', { ...fresh(), assembly: { enabled: true, components: { 'main-contour': { materialId: builtinMaterials.find((m) => materialFeature(m.id) === 'materials.additional')!.id } } } } as Design, 'materials.additional'],
   ])('rejects a design with: %s', (_n, d, id) => { expect(ids(d, s)).toContain(id); });
 });
 
@@ -146,19 +147,19 @@ describe('stage 1: official launch', () => {
 describe('multipart release assignment (owner, 2026-12-14)', () => {
   const mp = (components: Record<string, object> = {}) => ({ ...fresh(), assembly: { enabled: true, components } }) as Design;
   const approved = (stage: number, ids: string[]) => at(stage, { approvedFeatures: ids });
-  it('view at goal 0, export at goal 1, dimensions at goal 2, each only after approval', () => {
+  it('viewing is open in the preview; export (goal 1) and dimensions (goal 2) also need approval', () => {
     expect(feature('multipart.view').stage).toBe(0);
     expect(feature('multipart.export').stage).toBe(1);
     expect(feature('multipart.dimensions').stage).toBe(2);
-    for (const id of ['multipart.view', 'multipart.export', 'multipart.dimensions']) expect(feature(id).readiness).toBe('needs-approval');
-    expect(availability('multipart.view', at(0))).toBe('awaiting-approval');
-    expect(isAvailable('multipart.view', approved(0, ['multipart.view']))).toBe(true);
+    for (const id of ['multipart.export', 'multipart.dimensions']) expect(feature(id).readiness).toBe('needs-approval');
+    expect(isAvailable('multipart.view', at(0))).toBe(true);
+    expect(availability('multipart.export', at(1))).toBe('awaiting-approval');
     // the preview never exports, shares or sells, even with every approval
     const all = approved(0, ['multipart.view', 'multipart.export', 'multipart.dimensions']);
     for (const id of ['multipart.export', 'multipart.dimensions', 'export.stl', 'export.3mf', 'sharing.links', 'commerce.subscriptions']) expect(isAvailable(id, all), id).toBe(false);
-    expect(isAvailable('multipart.export', approved(1, ['multipart.view']))).toBe(false);
-    expect(isAvailable('multipart.export', approved(1, ['multipart.view', 'multipart.export']))).toBe(true);
-    expect(isAvailable('multipart.export', approved(1, ['multipart.export']))).toBe(false); // depends on view
+    expect(isAvailable('multipart.export', at(1))).toBe(false);
+    expect(isAvailable('multipart.export', approved(1, ['multipart.export']))).toBe(true);
+    expect(isAvailable('multipart.export', at(1, { approvedFeatures: ['multipart.export'], disabledFeatures: ['multipart.view'] }))).toBe(false); // depends on view
     expect(isAvailable('multipart.dimensions', approved(1, ['multipart.view', 'multipart.dimensions']))).toBe(false);
     expect(isAvailable('multipart.dimensions', approved(2, ['multipart.view', 'multipart.dimensions']))).toBe(true);
     // advanced engineering inspection stays unassigned
@@ -169,7 +170,7 @@ describe('multipart release assignment (owner, 2026-12-14)', () => {
   });
   it('colour, material and on/off per part are basic; dimensions and attachment need goal 2', () => {
     const s = approved(0, ['multipart.view']);
-    expect(ids(mp({ 'main-contour': { color: '#ff0000', materialId: 'pla-basic', enabled: false } }), s)).toEqual([]);
+    expect(ids(mp({ 'main-contour': { color: '#ff0000', materialId: 'pla', enabled: false } }), s)).toEqual([]);
     expect(ids(mp({ 'main-contour': { method: 'auto' } }), s)).toEqual([]);
     for (const k of [{ height: 1 }, { width: 2 }, { clearance: 0.2 }, { method: 'snap' }]) expect(ids(mp({ 'main-contour': k }), s)).toContain('multipart.dimensions');
     expect(ids(mp({ 'main-contour': { height: 1 } }), approved(2, ['multipart.view', 'multipart.dimensions']))).toEqual([]);
@@ -178,7 +179,10 @@ describe('multipart release assignment (owner, 2026-12-14)', () => {
     const d = mp({ 'main-contour': { color: '#00ff00', height: 1.2, clearance: 0.3 } });
     const view = compatibleCopy(d, approved(0, ['multipart.view'])) as Design & { assembly?: { components: Record<string, object> } };
     expect(view.assembly?.components['main-contour']).toEqual({ color: '#00ff00' });
-    expect((compatibleCopy(d, at(0)) as { assembly?: unknown }).assembly).toBeUndefined();
+    expect((compatibleCopy(d, at(0, { disabledFeatures: ['multipart.view'] })) as { assembly?: unknown }).assembly).toBeUndefined();
+    const other = builtinMaterials.find((m) => materialFeature(m.id) === 'materials.additional')!.id;
+    const copy = compatibleCopy(mp({ 'main-contour': { color: '#00ff00', materialId: other } }), at(0)) as typeof view;
+    expect(copy.assembly?.components['main-contour']).toEqual({ color: '#00ff00' });
     expect((d as unknown as { assembly: { components: Record<string, object> } }).assembly.components['main-contour']).toEqual({ color: '#00ff00', height: 1.2, clearance: 0.3 });
   });
 });

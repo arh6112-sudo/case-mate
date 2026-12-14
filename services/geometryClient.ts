@@ -12,7 +12,7 @@ import { assertAvailable, deviceExportProblem, designViolations, FeatureLockedEr
 import { releaseState } from '@/store/release';
 
 /** Manufacturing output: the format must be released, the design must only use released features, the phone must be cleared for export. */
-function assertExportable(design: Design, featureId: string) {
+export function assertExportable(design: Design, featureId: string) {
   const st = releaseState();
   assertAvailable(featureId, st);
   const v = designViolations(design, st);

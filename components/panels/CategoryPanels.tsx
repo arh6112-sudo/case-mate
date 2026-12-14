@@ -547,7 +547,9 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
     { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
   ];
   const featureOf = (id: string) => FORMAT_FEATURE[id as ExportFormat] ?? 'export.visual';
-  const shown = items.filter((it) => isAvailable(featureOf(it.id), release));
+  // owner decision 2026-12-14: printing files leave as one ZIP per case, so STL / 3MF are not offered beside the package
+  const packageOpen = isAvailable('multipart.export', release);
+  const shown = items.filter((it) => isAvailable(featureOf(it.id), release) && !(it.mfg && (packageOpen || design.assembly?.enabled)));
   const deviceProblem = deviceExportProblem(phone, release);
   const importButton = (
     <Section title="Import">
@@ -562,7 +564,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       {error && !shown.length && <Note tone="warn">{error}</Note>}
     </Section>
   );
-  if (!shown.length) {
+  if (!shown.length && !packageOpen) {
     return (
       <div className="space-y-5" data-testid="export-locked">
         <div className="field rounded-2xl p-4"><PackageCard /></div>
@@ -573,7 +575,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   }
   return (
     <div className="space-y-5">
-      {!compact && <div className="field rounded-2xl p-4"><PackageCard /></div>}
+      {(!compact || packageOpen) && <div className="field rounded-2xl p-4"><PackageCard /></div>}
       {blockers.length > 0 ? (
         <div data-testid="export-blocked" role="alert" className="rounded-2xl bg-[var(--color-bad)]/10 p-3 text-[12px] leading-relaxed">
           <p className="font-semibold text-[var(--color-bad)]">STL and 3MF export is blocked</p>

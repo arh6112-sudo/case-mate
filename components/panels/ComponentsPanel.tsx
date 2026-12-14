@@ -14,6 +14,8 @@ import { useEditor } from '@/store/editor';
 import { editComponent, setMultipartEnabled, useAssemblyView } from '@/store/assembly';
 import { getMaterials } from '@/data/registry';
 import { multipartAllowed } from '@/services/multipartAccess';
+import { useRelease } from '@/store/release';
+import { isAvailable, materialFeature } from '@/engine/release/eligibility';
 import { exportMultipart, multipartBlockers, type MultipartTarget } from '@/services/multipartExport';
 import { waitForCurrentGeometry } from './exportGuard';
 import type { AssemblyComponent, AttachmentMethod } from '@/types/assembly';
@@ -49,7 +51,9 @@ function Thumb({ parts, color }: { parts: Part[]; color: string }) {
 function ComponentRow({ c, parts, open, onOpen }: { c: AssemblyComponent; parts: Part[]; open: boolean; onOpen: () => void }) {
   const view = useAssemblyView();
   const hidden = view.hidden.includes(c.id);
+  const release = useRelease((s) => s.state);
   const materials = getMaterials();
+  const offered = materials.filter((m) => m.id === c.materialId || isAvailable(materialFeature(m.id), release));
   const ov = useEditor((s) => s.design.assembly?.components?.[c.id]) ?? {};
   const dims = multipartAllowed('multipart.dimensions');
   const body = c.type === 'main-body';
@@ -87,7 +91,7 @@ function ComponentRow({ c, parts, open, onOpen }: { c: AssemblyComponent; parts:
               ) : (
                 <>
                   <ColorField label="Colour" value={c.color} swatches={FILAMENT_SWATCHES} onChange={(color) => editComponent(c.id, { color })} />
-                  <Select label="Material" value={c.materialId} options={materials.map((m) => ({ value: m.id, label: m.name }))} onChange={(materialId) => editComponent(c.id, { materialId }, false)} />
+                  <Select label="Material" value={c.materialId} options={offered.map((m) => ({ value: m.id, label: m.name }))} onChange={(materialId) => editComponent(c.id, { materialId }, false)} />
                   {dims && (
                     <div className="space-y-3 rounded-xl border border-dashed border-[var(--glass-border)] p-2.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] ink-3"><Lock size={11} /> Internal: dimensions</div>
@@ -153,6 +157,7 @@ export function ComponentsPanel() {
   const showPhone = useEditor((s) => s.view.showPhone);
   const setView = useEditor((s) => s.setView);
   const view = useAssemblyView();
+  useRelease((s) => s.state); // re-render when the release state arrives or changes
   const a = geometry?.assembly;
   if (!multipartAllowed('multipart.view')) return null;
   const partsOf = (id: string) => (geometry?.parts ?? []).filter((p) => p.printable && (id === 'main-body' ? !p.componentId : p.componentId === id));

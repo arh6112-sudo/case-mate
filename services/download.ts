@@ -41,6 +41,8 @@ export async function exportDesign(design: Design, format: ExportFormat): Promis
     saveBlob(txt, `${name}.casevo.json`, 'application/json', feature);
     return txt.length;
   }
+  // the one-piece files contain the main body only: a case with separate parts leaves as the complete ZIP package
+  if (design.assembly?.enabled && format !== 'obj') throw new Error('This case has separate parts. Download the complete package (ZIP) instead.');
   const meshes = await exportGeometry(design, feature);
   if (format === 'stl') {
     const buf = toBinarySTL(meshes.combined, design.name);

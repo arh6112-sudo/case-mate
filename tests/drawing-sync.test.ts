@@ -151,7 +151,7 @@ describe('2D edits of separate parts update both mating parts', () => {
 
   it('part dimensions stay locked unless the central gate allows multipart.dimensions', async () => {
     vi.resetModules();
-    vi.stubEnv('NEXT_PUBLIC_MULTIPART', 'view');
+    vi.stubEnv('NEXT_PUBLIC_RELEASE_STAGE', '0');
     const { multipartAllowed } = await import('@/services/multipartAccess');
     expect(multipartAllowed('multipart.dimensions')).toBe(false);
     expect(multipartAllowed('multipart.export')).toBe(false);

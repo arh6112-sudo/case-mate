@@ -10,11 +10,11 @@
 import type { Design } from '@/types/design';
 import type { AssemblyExport } from '@/types/assembly';
 import type { EngineResult } from '@/types/engine';
-import { exportGeometry } from './geometryClient';
+import { assertExportable, exportGeometry } from './geometryClient';
 import { fileBase, saveBlob } from './download';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { assertMultipart } from './multipartAccess';
-import { requestExportAccess } from '@/store/paywall';
+import { requestExportAccess, type ExportPermit } from '@/store/paywall';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { DENSITY } from '@/engine/cost';
 import { assertClosed, componentFile, componentSTL, layoutPlates, multipart3MF } from '@/engine/export/multipart';
@@ -31,22 +31,20 @@ export interface MultipartDeps {
 
 // ---------------------------------------------------------------- permit (paywall / export credit)
 
-interface Permit { complete: () => Promise<void> | void; cancel: () => Promise<void> | void }
 /**
- * requestExportAccess returns a boolean on the preview base and an ExportPermit (complete / cancel) on the release
- * branch; both are handled, so integration needs no change here. Only complete() counts an export.
+ * 'package' = the complete case (ZIP or a multipart 3MF), 'part' = one component. Both are checked by the server under
+ * multipart.export; the ordinary stl / 3mf permits belong to one-piece files. Only complete() counts an export.
+ * The phone's own export release is checked first, so nobody is asked to pay for a file that cannot be built.
  */
-async function permitFor(kind: 'stl' | '3mf' | 'package', opts?: { parts: number }): Promise<Permit | null> {
-  const r: unknown = await (requestExportAccess as unknown as (k: string, o?: unknown) => Promise<unknown>)(kind, opts);
-  if (!r) return null;
-  if (r === true) return { complete: () => {}, cancel: () => {} };
-  return r as Permit;
+async function permitFor(design: Design, kind: 'package' | 'part', parts = 1): Promise<ExportPermit | null> {
+  assertExportable(design, 'multipart.export');
+  return requestExportAccess(kind, { parts });
 }
 
 /** Final-quality meshes for this request; the feature id lets the release branch authorise the worker call. */
-const finalMeshes = (design: Design) => (exportGeometry as unknown as (d: Design, feature?: string) => ReturnType<typeof exportGeometry>)(design, 'multipart.export');
+const finalMeshes = (design: Design) => exportGeometry(design, 'multipart.export');
 /** Saves a file; the feature id lets the release branch record the download. */
-const save = (data: BlobPart, name: string, type: string) => (saveBlob as unknown as (d: BlobPart, n: string, t: string, feature?: string) => void)(data, name, type, 'multipart.export');
+const save = (data: BlobPart, name: string, type: string) => saveBlob(data, name, type, 'multipart.export');
 
 // ---------------------------------------------------------------- package (the complete-case export)
 
@@ -116,7 +114,7 @@ export async function downloadPackage(design: Design, deps: MultipartDeps): Prom
   assertMultipart('multipart.export');
   const geometry0 = await deps.current();
   const parts = previewParts(design, geometry0)?.filter((c) => c.exportable).length ?? 1;
-  const permit = await permitFor('package', { parts });
+  const permit = await permitFor(design, 'package', parts);
   if (!permit) return 0;
   try {
     const geometry = await deps.current();
@@ -152,7 +150,7 @@ export function multipartBlockers(design: Design, geometry: EngineResult | null)
 export async function exportMultipart(design: Design, target: MultipartTarget, deps: MultipartDeps): Promise<number> {
   if (target.kind === 'zip') return downloadPackage(design, deps);
   assertMultipart('multipart.export');
-  const permit = await permitFor(target.kind === 'stl' ? 'stl' : '3mf');
+  const permit = target.kind === 'stl' ? await permitFor(design, 'part') : await permitFor(design, 'package', (await deps.current())?.assembly?.components.filter((c) => c.exportable).length ?? 1);
   if (!permit) return 0;
   try {
     const geometry = await deps.current();

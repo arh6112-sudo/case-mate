@@ -160,6 +160,7 @@ export function designViolations(d: Design, st: ReleaseState): Violation[] {
   if (assembly?.enabled) {
     need('multipart.view', 'a multi-part case');
     for (const [id, o] of Object.entries(assembly.components ?? {})) {
+      if (typeof o?.materialId === 'string') need(materialFeature(o.materialId), `the material of the part “${id}”`);
       if (MULTIPART_DIMENSIONS.some((k) => o?.[k] !== undefined && !(k === 'method' && o[k] === 'auto'))) need('multipart.dimensions', `custom dimensions for the part “${id}”`);
     }
   }
@@ -216,9 +217,12 @@ export function compatibleCopy(d: Design, st: ReleaseState): Design {
     .map((l) => releasedLayer(l, st));
   if (!can('accessories.lanyard')) c.accessories = [];
   if (!can('multipart.view')) delete (c as { assembly?: unknown }).assembly;
-  else if (!can('multipart.dimensions')) {
+  else {
     const a = (c as { assembly?: { components?: Record<string, Record<string, unknown>> } }).assembly;
-    for (const o of Object.values(a?.components ?? {})) for (const k of MULTIPART_DIMENSIONS) delete o[k];
+    for (const o of Object.values(a?.components ?? {})) {
+      if (typeof o.materialId === 'string' && !can(materialFeature(o.materialId))) delete o.materialId;
+      if (!can('multipart.dimensions')) for (const k of MULTIPART_DIMENSIONS) delete o[k];
+    }
   }
   return c;
 }
