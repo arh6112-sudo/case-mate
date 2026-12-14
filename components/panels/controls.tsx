@@ -258,6 +258,13 @@ export function ConstructionControls({ compact }: { compact?: boolean }) {
         options={[{ value: 'auto', label: 'Auto' }, { value: 'covers', label: 'Covers' }, { value: 'cutouts', label: 'Cutouts' }]} />
       <Segmented label="Retaining lip" value={k.lip} onChange={(lip) => set({ lip })}
         options={[{ value: 'auto', label: 'Auto' }, { value: 'continuous', label: 'Full' }, { value: 'partial', label: 'Partial' }, { value: 'interrupted', label: 'Split' }]} />
+      {resolved?.cornerRelief && (
+        <div className="space-y-1.5">
+          <Segmented label="Hold in hard materials" value={k.retention ?? 'auto'} onChange={(retention) => set({ retention: retention === 'auto' ? undefined : retention })}
+            options={[{ value: 'auto', label: 'Fixed lips' }, { value: 'spring-arms', label: 'Spring arms (experimental)' }]} />
+          {k.retention === 'spring-arms' && <p className="text-[11.5px] ink-3">{resolved.springArms ? 'Two arms in the long sides flex each time the phone goes in or out. PLA can tire and crack. Not tested on a print. The slots show on the back.' : 'There is no room for the arms on this phone with these buttons and walls. The case uses fixed lips.'}</p>}
+        </div>
+      )}
       <div className={cx('space-y-4 rounded-2xl p-3', rigid ? 'bg-[var(--color-accent)]/8 ring-1 ring-[var(--color-accent)]/25' : 'field')}>
         <div className="flex items-center justify-between text-[13px] font-medium">
           Removal relief

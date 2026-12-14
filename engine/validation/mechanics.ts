@@ -35,12 +35,13 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
   const hoop = o / Math.max(1, d.R + d.c);
   const bending = (1.5 * d.t * o) / (L * L) * (k.relief === 'both' ? 0.8 : 1);
   const mechanism = continuous ? 'hoop' : 'bending';
-  // Spring arms: the bottom end goes in first, so the top end only has to pass what the length play (minus the print
-  // tolerance) does not give; the arms' hooks are pushed fully aside.
+  // Lips on the ends only: the bottom end goes in first, so the top end only has to pass what the length play (minus the
+  // print tolerance) does not give. The hooks of spring arms are pushed fully aside.
+  const ends = !!k.cornerRelief;
   const arms = k.springArms ?? [];
   const endPass = Math.max(0.05, o - d.cy + PRINT_TOLERANCE);
   const armStrain = Math.max(0, ...arms.map((a) => a.strain));
-  const strain = arms.length ? Math.max(armStrain, (1.5 * d.t * Math.min(o, endPass)) / (L * L)) : continuous ? Math.max(hoop, bending) : bending;
+  const strain = ends ? Math.max(armStrain, (1.5 * d.t * Math.min(o, endPass)) / (L * L)) : continuous ? Math.max(hoop, bending) : bending;
   const allow = material.allowableStrain;
   const ratio = strain / allow;
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -52,7 +53,7 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
     id: 'mech-insertion', group: 'mechanical', basis: 'model',
     label: 'Phone insertion feasibility',
     status: ratio <= 0.8 ? 'pass' : ratio <= 1 ? 'review' : 'fail',
-    detail: `${arms.length ? 'Bottom end first, then press the top end down: spring arms and end wall bend outward' : mechanism === 'hoop' ? 'Continuous lip: corners must stretch' : 'Retaining walls bend outward'} — estimated strain ${pct(strain)} vs ${pct(allow)} allowable for ${material.name} (${(ratio * 100).toFixed(0)}% of limit).`,
+    detail: `${ends ? `Bottom end first, then press the top end down: ${arms.length ? 'spring arms and end wall bend' : 'the end wall bends'} outward` : mechanism === 'hoop' ? 'Continuous lip: corners must stretch' : 'Retaining walls bend outward'} — estimated strain ${pct(strain)} vs ${pct(allow)} allowable for ${material.name} (${(ratio * 100).toFixed(0)}% of limit).`,
     fixes: ratio > 0.8
       ? [
           ...(continuous && rigid ? [{ label: 'Add removal relief at the volume buttons', patch: { kind: 'construction' as const, values: { relief: { position: 'volume' as const } } } }] : []),
@@ -88,8 +89,8 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
 
   // Retention
   const P = 2 * (d.W + d.H);
-  let lipLen = arms.length ? 2 * (d.W - 2 * d.R) : k.lip === 'partial' ? 2 * d.W + 4 * (d.R + 8) : P;
-  if (!arms.length) lipLen -= reliefLen;
+  let lipLen = ends ? 2 * (d.W - 2 * d.R) : k.lip === 'partial' ? 2 * d.W + 4 * (d.R + 8) : P;
+  if (!ends) lipLen -= reliefLen;
   const coverage = Math.max(0, lipLen / P);
   const minOv = rigid ? 0.3 : 0.5;
   // A rigid lip does not close onto the phone. The overhang is measured from the edge of a centred phone, but the phone can
@@ -100,19 +101,22 @@ export function analyzeMechanics(design: Design, phone: PhoneProfile, material: 
   checks.push({
     id: 'mech-retention', group: 'mechanical', basis: 'model',
     label: 'Retention after installation',
-    status: o >= minOv && (coverage >= 0.3 || arms.length >= 2) ? 'pass' : o >= minOv * 0.6 && coverage >= 0.2 ? 'review' : 'fail',
-    detail: `Lip overhang ${o.toFixed(2)} mm on ~${(coverage * 100).toFixed(0)}% of the perimeter${arms.length ? ' (straight ends), plus a hooked spring arm in each long wall' : k.lip === 'partial' ? ' (ends and corners)' : ''}.`,
+    status: o >= minOv && (coverage >= 0.3 || ends) ? 'pass' : o >= minOv * 0.6 && coverage >= 0.2 ? 'review' : 'fail',
+    detail: `Lip overhang ${o.toFixed(2)} mm on ~${(coverage * 100).toFixed(0)}% of the perimeter${ends ? ` (both ends${arms.length ? ', plus a hooked spring arm in each long wall' : '; the long sides guide the phone but do not hold it'})` : k.lip === 'partial' ? ' (ends and corners)' : ''}.`,
     fixes: o < minOv ? [{ label: `Increase lip overhang to ${minOv} mm`, patch: { kind: 'params', values: { lipOverhang: minOv } } }] : undefined,
   });
 
   if (rigid) {
-    const none = engagement <= 0.005;
+    // Where the two end lips are all there is, an overlap smaller than the print tolerance may not exist on a real print.
+    const little = engagement < MIN_RIGID_ENGAGEMENT - 1e-6;
+    const none = engagement <= 0.005 || (ends && !arms.length && little);
     checks.push({
       id: 'mech-hold', group: 'mechanical', basis: 'model',
       label: 'Lip overlap on the phone',
-      status: none ? 'fail' : engagement < MIN_RIGID_ENGAGEMENT && !arms.length ? 'review' : 'pass',
+      status: none ? 'fail' : little ? 'review' : 'pass',
       detail: `Lip overhang ${o.toFixed(2)} mm; when the phone slides ${gap.toFixed(2)} mm to one side, ${engagement.toFixed(2)} mm of overlap is left on the other.`
-        + (arms.length ? ` The spring arms keep ${Math.min(...arms.map((a) => a.hold)).toFixed(2)} mm there.` : none ? ` The phone would not be held: choose a more flexible material than ${material.name} for ${phone.model}.` : engagement < MIN_RIGID_ENGAGEMENT ? ' That is little; test the hold with a printed sample.' : ''),
+        + (arms.length ? ` The spring arms keep ${Math.min(...arms.map((a) => a.hold)).toFixed(2)} mm there.` 
+          : none ? ` ${engagement > 0.005 ? 'That is less than the print tolerance. ' : ''}The phone would not be held: choose a more flexible material than ${material.name} for ${phone.model}.` : little ? ' That is little; test the hold with a printed sample.' : ''),
     });
   }
   if (arms.length) {

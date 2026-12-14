@@ -39,6 +39,6 @@ function guardHold(before: Design, after: Design): EditResult {
   if (!b.hold) return { ok: true };
   const a = state(before);
   if (b.hold.status === 'fail' && a.hold?.status !== 'fail') return { ok: false, error: b.hold.detail, conflicts: ['mech-hold'] };
-  if (a.arms && !b.arms && b.hold.status !== 'pass') return { ok: false, error: 'This leaves no room for the spring arms that hold the phone in this material.', conflicts: ['mech-arms'] };
+  if (a.arms && after.construction.retention === 'spring-arms' && !b.arms) return { ok: false, error: 'This leaves no room for the spring arms. Make the opening smaller, or set the retention back to fixed lips first.', conflicts: ['mech-arms'] };
   return { ok: true };
 }
