@@ -11,7 +11,7 @@ import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
 const CaseScene = dynamic(() => import('./CaseScene'), { ssr: false });
 
 /** Store-connected studio viewport. Fills its parent; `paused` stops rendering while it is hidden. */
-export function Viewport({ paused }: { paused?: boolean } = {}) {
+export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Parts panel (studio only) */ parts?: boolean } = {}) {
   const cameraLayout = useCameraLayout();
   const design = useEditor((s) => s.design);
   const result = useEditor((s) => s.geometry);
@@ -69,7 +69,7 @@ export function Viewport({ paused }: { paused?: boolean } = {}) {
         cameraLayout={cameraLayout}
         paused={paused}
       />
-      {!showCalibration && <ComponentsPanel />}
+      {parts && !paused && !showCalibration && <ComponentsPanel />}
       <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2" aria-live="polite">
         {showCalibration && (
           <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">Calibration preview · {calibration!.result!.pieces.length} coupons</div>

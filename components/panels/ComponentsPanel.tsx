@@ -7,6 +7,7 @@
  * export → files). Exports are re-checked in services/multipartExport, never only here.
  */
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Boxes, ChevronDown, Download, Eye, EyeOff, Focus, Lock, X } from 'lucide-react';
 import { Badge, Button, ColorField, FILAMENT_SWATCHES, IconButton, Segmented, Select, Slider, StatusDot, Toggle, cx, spring } from '@/components/glass-ui';
@@ -171,10 +172,11 @@ export function ComponentsPanel() {
           {enabled && a && !a.valid && <StatusDot status="fail" />}
           <ChevronDown size={14} className={cx('transition-transform', open && 'rotate-180')} />
         </button>
-        <AnimatePresence>
+        {/* beside the case, never over it: the properties column on wide screens, a lower sheet on small ones */}
+        {typeof document !== 'undefined' && createPortal(<AnimatePresence>
           {open && (
-            <motion.div initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={spring}
-              className="glass-strong scroll-thin mt-2 max-h-[min(72dvh,640px)] space-y-3 overflow-y-auto rounded-[var(--radius-glass)] p-4" role="dialog" aria-label="Separate parts">
+            <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 8, opacity: 0 }} transition={spring}
+              className="scroll-thin fixed inset-x-3 bottom-3 z-40 max-h-[46dvh] space-y-3 overflow-y-auto rounded-[var(--radius-glass)] border border-[var(--glass-border)] bg-[var(--bg-1)] p-4 shadow-xl lg:bottom-[64px] lg:left-auto lg:right-3 lg:top-[76px] lg:max-h-none lg:w-[310px]" role="dialog" aria-label="Separate parts">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[15px] font-semibold">Separate parts</h2>
@@ -218,7 +220,7 @@ export function ComponentsPanel() {
               )}
             </motion.div>
           )}
-        </AnimatePresence>
+        </AnimatePresence>, document.body)}
       </div>
     </div>
   );

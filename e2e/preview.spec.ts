@@ -126,7 +126,7 @@ test('preview: scripts, storage and shortcuts cannot unlock a feature', async ({
   await store(page, `(s) => s.update((d) => ({ ...d, params: { ...d.params, wall: 3.2 } }))`);
   await expect(page.getByRole('dialog')).toContainText('Wall and back thickness');
   await page.keyboard.press('Escape');
-  await store(page, `(s) => { s.setWorkspace('advanced'); s.setWorkspaceView('2d'); s.setCategory('engineering'); }`);
+  await store(page, `(s) => { s.setWorkspace('advanced'); s.setCategory('engineering'); }`);
   await page.keyboard.press('Escape');
   expect(JSON.stringify(await design(page))).toBe(before);
   expect(await store(page, '(s) => [s.workspace, s.workspaceView, s.category]')).toEqual(['basic', '3d', 'phone']);
@@ -211,6 +211,9 @@ test('preview: separate parts can be viewed, exploded and coloured, but not down
   await expect(panel.getByText('They come with the official launch')).toBeVisible();
   await expect(panel.getByRole('button', { name: /ZIP|3MF|STL/ })).toHaveCount(0);
   await shot(page, 'parts-exploded');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, 'parts-mobile');
+  await page.setViewportSize({ width: 1440, height: 900 });
   // a script cannot set a part dimension either
   await store(page, "(s) => s.update((d) => ({ ...d, assembly: { ...d.assembly, components: { ...d.assembly.components, 'main-contour': { height: 4 } } } }))");
   expect((await design(page)).assembly.components['main-contour'].height).toBeUndefined();

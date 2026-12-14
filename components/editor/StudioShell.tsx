@@ -82,7 +82,7 @@ function Stage({ insets, desktop, overlay }: { insets: { top: number; left: numb
   return (
     <>
       <div className={cx(mode === '3d' ? 'absolute' : cx(box, 'glass'))} style={viewStyle} aria-hidden={mode === '2d'}>
-        <Viewport paused={mode === '2d'} />
+        <Viewport parts paused={mode === '2d'} />
         {/* 3D view controls: centred between the side panels (3D view) or inside the 3D pane (split view) */}
         {overlay && mode !== '2d' && (
           <div className="pointer-events-none absolute z-20 flex justify-center"
