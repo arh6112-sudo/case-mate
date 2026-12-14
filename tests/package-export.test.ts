@@ -32,8 +32,8 @@ import { findPhone } from '@/data/registry';
 import { deviceExportProblem } from '@/engine/release/eligibility';
 
 const release = (p: Partial<ReleaseState>) => useRelease.setState({ state: { ...BASELINE, ...p } });
-const LAUNCH = { stage: 1, approvedFeatures: ['multipart.export'] } as const;
-const launch = () => release({ stage: LAUNCH.stage, approvedFeatures: [...LAUNCH.approvedFeatures] });
+/** paid downloads: the strictest permit path; the free preview is tested in tests/preview-exports.test.ts and below */
+const launch = () => release({ stage: 1, exportAccess: 'metered' });
 const multi = (over: Partial<Design> = {}) => createDefaultDesign({ phoneId: 'apple-iphone-16-pro', assembly: { enabled: true, components: { 'main-contour': { color: '#ff3300' } } }, ...over });
 
 async function setup(d: Design) {
@@ -50,9 +50,17 @@ beforeEach(() => {
 });
 
 describe('complete case package (ZIP)', () => {
-  it('is blocked in the preview, even with every approval: no permit, no geometry, no file', async () => {
+  it('in the preview: the complete ZIP without an account or a payment', async () => {
+    const d = multi(); const { g, b } = await setup(d); release({});
+    expect(await b.download(d)).toBeGreaterThan(1000);
+    expect(h.authorizeExport).not.toHaveBeenCalled(); expect(h.completeExport).not.toHaveBeenCalled();
+    expect(h.saved).toHaveLength(1);
+    expect(Object.keys(unzipSync(h.saved[0].data)).sort()).toEqual(b.plan(d, g).files.map((f) => f.name).sort());
+  }, 240000);
+
+  it('is blocked while the feature is switched off: no permit, no geometry, no file', async () => {
     const d = multi(); const { b } = await setup(d);
-    release({ stage: 0, approvedFeatures: ['multipart.export', 'multipart.dimensions'] });
+    release({ stage: 1, disabledFeatures: ['multipart.export'] });
     await expect(b.download(d)).rejects.toThrow(/not available/);
     await expect(exportMultipart(d, { kind: 'stl', componentId: 'main-contour' }, { current: async () => null })).rejects.toThrow(/not available/);
     expect(h.authorizeExport).not.toHaveBeenCalled(); expect(h.exportGeometry).not.toHaveBeenCalled(); expect(h.saved).toEqual([]);
@@ -74,11 +82,11 @@ describe('complete case package (ZIP)', () => {
     expect(strFromU8(zip['Component_Information.txt']).toLowerCase()).toContain('#ff3300'); // the latest colour
   }, 240000);
 
-  it('a failed build cancels the permit and counts nothing', async () => {
+  it('the case is built before anyone is asked to sign in or pay: a failed build never reaches the permit', async () => {
     const d = multi(); const { b } = await setup(d); launch();
     h.exportGeometry.mockRejectedValue(new Error('worker crashed'));
     await expect(b.download(d)).rejects.toThrow('worker crashed');
-    expect(h.cancelExport).toHaveBeenCalledTimes(1); expect(h.completeExport).not.toHaveBeenCalled(); expect(h.saved).toEqual([]);
+    expect(h.authorizeExport).not.toHaveBeenCalled(); expect(h.completeExport).not.toHaveBeenCalled(); expect(h.saved).toEqual([]);
   }, 240000);
 
   it('phones with estimated dimensions and locked part dimensions are refused before a permit is requested', async () => {
@@ -97,6 +105,6 @@ describe('complete case package (ZIP)', () => {
     const d = multi(); const { g } = await setup(d); launch();
     await exportMultipart(d, { kind: 'stl', componentId: 'main-contour' }, { current: async () => g });
     expect(h.authorizeExport.mock.calls[0][0]).toMatchObject({ format: 'part', parts: 1 });
-    await expect(exportDesign(d, 'stl')).rejects.toThrow(/separate parts/);
+    await expect(exportDesign(d, 'stl', async () => g)).rejects.toThrow(/separate parts/);
   }, 240000);
 });

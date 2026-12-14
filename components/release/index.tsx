@@ -3,7 +3,7 @@
  * Release UI: the Coming Soon window, locked groups, badges and the read-only notice for designs that use unreleased
  * features. All of it is driven by the registry (data/release) and the release state; nothing here decides availability.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Clock, Eye, LockKeyhole, X } from 'lucide-react';
@@ -12,8 +12,9 @@ import { formatUSD, STAGES, type StageId } from '@/data/release/stages';
 import { upcoming } from '@/engine/release/eligibility';
 import { localStore } from '@/services/projects';
 import { useEditor } from '@/store/editor';
-import { loadRelease, showComingSoon, useFeature, useRelease } from '@/store/release';
+import { loadRelease, showComingSoon, useRelease } from '@/store/release';
 import { Badge, Button, IconButton, cx } from '@/components/glass-ui';
+import { Modal } from '@/components/glass-ui/Modal';
 
 /** "Goal 2 · $7,000"; null when the plan does not schedule the feature. */
 export function goalLabel(f: FeatureDef): string | null {
@@ -26,41 +27,11 @@ export function ComingSoonBadge({ children = 'Coming soon' }: { children?: React
   return <Badge tone="accent"><Clock size={11} aria-hidden />{children}</Badge>;
 }
 
-/** Shown until exports are released. */
+/** Shown until the official launch (goal 1). */
 export function PreviewBadge({ className }: { className?: string }) {
-  const launched = useFeature('export.stl');
+  const launched = useRelease((s) => s.state.internal || s.state.stage >= 1);
   if (launched) return null;
-  return <span data-testid="preview-badge" title="Public preview: export and sharing open with the official launch" className={cx('shrink-0 whitespace-nowrap rounded-full bg-[var(--color-accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--color-accent)]', className)}>Public preview</span>;
-}
-
-/** Modal shell: focus moves in, Tab stays in, Esc closes, focus returns. */
-function Modal({ labelledBy, onClose, children }: { labelledBy: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close.current(); }
-      if (e.key !== 'Tab' || !ref.current) return;
-      const els = [...ref.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')];
-      if (!els.length) return;
-      const i = els.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); }
-      else if (!e.shiftKey && i === els.length - 1) { e.preventDefault(); els[0].focus(); }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => { window.removeEventListener('keydown', onKey, true); before?.focus?.(); };
-  }, []);
-  return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4" onClick={() => close.current()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={labelledBy} onClick={(e) => e.stopPropagation()}
-        className="glass-strong scroll-thin max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[var(--radius-glass)] !bg-[var(--bg-1)] !outline-none">
-        {children}
-      </div>
-    </div>
-  );
+  return <span data-testid="preview-badge" title="Public preview: more phones and features follow, see the roadmap" className={cx('shrink-0 whitespace-nowrap rounded-full bg-[var(--color-accent)]/15 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--color-accent)]', className)}>Public preview</span>;
 }
 
 function ComingSoonWindow({ id, onClose }: { id: string; onClose: () => void }) {

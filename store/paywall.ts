@@ -1,7 +1,7 @@
 /**
- * Export permission. `requestExportAccess(kind)` is awaited by every export button before any file is built:
- * not released yet → Coming Soon window; released → the server reserves one export (signing in or choosing a plan first
- * if needed, components/billing/PaywallHost.tsx). Resolves with a permit, or null when the export may not happen.
+ * Export permission. Every export builds and validates its file first and then awaits `requestExportAccess(kind)` before it
+ * saves anything. Not released yet → Coming Soon window; released → what the release state's `exportAccess` asks for:
+ * nothing ('open'), a signed-in account ('account'), or a plan / purchase reserved on the server ('metered'). Resolves with a permit, or null when the export may not happen.
  * Call permit.complete() once the file exists, permit.cancel() when it could not be produced: only completed exports count.
  */
 import { create } from 'zustand';
@@ -12,6 +12,7 @@ import {
   authorizeExport, cancelExport, completeExport, currentUser, exportFeature, fetchExportStatus, paywallEnabled, startCheckout,
   type ExportKind, type ExportRequest,
 } from '@/services/billing';
+import { isCloudConfigured } from '@/services/supabase';
 import { useEditor } from './editor';
 import { can, releaseState, showComingSoon, useRelease } from './release';
 
@@ -72,6 +73,7 @@ export async function evaluatePaywall() {
     const user = await currentUser();
     if (!current()) return;
     if (!user) { usePaywall.getState().set({ stage: 'auth', error: null }); return; }
+    if (releaseState().exportAccess === 'account') { finishPaywall(FREE); return; }
     unanswered = request;
     const status = await authorizeExport(request);
     unanswered = null;
@@ -93,9 +95,10 @@ export async function evaluatePaywall() {
 export function requestExportAccess(kind: ExportKind, opts: { parts?: number } = {}): Promise<ExportPermit | null> {
   const featureId = exportFeature(kind);
   if (!can(featureId)) { showComingSoon(featureId); return Promise.resolve(null); }
-  if (releaseState().internal) return Promise.resolve(FREE);
+  const { internal, exportAccess } = releaseState();
+  if (internal || exportAccess === 'open') return Promise.resolve(FREE);
   finishPaywall(null); // a newer request replaces an open one
-  if (!paywallEnabled()) {
+  if (exportAccess === 'metered' ? !paywallEnabled() : !isCloudConfigured()) {
     usePaywall.getState().set({ stage: 'unavailable', kind, error: 'Exports need a CASEVO account, and accounts are not set up on this site yet. Your design is saved.' });
     return Promise.resolve(null);
   }

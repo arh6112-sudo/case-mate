@@ -123,7 +123,7 @@ function Exports() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   if (!multipartAllowed('multipart.export')) {
-    return <p className="flex items-start gap-2 rounded-2xl bg-[var(--field)] p-3 text-[12px] ink-2"><Lock size={14} className="mt-0.5 shrink-0" />Print files for separate parts are not available yet. They come with the official launch.</p>;
+    return <p className="flex items-start gap-2 rounded-2xl bg-[var(--field)] p-3 text-[12px] ink-2"><Lock size={14} className="mt-0.5 shrink-0" />Print files for separate parts are not available at the moment.</p>;
   }
   const blockers = multipartBlockers(design, geometry);
   const sel = geometry?.assembly?.components.find((c) => c.id === selected);

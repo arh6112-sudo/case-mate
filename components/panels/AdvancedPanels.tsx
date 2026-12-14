@@ -327,7 +327,7 @@ export function CalibrationPanel() {
       const meshes = await exportCalibrationGeometry(design, { kind, offsets });
       const name = `${fileBase(design)}-calibration-${kind}`;
       if (fmt === 'stl') saveBlob(toBinarySTL(meshes.combined, name), `${name}.stl`, 'model/stl', 'export.calibration');
-      else saveBlob(to3MF(meshes, { title: `${design.name} calibration (${CALIBRATION_INFO[kind].label})` }) as BlobPart, `${name}.3mf`, 'model/3mf', 'export.calibration');
+      else saveBlob(to3MF(meshes, { title: `${design.name} calibration (${CALIBRATION_INFO[kind].label})` }), `${name}.3mf`, 'model/3mf', 'export.calibration');
       void permit.complete();
     } catch (e) { void permit.cancel(); setError((e as Error).message); } finally { setBusy(null); }
   };

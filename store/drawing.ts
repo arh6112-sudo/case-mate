@@ -35,13 +35,17 @@ export interface DrawingState {
   clearMeasurements: () => void;
 }
 
-export const DEFAULT_DIM_CATEGORIES: DimCategory[] = ['overall', 'camera', 'walls', 'relief', 'lip', 'buttons', 'ports'];
+export const DEFAULT_DIM_CATEGORIES: DimCategory[] = ['overall', 'camera', 'walls', 'relief', 'lip'];
+/** on screen also the sizes that can be corrected in the preview; a printed sheet with all views has no room for them */
+export const SCREEN_DIM_CATEGORIES: DimCategory[] = [...DEFAULT_DIM_CATEGORIES, 'buttons', 'ports'];
+/** categories for an exported sheet: the user's own choice, otherwise the standard set */
+export const sheetCategories = (c: DimCategory[]) => (c === SCREEN_DIM_CATEGORIES ? DEFAULT_DIM_CATEGORIES : c);
 
 export const useDrawing = create<DrawingState>((set, get) => ({
   mode: { kind: 'all' },
   convention: 'first-angle',
   showDims: true,
-  dimCategories: DEFAULT_DIM_CATEGORIES,
+  dimCategories: SCREEN_DIM_CATEGORIES,
   show: { hidden: true, center: true, phone: false, case: true, construction: true, sectionIndicators: true, cameraDetails: false, grid: false },
   theme: 'auto',
   section: { axis: 'x', pos: 0 },

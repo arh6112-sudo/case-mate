@@ -27,13 +27,13 @@ export const FUNDING_CURRENCY = 'USD' as const;
 export const STAGES: readonly StageDef[] = [
   {
     id: 0, slug: 'preview', title: 'Public preview', fundingTarget: null,
-    summary: 'Design your own case in 3D. Exports and sharing open with the official launch.',
-    items: ['Pick a phone and design a case in real-time 3D', 'Colours, materials, basic patterns and textures', 'Designs save in your browser', 'No export or sharing yet'],
+    summary: 'Design your own case in 3D and download the files to print it yourself.',
+    items: ['Pick a phone and design a case in real-time 3D', 'Colours, materials, basic patterns and textures', 'Designs save in your browser', 'Download STL, 3MF, 3D models and drawings'],
     images: [],
   },
   {
     id: 1, slug: 'official-launch', title: 'Official launch', fundingTarget: 5000,
-    summary: 'Export and print: multicolour cases, material choices and a full set of textures.',
+    summary: 'More phones, more materials and a full set of textures.',
     items: ['30+ phones available', 'Multicolour printing and material choices (PLA, PETG, TPU)', 'Many options in the Textures category', 'STL and multicolour 3MF export'],
     images: [img('launch-patterns', 'Honeycomb, Voronoi, wave, topographic and knurl cases', 702, 1378), img('launch-materials', 'PETG, TPU and PLA cases', 758, 1378)],
     imageNote: 'Concept illustration. Engraved and raised shapes, shown in the picture, arrive with goal 5; until then patterns are flush inlays.',

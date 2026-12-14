@@ -1,28 +1,22 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { PackageCard } from '@/components/export/PackageCard';
+import { ExportPanel } from '@/components/export/ExportPanel';
 import {
   Smartphone, Shapes, FlaskConical, Wrench, Palette, Type, ImageIcon, Layers, ShieldCheck, Download,
-  Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2, FileUp, CheckCircle2,
+  Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2,
   Camera, Clock, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
 } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
 import { useFeature, useRelease } from '@/store/release';
-import { designViolations, deviceExportProblem, deviceStage, measuredProfile, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
+import { designViolations, deviceStage, measuredProfile, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
 import { formatUSD, STAGES, type StageId } from '@/data/release/stages';
 import { ComingSoonBadge, LockedGroup, UpcomingPanel } from '@/components/release';
 import type { DesignPatch } from '@/types/engine';
-import { getMaterials, getPhones, findPhone, findPrinter } from '@/data/registry';
-import { criticalIssues, waitForCurrentGeometry } from './exportGuard';
+import { getMaterials, getPhones, findPrinter } from '@/data/registry';
 import { caseStyles } from '@/data/case-styles';
 import { createQRLayer, createShapeLayer, createTextLayer } from '@/data/defaults';
 import { SHAPES, type ShapeKind } from '@/types/design';
-import { AccessoriesPanel, CalibrationPanel, CameraPanel, CostSection, PrintPrepSection, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
-import { exportDesign, saveBlob, fileBase, FORMAT_FEATURE, type ExportFormat } from '@/services/download';
-import { requestExportAccess } from '@/store/paywall';
-import type { ExportKind } from '@/services/billing';
-import { exportGLB, renderPNG } from '@/engine/rendering/bridge';
-import { parseProject } from '@/engine/export/project';
+import { AccessoriesPanel, CalibrationPanel, CameraPanel, EngineeringPanel, FitPanel, PrinterPanel } from './AdvancedPanels';
 import type { CaseStyleId } from '@/types/design';
 import type { Check, CheckStatus } from '@/types/engine';
 import { Badge, Button, Card, ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, StatusDot, Toggle, VerificationBadge, cx } from '@/components/glass-ui';
@@ -495,128 +489,6 @@ function SimpleChecks() {
       {fitNotes.map((c) => <Note key={c.id} tone="warn"><b className="font-medium">{c.label}.</b> {c.detail}</Note>)}
       <Note>A valid design still needs a test print to confirm the fit on your phone.</Note>
       <LockedGroup ids={['reports.manufacturing']} title="Detailed print report" />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Export
-export function ExportPanel({ compact }: { compact?: boolean }) {
-  const release = useRelease((s) => s.state);
-  const report = isAvailable('reports.manufacturing', release);
-  const cost = isAvailable('reports.cost', release);
-  const readOnly = useEditor((s) => !!s.releaseReview);
-  const design = useEditor((s) => s.design);
-  const g = useEditor((s) => s.geometry);
-  const load = useEditor((s) => s.load);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const fails = g?.checks.filter((c) => c.status === 'fail') ?? [];
-  const printer = findPrinter(design.printerId);
-  const phone = findPhone(design.phoneId);
-  const stale = useEditor((s) => s.geometryRevision < s.designRevision || s.geometryStatus === 'working');
-  // critical geometry errors block manufacturing formats (STL / 3MF); visual formats stay available
-  const blockers = stale ? [] : criticalIssues(g);
-  const manufacturing = (fmt: ExportFormat) => run(fmt, async () => {
-    // never export while a regeneration is pending: wait for geometry of the CURRENT design, then re-check it
-    const current = await waitForCurrentGeometry();
-    const b = criticalIssues(current);
-    if (b.length) throw new Error(`Export blocked: ${b[0]}`);
-    return exportDesign(useEditor.getState().design, fmt);
-  });
-  const run = async (id: string, fn: () => Promise<number | void>) => {
-    setError(null); setDone(null);
-    // every format except the project file needs an export permit (always granted while the paywall is off)
-    const permit = id === 'project' ? null : await requestExportAccess(id as ExportKind);
-    if (id !== 'project' && !permit) return;
-    setBusy(id);
-    try {
-      const size = await fn();
-      void permit?.complete(); // counts the export only now that the file exists
-      setDone(typeof size === 'number' ? `${id.toUpperCase()} downloaded (${(size / 1024).toFixed(0)} KB)` : `${id.toUpperCase()} downloaded`);
-    } catch (e) { void permit?.cancel(); setError((e as Error).message); } finally { setBusy(null); }
-  };
-  const file = (fmt: ExportFormat) => run(fmt, () => exportDesign(design, fmt));
-  const items: { id: string; title: string; desc: string; action: () => void; primary?: boolean; mfg?: boolean }[] = [
-    { id: '3mf', title: '3MF', desc: 'Preferred. One object per filament colour for multicolour slicing.', action: () => manufacturing('3mf'), primary: true, mfg: true },
-    { id: 'stl', title: 'STL', desc: 'Single watertight solid in millimetres. STL carries no colour or material information.', action: () => manufacturing('stl'), mfg: true },
-    { id: 'obj', title: 'OBJ + MTL', desc: 'Visualisation: geometry with colour materials for design tools.', action: () => file('obj') },
-    { id: 'glb', title: 'GLB', desc: 'Visual model with PBR materials. Not for printing.', action: () => run('glb', async () => { const b = await exportGLB(); saveBlob(b, `${fileBase(design)}.glb`, 'model/gltf-binary', 'export.visual'); return b.byteLength; }) },
-    { id: 'png', title: 'PNG render', desc: 'Visualisation: high-resolution render of the current view.', action: () => run('png', async () => { const b = await renderPNG(2); saveBlob(b, `${fileBase(design)}.png`, 'image/png', 'export.visual'); return b.size; }) },
-    { id: 'project', title: 'Project file', desc: 'Re-open and keep editing every parameter later.', action: () => file('project') },
-  ];
-  const featureOf = (id: string) => FORMAT_FEATURE[id as ExportFormat] ?? 'export.visual';
-  // owner decision 2026-12-14: printing files leave as one ZIP per case, so STL / 3MF are not offered beside the
-  // package (the internal QA build keeps them to inspect single files)
-  const packageOpen = isAvailable('multipart.export', release);
-  const shown = items.filter((it) => isAvailable(featureOf(it.id), release) && !(it.mfg && ((packageOpen && !release.internal) || design.assembly?.enabled)));
-  const deviceProblem = deviceExportProblem(phone, release);
-  const importButton = (
-    <Section title="Import">
-      <Button size="sm" onClick={() => fileRef.current?.click()}><FileUp size={14} />Open project file</Button>
-      <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        const r = parseProject(await f.text());
-        if (r.ok) load(r.design); else setError(r.error);
-        e.target.value = '';
-      }} />
-      {error && !shown.length && <Note tone="warn">{error}</Note>}
-    </Section>
-  );
-  if (!shown.length && !packageOpen) {
-    return (
-      <div className="space-y-5" data-testid="export-locked">
-        <div className="field rounded-2xl p-4"><PackageCard /></div>
-        <a href="/roadmap" className="inline-block text-[12.5px] font-medium text-[var(--color-accent)]">See the roadmap</a>
-        {!compact && importButton}
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-5">
-      {(!compact || packageOpen) && <div className="field rounded-2xl p-4"><PackageCard /></div>}
-      {blockers.length > 0 ? (
-        <div data-testid="export-blocked" role="alert" className="rounded-2xl bg-[var(--color-bad)]/10 p-3 text-[12px] leading-relaxed">
-          <p className="font-semibold text-[var(--color-bad)]">STL and 3MF export is blocked</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 ink-2">{blockers.slice(0, 5).map((b) => <li key={b}>{b}</li>)}</ul>
-          <p className="mt-1.5 text-[11px] ink-3">Resolve these first (see Check). The case would not print as a valid, independent solid.</p>
-        </div>
-      ) : fails.length > 0 && <Note tone="warn">{fails.length} check{fails.length > 1 ? 's' : ''} failed: {fails.map((f) => f.label).join(', ')}. You can still export, but review them first.</Note>}
-      {deviceProblem && <div data-testid="export-device-locked"><Note tone="warn">{deviceProblem}</Note></div>}
-      {stale && <p className="flex items-center gap-1.5 text-[12px] ink-3"><Loader2 size={13} className="animate-spin" />Geometry is regenerating; manufacturing exports wait for the current design.</p>}
-      {phone.verification !== 'print-tested' && (
-        <Note tone="warn">
-          {phone.verification === 'demonstration' && !measuredProfile(phone)
-            ? `${phone.model}: camera, button and port positions are estimates, not measurements. Print a calibration coupon or a test print before relying on the fit.`
-            : `${phone.model}: dimensions come from documented measurements, but this profile has not been print-tested. Only a test print confirms the fit.`}
-        </Note>
-      )}
-      <div className="space-y-1.5">
-        {shown.map((it) => (
-          <button key={it.id} onClick={it.action} disabled={!!busy || readOnly || (it.mfg && (blockers.length > 0 || !!deviceProblem))} data-testid={`export-${it.id}`}
-            className={cx('flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] disabled:opacity-50', it.primary ? 'bg-[var(--ink)] text-[var(--bg-1)]' : 'field')}>
-            <div className="flex-1">
-              <div className="text-[13.5px] font-semibold">{it.title}</div>
-              <div className={cx('text-[11.5px]', it.primary ? 'opacity-70' : 'ink-3')}>{it.desc}</div>
-            </div>
-            {busy === it.id ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} className="opacity-60" />}
-          </button>
-        ))}
-      </div>
-      {done && <p className="flex items-center gap-1.5 text-[12px] text-[var(--color-ok)]"><CheckCircle2 size={14} />{done}</p>}
-      {error && <Note tone="warn">{error}</Note>}
-      {!compact && report && <PrintPrepSection />}
-      {!compact && cost && <CostSection />}
-      {!compact && (
-        <>
-          <Section title="Slicers">
-            <p className="text-[12px] leading-relaxed ink-2">Open the 3MF or STL in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Print with the back on the build plate{printer ? `, ${printer.layerHeight.default} mm layers on your ${printer.model}` : ''}. CASEVO does not generate G-code: slice with your printer's own validated profile.</p>
-          </Section>
-          {importButton}
-        </>
-      )}
     </div>
   );
 }

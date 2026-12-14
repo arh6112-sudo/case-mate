@@ -21,6 +21,11 @@ export const releaseStateSchema = z.object({
   deviceGroups: z.record(z.string(), z.enum(DEVICE_GROUPS)),
   /** live checkout. Also needs stage >= 1 and the approved feature 'commerce.subscriptions' */
   checkoutEnabled: z.boolean(),
+  /**
+   * What a released export asks for (owner decision 2026-12-14: 'open' during the preview; the commercial procedure is not decided):
+   *   open     nothing · account  a signed-in account, no payment · metered  plan or purchase (services/billing.ts, migration 005)
+   */
+  exportAccess: z.enum(['open', 'account', 'metered']).default('open'),
   campaignUrl: z.string().url().startsWith('https://').nullable(),
 });
 export type ReleaseConfig = z.infer<typeof releaseStateSchema>;
@@ -29,7 +34,7 @@ export type ReleaseState = ReleaseConfig & { internal: boolean };
 
 export const BASELINE: ReleaseState = {
   revision: 0, stage: 0, fundingReached: [], approvedFeatures: [], disabledFeatures: [], approvedDevices: [], deviceGroups: {},
-  checkoutEnabled: false, campaignUrl: null, internal: false,
+  checkoutEnabled: false, exportAccess: 'open', campaignUrl: null, internal: false,
 };
 
 /**

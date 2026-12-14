@@ -10,7 +10,7 @@ export function PreviewNote() {
   const launched = useFeature('export.stl');
   return (
     <p data-testid="preview-note" className="mt-5 max-w-md text-[13.5px] leading-relaxed ink-2">
-      {launched ? 'Free to design. Export your case when you are happy with it.' : 'Public preview: designing is free. Exporting and sharing open with the official launch.'}
+      {launched ? 'Public preview: designing and downloading your case is free.' : 'Public preview: designing is free. Downloads are closed at the moment.'}
     </p>
   );
 }

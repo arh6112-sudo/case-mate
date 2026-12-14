@@ -15,9 +15,9 @@ const ALL_STEPS: Step[] = [
   { title: 'Choose the material', body: 'TPU flexes over the phone. PLA cannot, so the case automatically gets open button slots, a partial lip and a removal notch.', category: 'material' },
   { title: 'Make it yours', body: 'Pick your colours, then add a back pattern or a surface texture.', category: 'appearance' },
   { title: 'Precision fit and calibration', body: 'In Engineering mode, tune per-side clearances and print small calibration coupons before the full case.', category: 'fit', advanced: true, feature: 'engineering.precision-fit' },
-  { title: 'Check, then export', body: 'Checks run on every change. Export 3MF (multicolour) or STL and slice it in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Only a test print confirms the fit.', category: 'check', feature: 'export.stl' },
+  { title: 'Check, then export', body: 'Checks run on every change. Then download the ZIP with every printing file, or a single 3MF or STL, and open it in Bambu Studio, OrcaSlicer, PrusaSlicer or Cura. Only a test print confirms the fit.', category: 'check', feature: 'export.stl' },
 ];
-const PREVIEW_END: Step = { title: 'Keep designing', body: 'Your design saves in this browser as you work. Export opens with the official launch.', category: 'check' };
+const PREVIEW_END: Step = { title: 'Keep designing', body: 'Your design saves as you work. Downloads are closed at the moment.', category: 'check' };
 const currentSteps = () => [...ALL_STEPS.filter((s) => !s.feature || can(s.feature)), ...(can('export.stl') ? [] : [PREVIEW_END])];
 
 export function Onboarding() {

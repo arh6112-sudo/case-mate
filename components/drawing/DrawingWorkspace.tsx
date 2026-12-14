@@ -13,7 +13,7 @@ import { AlertTriangle, Loader2, X } from 'lucide-react';
 import type { Design } from '@/types/design';
 import type { DimensionDef, ViewId } from '@/types/drawing';
 import { useEditor } from '@/store/editor';
-import { useDrawing } from '@/store/drawing';
+import { sheetCategories, useDrawing } from '@/store/drawing';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { generateDimensions, dimsForFeature } from '@/engine/drawing/dimensions';
 import { composeDrawing, fmtScale, type PlacedDim } from '@/engine/drawing/compose';
@@ -29,7 +29,7 @@ import { DrawingCanvas, type CanvasHandle } from './DrawingCanvas';
 import { DrawingToolbar } from './DrawingToolbar';
 import { DimensionList } from './DimensionList';
 import { exportDrawing, type DrawingFormat } from './exportDrawing';
-import { requestExportAccess } from '@/store/paywall';
+import { waitForCurrentGeometry } from '@/components/panels/exportGuard';
 import { editComponent, useAssemblyView } from '@/store/assembly';
 import { applyDimensionEdit, useDimensionEdit } from '@/store/dimensionEdit';
 
@@ -164,20 +164,19 @@ export function DrawingWorkspace() {
   };
 
   const onExport = async (f: DrawingFormat) => {
-    if (!shownCtx) return;
-    const permit = await requestExportAccess(`drawing-${f}`);
-    if (!permit) return;
+    if (exporting) return;
     setExporting(f);
     try {
+      // always the current design: wait for a regeneration that is still running
+      const result = await waitForCurrentGeometry();
+      const st = useEditor.getState();
       const r = await exportDrawing(f, {
-        ctx: shownCtx, revision: proj!.revision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
-        settings: { convention: d.convention, showDims: d.showDims, dimCategories: d.dimCategories, show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
+        ctx: { design: st.design, phone: findPhone(st.design.phoneId), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
+        settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
         sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
       });
-      void permit.complete();
-      setToast(`${f.toUpperCase()} exported (${f === 'dxf' ? 'model space 1:1' : `scale ${fmtScale(r.scale)}`}, ${(r.bytes / 1024).toFixed(0)} KB)`);
+      if (r) setToast(`${f.toUpperCase()} exported (${f === 'dxf' ? 'model space 1:1' : `scale ${fmtScale(r.scale)}`}, ${(r.bytes / 1024).toFixed(0)} KB)`);
     } catch (e) {
-      void permit.cancel();
       setToast(`Export failed: ${(e as Error).message}`);
     } finally { setExporting(null); }
   };

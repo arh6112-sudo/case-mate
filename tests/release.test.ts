@@ -79,8 +79,10 @@ describe.each(STAGE_IDS.map((s) => [s]))('stage %i', (stage) => {
 
 describe('stage 0: public preview', () => {
   const s = at(0);
-  it('has no export, sharing or checkout', () => {
-    for (const f of FEATURES.filter((x) => x.id.startsWith('export.') || x.id.startsWith('commerce.') || x.id.startsWith('sharing.'))) expect(isAvailable(f.id, s), f.id).toBe(false);
+  it('has no sharing or checkout; downloads are open except files of unreleased tools', () => {
+    for (const f of FEATURES.filter((x) => x.id.startsWith('commerce.') || x.id.startsWith('sharing.'))) expect(isAvailable(f.id, s), f.id).toBe(false);
+    expect(FEATURES.filter((x) => x.id.startsWith('export.') && isAvailable(x.id, s)).map((x) => x.id).sort()).toEqual(['export.3mf', 'export.drawing', 'export.project', 'export.stl', 'export.visual']);
+    expect(isAvailable('multipart.export', s)).toBe(true);
   });
   it('offers 12 phones, 5 styles, the core materials and 6 patterns', () => {
     expect(builtinPhones.filter((p) => isDeviceAvailable(p.id, s))).toHaveLength(12);
@@ -125,9 +127,9 @@ describe('stage 0: public preview', () => {
 
 describe('stage 1: official launch', () => {
   const s = at(1);
-  it('opens STL and 3MF but no other format', () => {
-    expect((Object.keys(FORMAT_FEATURE) as ExportFormat[]).filter((f) => isAvailable(FORMAT_FEATURE[f], s))).toEqual(['stl', '3mf']);
-    for (const id of ['export.visual', 'export.project', 'export.drawing', 'export.calibration', 'export.phone-profile']) expect(isAvailable(id, s), id).toBe(false);
+  it('keeps every format of the preview; calibration prints and phone profiles stay with their unreleased tools', () => {
+    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) expect(isAvailable(FORMAT_FEATURE[f], s), f).toBe(true);
+    for (const id of ['export.calibration', 'export.phone-profile']) expect(isAvailable(id, s), id).toBe(false);
   });
   it('has 30+ phones; phones with estimated dimensions stay blocked for export until approved', () => {
     const open = builtinPhones.filter((p) => isDeviceAvailable(p.id, s));
@@ -148,19 +150,16 @@ describe('stage 1: official launch', () => {
 describe('multipart release assignment (owner, 2026-12-14)', () => {
   const mp = (components: Record<string, object> = {}) => ({ ...fresh(), assembly: { enabled: true, components } }) as Design;
   const approved = (stage: number, ids: string[]) => at(stage, { approvedFeatures: ids });
-  it('viewing is open in the preview; export (goal 1) and dimensions (goal 2) also need approval', () => {
+  it('viewing and export are open in the preview; dimensions need goal 2 and approval', () => {
     expect(feature('multipart.view').stage).toBe(0);
-    expect(feature('multipart.export').stage).toBe(1);
+    expect(feature('multipart.export')).toMatchObject({ stage: 0, readiness: 'ready' });
     expect(feature('multipart.dimensions').stage).toBe(2);
-    for (const id of ['multipart.export', 'multipart.dimensions']) expect(feature(id).readiness).toBe('needs-approval');
-    expect(isAvailable('multipart.view', at(0))).toBe(true);
-    expect(availability('multipart.export', at(1))).toBe('awaiting-approval');
-    // the preview never exports, shares or sells, even with every approval
-    const all = approved(0, ['multipart.view', 'multipart.export', 'multipart.dimensions']);
-    for (const id of ['multipart.export', 'multipart.dimensions', 'export.stl', 'export.3mf', 'sharing.links', 'commerce.subscriptions']) expect(isAvailable(id, all), id).toBe(false);
-    expect(isAvailable('multipart.export', at(1))).toBe(false);
-    expect(isAvailable('multipart.export', approved(1, ['multipart.export']))).toBe(true);
-    expect(isAvailable('multipart.export', at(1, { approvedFeatures: ['multipart.export'], disabledFeatures: ['multipart.view'] }))).toBe(false); // depends on view
+    expect(feature('multipart.dimensions').readiness).toBe('needs-approval');
+    for (const id of ['multipart.view', 'multipart.export']) expect(isAvailable(id, at(0)), id).toBe(true);
+    // the preview never shares or sells, even with every approval
+    const all = allApproved(0);
+    for (const id of ['multipart.dimensions', 'sharing.links', 'commerce.subscriptions']) expect(isAvailable(id, all), id).toBe(false);
+    expect(isAvailable('multipart.export', at(1, { disabledFeatures: ['multipart.view'] }))).toBe(false); // depends on view
     expect(isAvailable('multipart.dimensions', approved(1, ['multipart.view', 'multipart.dimensions']))).toBe(false);
     expect(isAvailable('multipart.dimensions', approved(2, ['multipart.view', 'multipart.dimensions']))).toBe(true);
     // advanced engineering inspection stays unassigned
@@ -203,7 +202,7 @@ describe('dimension corrections in the 2D viewer (owner decision 2026-12-14)', (
     expect(designViolations(compatibleCopy(d, off), off)).toEqual([]);
   });
   it('does not open the neighbouring features', () => {
-    for (const f of ['shell.thickness', 'shell.edges', 'camera.protection-shape', 'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'multipart.dimensions', 'engineering.advanced-mode', 'export.drawing']) expect(isAvailable(f, s), f).toBe(false);
+    for (const f of ['shell.thickness', 'shell.edges', 'camera.protection-shape', 'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'multipart.dimensions', 'engineering.advanced-mode']) expect(isAvailable(f, s), f).toBe(false);
     const cam = (o: object, combined: string[][] = []) => fresh({ camera: { adjust: 'individual', openings: { module: o }, combined } });
     for (const d of [cam({ protection: 1 }), cam({ surroundWidth: 2 }), cam({ shape: 'pill' }), cam({}, [['lens-1', 'lens-2']])]) expect(ids(d, s)).toEqual(['engineering.camera-openings']);
     expect(ids(fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, notch: false } } }), s)).toEqual(['engineering.construction']);
@@ -318,17 +317,18 @@ describe('the editor and the services enforce the release', () => {
     st().load(templates.find((t) => t.id === 'mag')!.build());
     expect(st().releaseReview).not.toBeNull();
   });
-  it('no download function writes a file at stage 0', async () => {
+  it('a format that is switched off cannot be written by any download function', async () => {
+    set(at(0, { disabledFeatures: FEATURES.filter((f) => f.id.startsWith('export.')).map((f) => f.id) }));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
-    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) await expect(exportDesign(fresh(), f), f).rejects.toThrow(FeatureLockedError);
+    for (const f of Object.keys(FORMAT_FEATURE) as ExportFormat[]) await expect(exportDesign(fresh(), f, async () => null), f).rejects.toThrow(FeatureLockedError);
     for (const f of FEATURES.filter((x) => x.id.startsWith('export.'))) expect(() => saveBlob('x', 'x', 'text/plain', f.id), f.id).toThrow(FeatureLockedError);
     await expect(exportGeometry(fresh(), 'export.stl')).rejects.toThrow(FeatureLockedError);
     await expect(exportCalibrationGeometry(fresh(), {} as never)).rejects.toThrow(FeatureLockedError);
     expect(create).not.toHaveBeenCalled();
     create.mockRestore();
   });
-  it('at launch, locked features and unverified phones still cannot be exported', async () => {
-    set(at(1));
+  it.each([0, 1])('at stage %i, locked features and unverified phones cannot be exported', async (stage) => {
+    set(at(stage));
     await expect(exportGeometry(withParams({ edgeShape: 'flat' }), 'export.stl')).rejects.toThrow(FeatureLockedError);
     await expect(exportGeometry(fresh({ phoneId: 'samsung-galaxy-s25-ultra' }), 'export.3mf')).rejects.toThrow(/files for printing are not released/);
   });
