@@ -163,7 +163,7 @@ export function ComponentsPanel() {
   if (!multipartAllowed('multipart.view')) return null;
   const partsOf = (id: string) => (geometry?.parts ?? []).filter((p) => p.printable && (id === 'main-body' ? !p.componentId : p.componentId === id));
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[84px] z-20 flex justify-center px-3">
+    <div className="pointer-events-none absolute inset-x-0 top-[106px] z-20 flex justify-center px-3 lg:top-[84px]">
       <div className="pointer-events-auto w-[min(380px,100%)]">
         <button onClick={() => setOpen(!open)} aria-expanded={open}
           className="glass mx-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium">
