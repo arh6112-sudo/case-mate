@@ -50,7 +50,7 @@ export function DesignCard({ item, view, busy, on }: { item: LibraryItem; view: 
   const spinner = busy && <Loader2 size={15} className="shrink-0 animate-spin" />;
   if (view === 'list') {
     return (
-      <li data-testid="design-card" data-place={item.place} className="glass relative flex items-center gap-3 rounded-[20px] p-2.5 focus-within:z-20">
+      <li data-testid="design-card" data-place={item.place} className="glass relative flex items-center gap-3 rounded-[20px] p-2.5 focus-within:z-20 has-[[role=menu]]:z-20">
         <button type="button" onClick={() => on.open(item)} disabled={busy} className="flex min-w-0 flex-1 items-center gap-4 text-left">
           <Picture item={item} className="h-14 w-[74px] shrink-0 rounded-xl" />
           <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{item.name}</span><span className="block truncate text-[12.5px] ink-3">{about}</span></span>
@@ -61,7 +61,7 @@ export function DesignCard({ item, view, busy, on }: { item: LibraryItem; view: 
     );
   }
   return (
-    <li data-testid="design-card" data-place={item.place} className="glass relative rounded-[24px] focus-within:z-20">
+    <li data-testid="design-card" data-place={item.place} className="glass relative rounded-[24px] focus-within:z-20 has-[[role=menu]]:z-20">
       <button type="button" onClick={() => on.open(item)} disabled={busy} className="block w-full overflow-hidden rounded-[24px] text-left">
         <Picture item={item} className="aspect-[4/3] w-full" />
         <span className="block p-4 pr-12">
