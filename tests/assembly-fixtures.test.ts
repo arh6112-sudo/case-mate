@@ -15,7 +15,8 @@ import { QUALITY, prism } from '@/engine/geometry/shapes';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { resolveCameraLayout } from '@/engine/camera/layout';
 import { fitCoupons } from '@/engine/assembly/coupons';
-import { armStrip, cameraPiece, cornerGauge, cornerPiece, frameTest, keyPiece, portPiece } from '@/engine/assembly/testPieces';
+import { armStrip, cameraPiece, cornerGauge, cornerPiece, dropToBed, frameTest, keyPiece, portPiece } from '@/engine/assembly/testPieces';
+import { twoPieceMeshes, twoPieceSample } from '@/engine/assembly/twoPiece';
 import { packageFromMeshes } from '@/services/multipartExport';
 import { toBinarySTL } from '@/engine/export/stl';
 import { createDefaultDesign } from '@/data/defaults';
@@ -86,6 +87,7 @@ describe('physical test pieces', () => {
     const arms = { ...multi('samsung-galaxy-s25', 'pla'), construction: { ...createDefaultDesign().construction, retention: 'spring-arms' as const } };
     keep('4_PLA_Retention/D2_spring_arm_PLA.stl', armStrip(wasm, input(arms, 'final')), { id: 'D2', what: 'Experimental: one spring arm, Galaxy S25 (no phone needed)', material: 'PLA', clearance: '-' });
     keep('4_PLA_Retention/D3_frame_with_arms_Galaxy_S25_PLA.stl', frameTest(wasm, input(arms, 'final')), { id: 'D3', what: 'Experimental: full frame with spring arms, Galaxy S25', material: 'PLA', clearance: '0.30' });
+    keep('4_PLA_Retention/D4_frame_corner_lips_Galaxy_S25_PETG.stl', frameTest(wasm, input(multi('samsung-galaxy-s25', 'petg'), 'final')), { id: 'D4', what: 'Full frame with lips around the corners, Galaxy S25', material: 'PETG', clearance: '0.25' });
     for (const [i, [phoneId, label]] of ([['samsung-galaxy-s25', 'Galaxy_S25'], ['samsung-galaxy-s26', 'Galaxy_S26'], ['apple-iphone-12', 'iPhone_12']] as const).entries()) {
       const inp = input(multi(phoneId, 'pla'), 'final');
       const o = keep(`4_PLA_Retention/D1-${i + 1}_frame_${label}_PLA.stl`, frameTest(wasm, inp), { id: `D1-${i + 1}`, what: `Full frame with fixed end lips, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: resolveConstruction(inp.design, inp.phone, inp.material).dims.cx.toFixed(2) });
@@ -107,6 +109,18 @@ describe('physical test pieces', () => {
     for (const [i, openings] of ([undefined, usb] as const).entries())
       keep(`5_Camera_Keys_Port/G1-${i + 1}_port_Galaxy_S25_Ultra_PETG.stl`, portPiece(wasm, input(createDefaultDesign({ phoneId: 'samsung-galaxy-s25-ultra', materialId: 'petg', ...(openings ? { openings } : {}) }), 'final'), i + 1),
         { id: `G1-${i + 1}`, what: `Charging port, ${i ? 'larger' : 'standard'} opening, Galaxy S25 Ultra`, material: 'PETG', clearance: i ? '1.40 x 1.20' : '0.80 x 0.60' });
+  }, 120000);
+
+  it('H: experimental two-piece case for the phones a one-piece PLA case cannot hold', async () => {
+    const wasm = await wasmP;
+    const air = twoPieceSample(wasm, input(createDefaultDesign({ phoneId: 'apple-iphone-air', materialId: 'pla' }), 'final'));
+    keep('6_Two_Piece_PLA/H1-1_body_top_iPhone_Air_PLA.stl', dropToBed(air.body), { id: 'H1', what: 'Experimental: cap and top of the body, iPhone Air (no phone needed)', material: 'PLA', clearance: '0.15' });
+    keep('6_Two_Piece_PLA/H1-2_cap_iPhone_Air_PLA.stl', dropToBed(air.cap));
+    for (const [i, [phoneId, label]] of ([['apple-iphone-air', 'iPhone_Air'], ['samsung-galaxy-s25-edge', 'Galaxy_S25_Edge']] as const).entries()) {
+      const t = twoPieceMeshes(wasm, input(createDefaultDesign({ phoneId, materialId: 'pla' }), 'final'));
+      keep(`6_Two_Piece_PLA/H${i + 2}-1_body_${label}_PLA_needs_supports.stl`, dropToBed(t.body), { id: `H${i + 2}`, what: `Experimental: complete two-piece case, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: '0.30' });
+      keep(`6_Two_Piece_PLA/H${i + 2}-2_cap_${label}_PLA_needs_supports.stl`, dropToBed(t.cap));
+    }
   }, 120000);
 
   it.runIf(WRITE)('writes the kit', () => {

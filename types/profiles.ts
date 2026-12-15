@@ -94,6 +94,11 @@ export const cameraSchema = z.object({
   layout: z.enum(['island', 'rings']).optional(),
   /** height of the island plate when the lens rings stand higher (defaults to bump - 0.6) */
   plateau: z.number().nonnegative().optional(),
+  /**
+   * height of the lens cover glass above the flat back, as a separate reference from the island (plateau) and the lens
+   * rings (bump). Only recorded when a drawing or measurement gives it; the geometry protects to the highest of the three.
+   */
+  glass: z.number().nonnegative().optional(),
 });
 
 /**
