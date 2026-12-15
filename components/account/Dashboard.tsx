@@ -55,7 +55,7 @@ export function Dashboard({ user }: { user: AccountUser }) {
     setHistory(h.status === 'fulfilled' ? h.value ?? [] : []);
     setComplete(!(h.status === 'fulfilled' && h.value === null));
     setHistoryError(h.status === 'rejected' ? (h.reason as Error).message : null);
-    if (d.status === 'fulfilled') { setSavedName(d.value); setName(d.value ?? ''); }
+    if (d.status === 'fulfilled') { setSavedName(d.value); setName((typed) => typed || (d.value ?? '')); }
   }, [user.id]);
   useEffect(() => { void load(); }, [load]);
 
