@@ -1,0 +1,34 @@
+# Slicer results
+
+2026-12-15. The test pieces and example packages were really opened and sliced, by command line. Nobody has gone through their layers on screen; the
+[checklist](SLICER-CHECKLIST.md) is for that. Colours and filament numbers of the 3MF files were checked separately in the programs' own windows: [SLICERS.md](../SLICERS.md).
+The packages checked here still had the previous form of the 3MF file. Nothing was printed.
+
+| Slicer | Used for | Settings |
+|---|---|---|
+| PrusaSlicer 2.8.1 | 44 test pieces, 4 example packages | 0.4 mm nozzle, 0.2 mm layers; test pieces 4 walls and 100 % infill, packages 3 walls and 15 % |
+| OrcaSlicer 2.5.4 | the same | Bambu Lab X1 Carbon, 0.20 mm Standard, PLA Basic for every file |
+| Bambu Studio 2.9.2 | import of the 4 packages | command-line slicing fails on this computer (error −100); slicing in its window works, see SLICERS.md |
+| Cura | – | not installed, not checked |
+
+## Result
+
+| Check | Test pieces | Example packages |
+|---|---|---|
+| Opens, closed surface, no repair needed | 44 of 44 | all STL and 3MF files |
+| One body per part, none floating | 44 of 44 | yes |
+| Size in mm as designed | yes | yes |
+| Slices without error | 44 of 44, both slicers | 4 of 4, both slicers |
+| Warning about stability or missing support (PrusaSlicer) | none; H2 and H3 sliced with supports | one, see below |
+| Fits the plate (256 × 256 mm) | yes | yes |
+
+## Findings
+
+* **Camera test pieces** first stood on the rim, and PrusaSlicer warned about bridges in the air. They are now turned over and need no supports.
+* **iPhone 17 Pro Max package** (TPU body, PLA contour): "low bed adhesion" for the contour and for the small second-colour pieces. Use a brim on the contour.
+* **Supports cost plastic.** A one-piece case with a raised camera rim stands on that rim, and the space under the back is filled with supports. iPhone 16, one piece: 19.7 cm³
+  without and 25.3 cm³ with supports (+28 %). Two-piece case for the iPhone Air: body 30.3 cm³ with supports, 20.1 cm³ the part itself. Separate camera parts avoid this,
+  because the body then lies flat.
+* Weights from OrcaSlicer are for PLA, also where the part is meant for PETG or TPU.
+
+Filament of the four packages in OrcaSlicer: Galaxy S25 24.1 g, Galaxy S25 Ultra 29.9 g, Galaxy S26 Ultra 29.0 g, iPhone 17 Pro Max 26.9 g.

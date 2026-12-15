@@ -299,7 +299,7 @@ test.describe('camera editing', () => {
     await waitGeometry(page);
     expect(await store(page, `(s) => s.design.camera`)).toMatchObject({ adjust: 'individual', openings: { 'lens-1': { clearance: 0.9 } } });
     await openCategory(page, 'Export');
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('[data-panel="category"]').getByRole('button', { name: /^Project file/ }).click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-project').click()]);
     const json = JSON.parse(new TextDecoder().decode(await downloadBytes(dl)));
     expect(json.design.camera.openings['lens-1'].clearance).toBe(0.9);
   });

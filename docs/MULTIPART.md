@@ -159,8 +159,8 @@ a conflicting design cannot be exported. Real defects fixed in `engine/camera/la
 ## Retention in rigid materials
 
 A rigid lip holds only by what it reaches beyond the fit gap. `mech-hold` refuses PLA export for iPhone Air and Galaxy S25
-Edge. Where less than 0.15 mm would remain, the engine now builds spring arms into the side walls if there is room.
-Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
+Edge. PLA, ABS and ASA have the lip on the two straight ends only; spring arms are an experimental option.
+Numbers, alternatives and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 
 ## Tests
 
@@ -185,8 +185,7 @@ Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 * `tests/spring-arms.test.ts`, `tests/drawing-edit-types.test.ts`, `tests/samsung-sheets.test.ts`: PLA arms, each kind of 2D edit,
   Samsung profiles against the drawings.
 
-Not tested: opening the files in a slicer (Bambu Studio / PrusaSlicer / Orca are not installed on the development
-machine), and anything physical.
+Slicers: [SLICER-RESULTS.md](physical-testing/SLICER-RESULTS.md). Not tested: anything physical.
 
 Results on 2026-12-14: 1062 unit tests passed, 0 failed, 3 skipped (opt-in fixture writers). Browser: camera audit 3 of 3
 on the default build, `multipart.spec` on the full-stage and the default build.
@@ -203,7 +202,7 @@ product must keep saying that the fit has not been physically tested.
 
 ## Limitations
 
-* No physical print, no slicer check.
+* No physical print.
 * Edge radii per part are not adjustable.
 * Galaxy S26 Ultra: the outer ring column joins the main opening, so there is no separate secondary contour.
 * Individual lens rings exist only where lenses are ≥ 3 mm apart (separate-lens mode).
