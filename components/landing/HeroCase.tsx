@@ -5,8 +5,9 @@ import type { EngineResult } from '@/types/engine';
 import type { Design } from '@/types/design';
 import { generateGeometry } from '@/services/geometryClient';
 import { findMaterial, findPhone } from '@/data/registry';
+import { load } from '@/services/load';
 
-const CaseScene = dynamic(() => import('@/components/editor/CaseScene'), { ssr: false });
+const CaseScene = dynamic(() => load(() => import('@/components/editor/CaseScene')), { ssr: false });
 
 const VIEW = { showPhone: true, exploded: false, wireframe: false, autoRotate: true, printPreview: false, showHelpers: false };
 

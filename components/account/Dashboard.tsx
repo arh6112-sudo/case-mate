@@ -152,7 +152,7 @@ export function Dashboard({ user }: { user: AccountUser }) {
         </Panel>}
 
         <Panel title="Email address">
-          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void mail.run(async () => { await changeEmail(email); setEmail(''); return 'We have sent a confirmation link. Your address changes after you open it. You may have to confirm in both your old and your new inbox.'; }); }}>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void mail.run(async () => { await changeEmail(email); setEmail(''); return 'We have sent a confirmation link to your old and your new address. Your address changes after you open both.'; }); }}>
             <p className="break-words text-[13px] ink-2">{user.email}{user.newEmail && <> · waiting for confirmation: <b className="text-[var(--ink)]">{user.newEmail}</b></>}</p>
             <Field label="New email address" icon={<Mail size={15} />} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" disabled={mail.busy || !/^\S+@\S+\.\S+$/.test(email.trim())}>Change email</Button>

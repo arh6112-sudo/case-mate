@@ -57,10 +57,11 @@ function BrowserSettings() {
 }
 
 export default function AccountPage() {
-  const { status, recovery, linkError, user } = useAuth();
+  const { status, recovery, linkError, linkHalf, user } = useAuth();
   if (recovery && user) return <PageShell title="Account"><NewPassword /></PageShell>;
   return (
     <PageShell title={status === 'user' ? 'Your account' : 'Account'} subtitle={status === 'guest' ? 'Save your designs online and open them on every device. You can use the studio without an account, too.' : undefined}>
+      {linkHalf && <div className="mb-6"><Message ok>Confirmed. One more step: open the link we sent to your other address, then the change is complete.</Message></div>}
       {linkError && <div className="mb-6"><Message ok={false}>{linkError}</Message></div>}
       {status === 'loading' && <p role="status" className="mb-6 flex items-center gap-2 text-[14px] ink-2"><Loader2 size={16} className="animate-spin" />Loading</p>}
       {status === 'user' && user && <><Dashboard key={user.id} user={user} /><div className="mt-4 empty:hidden"><BillingSection /></div></>}

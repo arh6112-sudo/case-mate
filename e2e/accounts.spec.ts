@@ -12,12 +12,13 @@ import { monitor, openCategory, store, waitGeometry } from './helpers';
 
 test.skip(process.env.E2E_RELEASE !== 'accounts', 'needs E2E_RELEASE=accounts and a build with the stand-in URL');
 
-const SB = 'http://127.0.0.1:4399';
+const SB_PORT = process.env.E2E_SUPABASE_PORT ?? '4399';
+const SB = `http://127.0.0.1:${SB_PORT}`;
 const PASS = 'correct horse battery';
 const SHOTS = join(__dirname, '..', 'docs', 'release', 'screenshots', 'accounts');
 let server: ChildProcess;
 async function startServer(migrations = '') {
-  server = spawn(process.execPath, [join(__dirname, 'supabase-stub.mjs'), '4399'], { env: { ...process.env, ...(migrations ? { STUB_MIGRATIONS: migrations } : {}) }, stdio: 'pipe' });
+  server = spawn(process.execPath, [process.env.E2E_SUPABASE ?? join(__dirname, 'supabase-stub.mjs'), SB_PORT], { env: { ...process.env, ...(migrations ? { STUB_MIGRATIONS: migrations } : {}) }, stdio: 'pipe' });
   await new Promise<void>((ok, no) => { server.stdout!.on('data', (d) => String(d).includes('stand-in') && ok()); server.on('exit', (c) => no(new Error(`stand-in ended: ${c}`))); server.stderr!.on('data', (d) => process.stderr.write(d)); });
 }
 test.afterEach(() => { server?.removeAllListeners('exit'); server?.kill(); });
@@ -265,7 +266,12 @@ test('accounts: downloads are listed; email, password and deleting the account',
 
   await page.getByLabel('New email address').fill('lovelace@example.com'); await page.getByRole('button', { name: 'Change email' }).click();
   await expect(page.getByText('We have sent a confirmation link')).toBeVisible();
-  await page.goto(SB + (await lastMail('email_change')).path);
+  // the real server wants a confirmation from the old and the new inbox, the stand-in sends one link
+  const links = ((await fetch(`${SB}/__emails`).then((r) => r.json())) as { type: string; path: string }[]).filter((m) => m.type === 'email_change');
+  for (const [i, l] of links.entries()) {
+    await page.goto(SB + l.path);
+    if (i < links.length - 1) { await expect(page.getByText('One more step: open the link we sent to your other address')).toBeVisible(); await expect(page.getByTestId('account-email')).toHaveText('ada@example.com'); }
+  }
   await expect(page.getByTestId('account-email')).toHaveText('lovelace@example.com');
   await page.getByLabel('Current password').fill('wrong one'); await page.getByLabel('New password').fill('a completely new one');
   await page.getByRole('button', { name: 'Change password' }).click();

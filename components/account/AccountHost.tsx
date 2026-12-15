@@ -7,7 +7,7 @@ import { startAuth, useAuth } from '@/store/auth';
 export function AccountHost() {
   const router = useRouter();
   const path = usePathname();
-  const needsPage = useAuth((s) => s.recovery || !!s.linkError);
+  const needsPage = useAuth((s) => s.recovery || !!s.linkError || s.linkHalf);
   useEffect(() => { void startAuth(); }, []);
   // a new password is chosen on the account page, wherever the link led
   useEffect(() => { if (needsPage && !path?.startsWith('/account')) router.replace('/account'); }, [needsPage, path, router]);

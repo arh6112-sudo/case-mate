@@ -21,9 +21,10 @@ import { StatusBar } from '@/components/toolbar/StatusBar';
 import { CATEGORIES, CATEGORY_TITLE, CategoryPanel } from '@/components/panels/CategoryPanels';
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel';
 import { Viewport } from './Viewport';
+import { load } from '@/services/load';
 
 // the 2D drawing workspace is only loaded when it is first shown
-const DrawingWorkspace = dynamic(() => import('@/components/drawing/DrawingWorkspace').then((m) => m.DrawingWorkspace), { ssr: false });
+const DrawingWorkspace = dynamic(() => load(() => import('@/components/drawing/DrawingWorkspace')).then((m) => m.DrawingWorkspace), { ssr: false });
 
 const RAIL_W = 72;
 const RIGHT_W = 310;

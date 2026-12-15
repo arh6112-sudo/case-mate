@@ -32,7 +32,8 @@ export async function waitGeometry(page: Page, timeout = 120_000) {
 export async function openStudio(page: Page, opts: { advanced?: boolean; fresh?: boolean } = {}) {
   if (opts.fresh !== false) {
     // start from a clean browser state (no autosave restore)
-    await page.goto('/');
+    // not from the home page: Firefox reports the 3D scripts it was still loading there as failed when the page is left
+    await page.goto('/icon.svg');
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('casestudio.onboarded', '1'); });
   }
   await page.goto('/studio?debug');
