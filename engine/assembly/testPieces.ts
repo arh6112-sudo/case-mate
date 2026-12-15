@@ -14,6 +14,8 @@ import type { EngineInput, MeshData } from '@/types/engine';
 import { meshBounds, transformMesh } from '../export/multipart';
 
 const onBed = (m: MeshData): MeshData => { const b = meshBounds(m); return transformMesh(m, [1, 0, 0, 0, 1, 0, 0, 0, 1, -(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]); };
+/** half a turn about the y axis (a rotation, so the faces keep their orientation) */
+const turnOver = (m: MeshData): MeshData => transformMesh(m, [-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0]);
 const build = (wasm: Wasm, input: EngineInput) => {
   const { design, phone, material, printer } = input;
   const { resolved, dims } = resolveConstruction(design, phone, material);
@@ -49,8 +51,9 @@ export function cameraPiece(wasm: Wasm, input: EngineInput, margin = 7): MeshDat
     const { b } = build(wasm, input);
     const pts = resolveCameraLayout(design, phone, material, printer).openings.flatMap((o) => o.surround?.outline ?? o.outline);
     const xs = pts.map(([u]) => -u), ys = pts.map(([, v]) => v);
-    // up to the floor level only: the side walls are left out, so the piece lies flat against the phone's back
-    return manufacturingMesh(b.combined.intersect(box(wasm, [Math.min(...xs) - margin, Math.min(...ys) - margin, -40], [Math.max(...xs) + margin, Math.max(...ys) + margin, 0])));
+    // up to the floor level only: the side walls are left out, so the piece lies flat against the phone's back. Printed
+    // turned over (inner face on the bed, rim up): it needs no support, unlike the one-piece case, whose rim stands below its back
+    return turnOver(manufacturingMesh(b.combined.intersect(box(wasm, [Math.min(...xs) - margin, Math.min(...ys) - margin, -40], [Math.max(...xs) + margin, Math.max(...ys) + margin, 0]))));
   }));
 }
 
