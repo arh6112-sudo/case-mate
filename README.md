@@ -33,7 +33,7 @@ npm run dev          # http://localhost:3000
 
 ### Local mode vs. cloud mode
 
-Out of the box everything runs in the browser: projects, autosave and custom profiles live in `localStorage`, and no account is needed. To enable accounts and cloud projects, copy `.env.example` to `.env.local`, create a Supabase project, run `supabase/migrations/001_projects.sql`, enable the email (magic-link) provider and fill in `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`. When signed in, Save writes to the `projects` table (row-level security restricts rows to their owner); otherwise it falls back to local storage.
+Out of the box everything runs in the browser: projects, autosave and custom profiles live in `localStorage`, and no account is needed. To enable accounts and cloud projects, copy `.env.example` to `.env.local`, fill in `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` and set up Supabase as described in [docs/ACCOUNTS.md](docs/ACCOUNTS.md). When signed in, designs save to the account by themselves (row-level security restricts rows to their owner); otherwise they stay in the browser.
 
 ## Deploying (Cloudflare)
 

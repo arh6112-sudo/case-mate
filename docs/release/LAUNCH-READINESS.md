@@ -48,7 +48,7 @@ Live payments are off. One package counts as one export (proposed, not approved)
 ## External blockers
 
 - **Owner decisions:** limited / complete access, counting rules, quota reset, rewards (OWNER-DECISIONS B).
-- **Accounts and credentials:** Supabase migrations 001 to 005 and Edge Functions, Stripe, e-mail sender, campaign link (C).
+- **Accounts and credentials:** Supabase migration 006 and email delivery (docs/ACCOUNTS.md), migrations 004 and 005 for paid features and Edge Functions, Stripe, e-mail sender, campaign link (C).
 - **Legal:** business details, VAT, texts approved by a lawyer (D). The pages exist; that does not make the site compliant.
 - **Physical:** test prints, six Samsung phones, part fit, slicer check (E).
 

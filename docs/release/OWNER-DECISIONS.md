@@ -119,7 +119,7 @@ The pages under `/legal/*` (imprint, privacy, terms, subscription, cancellation 
 - **VAT**: registration, OSS for EU consumers, whether prices include VAT, Stripe Tax or equivalent.
 - **Digital content**: approve the consent wording (`CHECKOUT_CONSENT` in `data/commerce/legal.ts`). The checkbox is in the plans dialog, the server refuses checkout without it, and the version is stored on the Stripe session. Also needed: contract confirmation e-mail, withdrawal information and model form.
 - **Subscriptions**: renewal and cancellation terms (cancellation through the Stripe Customer Portal from the account page), refund rules. Refunds are manual in Stripe; the webhook does not process them.
-- **Privacy policy** with processors (Supabase, Stripe, Cloudflare, e-mail provider). Account data export and account deletion have **no self-service implementation**; the process (by e-mail to the contact address) must be decided.
+- **Privacy policy** with processors (Supabase, Stripe, Cloudflare, e-mail provider). Users can delete their account on `/account` (after migration 006, [../ACCOUNTS.md](../ACCOUNTS.md)); every design can be downloaded as a project file. Storage periods, and what happens to payment records when an account is deleted, must be decided.
 - **Crowdfunding**: platform terms, reward delivery, what happens if a goal is not reached.
 
 ## E. Physical verification required

@@ -70,6 +70,11 @@ export function restoreVersion(v: Version): Design | null {
   return r.success ? r.data : null;
 }
 
+/** Versions of projects that belong to an account (their ids are UUIDs) leave this browser when the account signs out. */
+export function forgetAccountVersions() {
+  for (const k of Object.keys(localStorage)) if (/^casestudio\.history\.[0-9a-f]{8}-[0-9a-f]{4}-/.test(k)) localStorage.removeItem(k);
+}
+
 export function deleteVersion(projectId: string, id: string) {
   write(projectId, listVersions(projectId).filter((v) => v.id !== id));
 }

@@ -7,11 +7,11 @@ Pushing to `main` builds and deploys the site through Cloudflare (`https://case-
 1. All tests pass on the integration branch; `node node_modules/next/dist/bin/next build` succeeds.
 2. In the Cloudflare build variables, `NEXT_PUBLIC_RELEASE_STAGE` is **not set**.
 3. Merge to `main` and push.
-4. On the live site, check: the studio opens, the "Public preview" label shows, the 2D view opens, Download ZIP on `/export` is locked, `/admin` shows nothing without an administrator account.
+4. On the live site, check: the studio opens, the "Public preview" label shows, the 2D view opens, a download on `/export` works, `/admin` shows nothing without an administrator account.
 
 No Supabase or Stripe setup is needed for this. Without a release state on the server the site stays in the preview.
 
-What changes for visitors of the current site: downloads are closed until the official launch. Saved projects stay; projects with locked features open read-only.
+What changes for visitors of the current site: downloads are open and free, and people can sign up and save designs online (setup: [../ACCOUNTS.md](../ACCOUNTS.md)). Saved projects stay; projects with locked features open read-only.
 
 ## Official launch (stage 1)
 

@@ -9,7 +9,7 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | Id | Feature | Implementation | Release rule | Preview | Launch | Action | Plan access | Routes / UI | Backend | Depends on | Sources | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | studio.design | 3D design studio | full | ready | available | available | keep-active | any | /studio, StudioShell | – | – | components/editor/StudioShell.tsx, store/editor.ts | tests/release.test.ts, e2e/preview.spec.ts, tests/store.test.ts |
-| projects.local | Saved designs | full | ready | available | available | keep-active | any | /projects, TopBar save | projects table | – | services/projects.ts, hooks/useAutosave.ts | e2e/preview.spec.ts |
+| projects.local | Saved designs | full | ready | available | available | keep-active | any | /projects, /account, TopBar save | projects table, supabase/migrations/006_accounts.sql | – | store/sync.ts, services/projects.ts, services/cloudProjects.ts, services/auth.ts | e2e/preview.spec.ts, tests/cloud-sync.test.ts, tests/accounts-sql.test.ts, e2e/accounts.spec.ts |
 | catalog.preview | Preview phones | full | ready | available | available | keep-active | any | /phones, Phone panel | – | – | data/release/devices.ts | tests/release.test.ts, tests/launch-catalog.test.ts |
 | styles.basic | Case styles | full | ready | available | available | keep-active | any | Style panel | – | – | data/case-styles/index.ts, components/panels/CategoryPanels.tsx | tests/geometry.test.ts |
 | appearance.colours | Colours and finishes | full | ready | available | available | keep-active | any | Colours panel | – | – | components/panels/CategoryPanels.tsx | e2e/preview.spec.ts |
@@ -18,8 +18,14 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | textures.basic | Surface textures | full | ready | available | available | keep-active | any | Patterns panel | – | – | components/panels/controls.tsx | tests/release.test.ts |
 | validation.basic | Printability check | full | ready | available | available | keep-active | any | Checks panel, StatusBar | – | – | engine/validation/validate.ts, engine/validation/exportBlockers.ts | tests/v2.test.ts |
 | printers.selection | Printer selection | full | ready | available | available | keep-active | any | /printers, Printer panel | – | – | components/panels/AdvancedPanels.tsx, data/printers/index.ts | tests/release.test.ts |
+| export.stl | STL export | full | ready | available | available | keep-active | any | /export, Export panel | authorize_export (metered only) | – | engine/export/stl.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/exports.spec.ts |
+| export.3mf | Multicolour 3MF export | full | ready | available | available | keep-active | any | /export, Export panel | authorize_export (metered only) | – | engine/export/threemf.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/exports.spec.ts |
+| export.visual | OBJ, GLB and PNG export | full | ready | available | available | keep-active | any | /export, Export panel | – | – | services/download.ts, engine/export/glb.ts, engine/export/obj.ts | tests/release.test.ts, tests/exporters.test.ts, e2e/exports.spec.ts |
+| export.project | Project file export | full | ready | available | available | keep-active | any | /export, Export panel | – | – | engine/export/project.ts | tests/release.test.ts, tests/exporters.test.ts, e2e/exports.spec.ts |
+| export.drawing | Drawing export | full | ready | available | available | keep-active | any | /export, Export panel, 2D viewer | – | engineering.drawing-2d | components/drawing/exportDrawing.ts | tests/release.test.ts, tests/drawing-export.test.ts, e2e/exports.spec.ts |
 | engineering.drawing-2d | 2D engineering viewer | full | ready | available | available | keep-active | any | TopBar 3D / 2D / Split, Views, Dimensions | – | – | components/drawing/DrawingWorkspace.tsx, engine/drawing/dimensions.ts | tests/release.test.ts, tests/drawing.test.ts, e2e/preview.spec.ts |
 | multipart.view | Separate case parts | full | ready | available | available | keep-active | any | Parts panel, Exploded view | – | – | services/multipartAccess.ts, components/panels/ComponentsPanel.tsx, engine/assembly | tests/release.test.ts, tests/assembly.test.ts, e2e/multipart.spec.ts |
+| multipart.export | Separate part files | full | ready | available | available | keep-active | any | /export, Export panel, Parts panel downloads | authorize_export (metered only) | multipart.view | services/multipartExport.ts, engine/export/multipart.ts | tests/release.test.ts, tests/assembly-export.test.ts, tests/billing.test.ts |
 
 ## 1. Official launch ($5,000)
 
@@ -28,10 +34,7 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | catalog.launch | 30+ phones | full | ready | coming-soon | available | keep-active | any | /phones, Phone panel | – | – | data/release/devices.ts | tests/release.test.ts, tests/launch-catalog.test.ts |
 | materials.additional | ABS, ASA and Nylon | full | ready | coming-soon | available | keep-active | any | Material panel | – | – | data/materials/index.ts | tests/construction.test.ts |
 | patterns.extended | More back patterns | full | ready | coming-soon | available | keep-active | any | Patterns panel | – | – | engine/geometry/patterns.ts | tests/release.test.ts |
-| export.stl | STL export | full | ready | coming-soon | available | keep-active | any | /export, Export panel | authorize_export | – | engine/export/stl.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/launch.spec.ts |
-| export.3mf | Multicolour 3MF export | full | ready | coming-soon | available | keep-active | any | /export, Export panel | authorize_export | – | engine/export/threemf.ts, services/download.ts | tests/export.test.ts, tests/qa-export.test.ts, e2e/launch.spec.ts |
-| commerce.subscriptions | Subscriptions and export credits | blocked | needs-approval | coming-soon | awaiting-approval | implement | any | /pricing, /account | create-checkout, stripe-webhook, authorize_export | – | services/billing.ts, data/commerce/plans.ts, supabase/migrations/005_commerce.sql | tests/billing.test.ts, tests/sql.test.ts |
-| multipart.export | Separate part files | full | needs-approval | coming-soon | awaiting-approval | lock | any | Parts panel downloads | authorize_export | multipart.view | services/multipartExport.ts, engine/export/multipart.ts | tests/release.test.ts, tests/assembly-export.test.ts, tests/billing.test.ts |
+| commerce.subscriptions | Subscriptions and export purchases | blocked | needs-approval | coming-soon | awaiting-approval | implement | any | /pricing, /account | create-checkout, stripe-webhook, authorize_export | – | services/billing.ts, data/commerce/plans.ts, supabase/migrations/005_commerce.sql | tests/billing.test.ts, tests/sql.test.ts |
 
 ## 2. Advanced customization ($7,000)
 
@@ -122,9 +125,6 @@ Availability is shown for the public preview (stage 0) and for the official laun
 | projects.history | Version history | full | needs-approval | unassigned | unassigned | owner-decision | any | TopBar history | – | – | services/history.ts, components/editor/HistoryDialog.tsx | tests/release.test.ts |
 | materials.custom | Custom materials | full | needs-approval | unassigned | unassigned | owner-decision | any | – | – | – | data/registry.ts | tests/release.test.ts |
 | reports.cost | Cost estimate | full | needs-approval | unassigned | unassigned | owner-decision | any | Export panel | – | – | engine/cost.ts, components/panels/AdvancedPanels.tsx | tests/release.test.ts |
-| export.visual | OBJ, GLB and PNG export | full | needs-approval | unassigned | unassigned | owner-decision | any | Export panel | – | – | services/download.ts | tests/release.test.ts |
-| export.project | Project file export | full | needs-approval | unassigned | unassigned | owner-decision | any | Export panel | – | – | engine/export/project.ts | tests/release.test.ts |
-| export.drawing | Drawing export | full | needs-approval | unassigned | unassigned | owner-decision | any | 2D viewer | – | engineering.drawing-2d | components/drawing/exportDrawing.ts | tests/release.test.ts |
 | export.calibration | Calibration export | full | needs-approval | unassigned | unassigned | owner-decision | any | – | – | engineering.calibration | components/panels/AdvancedPanels.tsx | tests/release.test.ts |
 | export.phone-profile | Phone profile export | full | needs-approval | unassigned | unassigned | owner-decision | any | – | – | devices.custom | app/phones/new/page.tsx | tests/release.test.ts |
 | sharing.links | Design sharing | none | not-implemented | not-implemented | not-implemented | preserve | any | – | – | – | – | – |

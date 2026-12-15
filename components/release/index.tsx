@@ -15,6 +15,7 @@ import { useEditor } from '@/store/editor';
 import { loadRelease, showComingSoon, useRelease } from '@/store/release';
 import { Badge, Button, IconButton, cx } from '@/components/glass-ui';
 import { Modal } from '@/components/glass-ui/Modal';
+import { isStored } from '@/store/sync';
 
 /** "Goal 2 · $7,000"; null when the plan does not schedule the feature. */
 export function goalLabel(f: FeatureDef): string | null {
@@ -146,11 +147,9 @@ export function ReleaseReview() {
   useEffect(() => { setOpen(!!review); setError(null); }, [review]);
   if (!review) return null;
   const copy = async () => {
-    const { design, projectId } = useEditor.getState();
     try {
       // keep the original: as it is open now, unless exactly this version is already stored
-      const stored = projectId ? await localStore.get(projectId).catch(() => null) : null;
-      if (!stored || JSON.stringify(stored) !== JSON.stringify(design)) await localStore.save(design, null);
+      if (!isStored()) await localStore.save(useEditor.getState().design, null);
     } catch (e) {
       setError(`Your original design could not be stored (${(e as Error).message}), so nothing was changed.`);
       return;

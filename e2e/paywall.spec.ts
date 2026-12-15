@@ -66,7 +66,7 @@ async function signIn(page: Page) {
   await page.keyboard.type('correct horse');
   await expect(page.getByLabel('Email')).toHaveValue('buyer@example.com');
   await expect(page.getByLabel('Password')).toHaveValue('correct horse');
-  await page.getByTestId('paywall-auth-submit').click();
+  await page.getByTestId('auth-submit').click();
 }
 
 test.describe('paywall', () => {

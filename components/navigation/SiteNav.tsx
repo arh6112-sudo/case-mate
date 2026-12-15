@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { Moon, Sun, Monitor, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTheme, type Theme } from '@/hooks/useTheme';
+import { useAuth } from '@/store/auth';
 import { Button, cx, spring } from '@/components/glass-ui';
 import { PreviewBadge } from '@/components/release';
 import { SiteFooter } from '@/components/public/SiteFooter';
@@ -11,7 +12,7 @@ import { SiteFooter } from '@/components/public/SiteFooter';
 const LINKS = [
   { href: '/templates', label: 'Templates' },
   { href: '/phones', label: 'Phones' },
-  { href: '/projects', label: 'Projects' },
+  { href: '/projects', label: 'My Designs' },
   { href: '/roadmap', label: 'Roadmap' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/help', label: 'Help' },
@@ -42,6 +43,7 @@ export function ThemeSwitch() {
 
 export function SiteNav() {
   const path = usePathname();
+  const guest = useAuth((s) => s.status === 'guest');
   return (
     <header className="sticky top-3 z-40 mx-auto w-full max-w-6xl px-4">
       <nav className="glass flex h-14 items-center gap-2 rounded-full pl-5 pr-2">
@@ -60,7 +62,7 @@ export function SiteNav() {
         </div>
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           <ThemeSwitch />
-          <Link href="/account" className="hidden rounded-full px-3 py-1.5 text-[13.5px] ink-2 hover:text-[var(--ink)] sm:block">Account</Link>
+          <Link href="/account" data-testid="nav-account" className="rounded-full px-2 py-1.5 text-[13.5px] ink-2 hover:text-[var(--ink)] sm:px-3">{guest ? 'Sign in' : 'Account'}</Link>
           <Link href="/studio"><Button variant="primary" size="sm"><Sparkles size={14} />Studio</Button></Link>
         </div>
       </nav>

@@ -1,27 +1,21 @@
 'use client';
-/**
- * Hand a design to the studio from another page. The studio's autosave restore is skipped once
- * (sessionStorage flag) so the handed-over design is not overwritten by the previous session.
- */
+/** Hand a design to the studio from another page. Unsaved work that was open is put away first (store/sync.ts). */
 import type { Design } from '@/types/design';
 import { useEditor } from './editor';
-import { readAutosave, readAutosaveProjectId } from '@/services/projects';
+import { openUnsaved, startSync } from './sync';
 
-/** The design the user is currently working on (store if already active, otherwise the autosave). */
+/** The design the user is currently working on. */
 export function currentDesign(): { design: Design; projectId: string | null } {
-  const s = useEditor.getState();
-  if (s.dirty || s.past.length || s.projectId) return { design: s.design, projectId: s.projectId };
-  const saved = readAutosave();
-  return saved ? { design: saved, projectId: readAutosaveProjectId() } : { design: s.design, projectId: s.projectId };
+  startSync();
+  const { design, projectId } = useEditor.getState();
+  return { design, projectId };
 }
 
-export function openInStudio(design: Design, projectId: string | null = null) {
-  useEditor.getState().load(design, projectId);
-  try { sessionStorage.setItem('casestudio.open', '1'); } catch { /* ignore */ }
-}
+/** Opens a design as a new, not yet stored one. */
+export function openInStudio(design: Design) { openUnsaved(design); }
 
-/** Apply a change to the working design (e.g. pick a printer from the library) and open it. */
+/** Apply a change to the working design (e.g. pick a printer from the library). It can be undone in the studio. */
 export function modifyAndOpen(fn: (d: Design) => Design) {
-  const { design, projectId } = currentDesign();
-  openInStudio(fn(design), projectId);
+  startSync();
+  useEditor.getState().update(fn);
 }
