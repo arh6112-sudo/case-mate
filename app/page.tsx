@@ -97,7 +97,7 @@ export default function Landing() {
         </Block>
 
         <Block>
-          <SectionHead title="Simple prices" body="Designing is free. These are the planned export prices." href="/pricing" link="Compare plans" />
+          <SectionHead title="Simple prices" body="Designing and downloading are free during development. These prices are planned for later." href="/pricing" link="Compare plans" />
           <PlanGrid compact />
           <div className="mt-4"><PrintService /></div>
         </Block>

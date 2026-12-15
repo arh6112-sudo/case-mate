@@ -236,6 +236,12 @@ test('preview: separate parts can be viewed, exploded, coloured and downloaded',
   expect(d.pageErrors).toEqual([]);
 });
 
+test('preview: the pricing page says that everything is free during development', async ({ page }) => {
+  await page.goto('/pricing');
+  await expect(page.getByTestId('pricing-free')).toContainText('Everything is free right now');
+  await expect(page.getByTestId('pricing-status')).toContainText('Purchases are not open yet');
+});
+
 test('preview: the build contains no release override', () => {
   const html = readFileSync(join(__dirname, '..', 'out', 'studio.html'), 'utf8');
   expect(html).not.toContain('CaseStudio');

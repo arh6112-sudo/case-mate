@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import { Badge, Button, cx } from '@/components/glass-ui';
 import { EXPORT_PACK, formatEuro, PLANS, SINGLE_EXPORT_CENTS } from '@/data/commerce/plans';
 import { useCheckoutAvailable } from '@/store/paywall';
-import { useFeature } from '@/store/release';
+import { useFeature, useRelease } from '@/store/release';
 
 /** The four plans. `compact`: names and prices only (home page). */
 export function PlanGrid({ compact }: { compact?: boolean }) {
@@ -31,8 +31,15 @@ export function PlanGrid({ compact }: { compact?: boolean }) {
 export function PricingPage() {
   const open = useCheckoutAvailable();
   const launched = useFeature('export.stl');
+  const free = useRelease((s) => s.state.exportAccess !== 'metered');
   return (
     <div className="space-y-6">
+      {free && (
+        <section data-testid="pricing-free" className="glass rounded-[24px] p-6">
+          <h2 className="text-[19px] font-semibold tracking-tight">Everything is free right now</h2>
+          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed ink-2">CASEVO is still in development. Until the launch, you can design cases and download the files as often as you like, without paying. The prices below are planned for later.</p>
+        </section>
+      )}
       <p data-testid="pricing-status" className="flex flex-wrap items-center gap-3 text-[14.5px] ink-2">
         {open ? <><Badge tone="ok">Open</Badge>Choose a plan when you export your design.</>
           : <><Badge tone="accent">Upcoming prices</Badge>{launched ? 'Purchases are not open yet.' : 'Designing is free. Purchases open with the official launch.'}</>}
