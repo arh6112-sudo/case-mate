@@ -1,7 +1,7 @@
 # Launch readiness (15 December 2026)
 
 Branch `release/2d-editor`, based on main 60d1136. It is **not deployed**. How to deploy and go back: [DEPLOYMENT.md](DEPLOYMENT.md).
-Added to the live version: the 2D editor, free downloads, spring arms for PLA, corrected camera height of the Galaxy S26 and S26+, and cleaner meshes. The commercial system is developed on `ws/commercial` and is not part of it.
+Added to the live version: the 2D editor, free downloads, a new lip for PLA, ABS and ASA (on the two straight ends only; calculated, not printed), corrected camera height of the Galaxy S26 and S26+, and cleaner meshes. The commercial system is developed on `ws/commercial` and is not part of it.
 
 | Area | State |
 | --- | --- |
@@ -33,7 +33,7 @@ Users can design a case and download it free of charge, without an account.
 
 - 32 launch phones × 3 materials × one-piece / separate parts: every STL and 3MF in the package passes the independent mesh validator (`tests/package-launch-sweep.test.ts`). This sweep first found mesh errors in 18 of 96 combinations with separate parts; they are fixed, and a part that is not closed now stops the export without counting it.
 - The camera openings of representative phones are checked in the browser and in the exported files.
-- **Not done:** any print, any fit on a phone, opening the files in Bambu Studio, OrcaSlicer or PrusaSlicer. 13 phones hold only marginally in PLA (by calculation).
+- **Not done:** any print, any fit on a phone, opening the files in Bambu Studio, OrcaSlicer or PrusaSlicer. The hold in PLA is calculated only.
 
 ## Commercial readiness
 
