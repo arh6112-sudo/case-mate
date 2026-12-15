@@ -1,115 +1,103 @@
-# PLA: phones that were only marginally held
+# How hard cases hold the phone
 
-Scope: PLA cases where the engine rated the hold "marginal" on main `60d1136`, plus the two phones it refuses.
-Everything here is calculated or simulated on the digital model. **Nothing has been printed.**
+Everything here is calculated or simulated on the digital model. **Nothing has been printed.** Material values are general
+datasheet values.
 
 ## Result
 
-* 13 phones were marginal in the default PLA case. All 13 now get a different holding feature, spring arms.
-* iPhone Air and Galaxy S25 Edge stay blocked in PLA. Their ends cannot be held.
-* Cases in TPU and PETG keep their construction.
-* The check "Spring arms" stays on "review" in the app until a printed sample has passed. It does not block the export.
+* PLA, ABS and ASA cases now have a lip on the top and bottom end only. The corners have none. Spring arms are no longer added
+  automatically; they remain an option marked "experimental".
+* All 92 phones keep at least 0.15 mm of lip over the screen in every case style, except iPhone Air and Galaxy S25 Edge in PLA.
+  The five Rugged and three Bumper iPhones that were marginal before now reach 0.15 mm as well.
+* For the iPhone Air and the Galaxy S25 Edge there is a working digital prototype of a two-piece PLA case. It is a test piece, not
+  a product option. In the app both phones stay blocked in PLA.
+* **Open risk:** pressing a phone into a one-piece PLA case may take a lot of force. The formula gives about 60 to 110 N for the
+  Galaxy S25 and 40 to 70 N for the iPhone 17 Pro Max if the whole end wall has to bend evenly. A firm thumb press is about
+  50 N. The real value should be lower, because floor and wall bend together, but only a print can show it. Test D1 measures it.
 
-## Root cause
+## Why the corner lips went
 
-The lip has to do two opposite things. It must hold the phone, and the phone must get past it.
+A corner cannot bend outwards. In the simulation the phone, tilted by 1 to 2° while going in, cuts 16 to 34 mm³ deep into stiff
+corner lips. With lips on the straight ends only, that falls to 0 to 6 mm³. What is left is at the side keys and the end lip,
+which can give way.
 
-1. **The wall is the spring.** In the old design the whole 1.6 mm wall bends outwards while the phone goes in. It bends over
-   only 8 to 9 mm of height, across the printed layers, which is the weak direction. At the 1.5 % strain limit for PLA the lip
-   can reach at most about 0.42 mm over the phone.
-2. **The fit gap uses most of it.** The phone has 0.30 mm of room on each side. When it slides to one side, only
-   0.42 − 0.30 = 0.12 mm of lip is left on the other side. That is the place where the phone comes out: the long edge it moved
-   away from.
-3. **The corners do not bend.** The old case also had lips at the corners. In the simulation, they block the phone
-   while it is tilted 1 to 2° (16 to 19 mm³ of overlap with stiff material).
+The phone goes in **bottom end first**, then the top end is pressed down. To take it out, push from behind through the open section
+at the volume keys.
 
-**Why not simply a larger lip?** More reach means more bending. At 0.60 mm reach the wall would need about 2 % strain, above
-the limit, and the corners would block even more. The phone would be held better only if the case survived putting it in.
+## Holding mechanisms compared
 
-## Options considered
+Galaxy S25 in PLA, strain limit 1.50 %. "Hold" is the lip left over the screen after the phone has slid to the other side.
 
-| Option | Judgement |
-|---|---|
-| Larger lip | Rejected: exceeds the strain limit on insertion, see above |
-| Segmented lip (lip only on parts of the wall) | Used for the ends. On its own not enough: each segment still bends the same short wall |
-| Thinner or higher wall | Rejected: changes protection and size of the whole case |
-| Relief slot that frees part of the wall | **Used:** the freed part becomes a long arm |
-| Smaller fit gap | Rejected: the gap covers printer tolerance, so phones might not go in |
+| | Old: lip at ends and corners | **Now: lip at the ends** | Spring arms | Two-piece, sliding | Detachable clips |
+|---|---|---|---|---|---|
+| Hold | 0.11 mm | 0.19 mm | 0.19 mm ends, 0.40 mm arms | 0.40 mm all round | depends on the clip |
+| Highest strain | 1.39 % | 1.16 % | 1.16 % ends, 0.85 % arms | 0.62 %, in the catches only | 0.6 to 0.9 % |
+| Force to insert | 60 N or more, corners block | 60 to 110 N, upper bound | same as now, plus 3 N per arm | 2.5 N per catch | not calculated |
+| Force to remove | same as insertion | same, pushed from behind | same | lift two catches, pull the cap | lift the clips |
+| Where stress concentrates | corners | foot of the end wall | rounded root of the arm | root of the tongue | root of the clip |
+| Material | 100 % | 99 % | 99 % | 120 % | about 105 % |
+| Print orientation | back down | back down | back down | back down | extra small parts |
+| Supports | under a raised camera rim | same | same, none in the slots | same | none for the clips |
+| Durability | poor: whole wall bends across the layers | fair | good: bends along the layers | good: nothing else bends | parts get lost |
+| Appearance | clean | clean | two 1 mm slots in the back | one parting line | visible clips |
+| Protection | corners covered, also in front | corners covered at the side, no lip in front | slightly open to dust | best: lip all round, 2.4 mm walls | gaps at the clips |
+| Verdict | replaced | **standard** | experimental option | **for phones that are too thin** | not pursued |
 
-## Correction: spring arms
+Other ideas from the specification:
+
+* **Open sections at the keys.** Already standard: the side wall is open at the volume keys. This helps removal. It does not hold the phone.
+* **Corner relief slots.** Removing the corner lip has the same effect without slots, which would weaken the corner where it hits the ground.
+* **Sliding installation in one piece.** Not possible: the raised camera would have to pass the top wall. The two-piece case solves
+  this by parting at the camera opening.
+* **Detachable retention parts.** Rejected for now: small loose parts, two visible joints per side, and no better hold than the two-piece case.
+
+## Two-piece case for iPhone Air and Galaxy S25 Edge
+
+![Two-piece case, cap pulled off](images/two-piece-iphone-air.png)
+
+The walls of these phones are so low (6.8 and 7.0 mm) that a PLA lip may only reach 0.41 mm before the wall is overstrained. The fit
+gap takes 0.30 mm of that, and the remaining 0.11 mm is less than the print tolerance. Increasing the number would not help, since the wall would crack.
+
+In the two-piece case nothing has to bend over the phone. The phone slides into the body under full-length lips. A cap slides over the
+top end and catches with one tongue in each side wall. The joint runs through the camera opening.
+
+| | iPhone Air | Galaxy S25 Edge |
+|---|---|---|
+| Lip reach / hold | 0.70 / 0.40 mm | 0.70 / 0.40 mm |
+| Tongue length | 14 mm | 10.6 mm |
+| Strain in the tongue | 0.38 % | 0.72 % |
+| Force per catch | 0.9 N | 2.5 N |
+| Walls | 2.4 mm instead of 1.6 | 2.4 mm instead of 1.6 |
+| Plastic, against a one-piece case | 22.6 cm³, +19 % | 24.9 cm³, +17 % |
+
+Checked on the model: the phone slides in over its full length without touching, the cap goes on, only the two catches meet material,
+and the phone is held at both sides and both ends. Both parts are clean files. Also checked: 52 of the 92 phones could use this design
+as it is; on most others the keys sit too close to the top for the tongues.
+
+Before it can become a product option: print sample H1, then H2 or H3 with a phone; the raised camera rim needs supports.
+
+## Spring arms (experimental)
 
 ![Spring arm from inside](images/pla-spring-arm-inside.png)
 
-![The same arm from the back](images/pla-spring-arm-outside.png)
+An L-shaped cut frees a 21 mm long piece of the side wall, with a hook at its end. It bends along the printed layers. Chosen in the app
+under "Hold in hard materials". The check stays on "review" and the matrix lists such a case as experimental until samples D2 and D3 have passed.
 
-* One arm per long side. An L-shaped cut frees it: a 1.0 mm slot through the back, next to the side wall, and a 1.0 mm slit through the wall at the free end. The root is rounded.
-* The arm bends along the wall over about 21 mm, within the printed layers, so it can move much further at less strain.
-* A hook at its end reaches 0.70 mm over the screen edge: 0.30 mm for the fit gap plus 0.40 mm that remains. It has a
-  45° lead-in.
-* The bottom and top ends keep a straight lip of 0.49 to 0.50 mm. It can be higher than before because the bottom end goes in first and only
-  the top end has to pass.
-* The corner lips are removed. In the simulation the overlap during insertion falls from 16 to 19 mm³ to between 0 and 3.3 mm³. What remains is at the phone's own side keys.
+## Construction by material
 
-**Putting the phone in:** bottom end first under the lip, then press the top end down until both hooks snap over.
-**Taking it out:** push from behind through the open section at the volume keys; the finger notch is on the opposite side.
+| Material | Type | Fit gap | Lip | Keys | Why |
+|---|---|---|---|---|---|
+| TPU 95A, TPU 85A | soft | 0.05 / 0.00 mm | closed all round, 1.0 mm | covered | Stretches 9 to 11 % at the corners, limit 30 to 40 %. The only material that can be pulled over the phone. |
+| PLA | hard, brittle | 0.30 mm | ends only, up to 0.50 mm | open | Limit 1.5 %. Softens at about 55 °C: not for a hot car. |
+| ABS, ASA | hard, tougher | 0.30 mm | ends only, up to 0.60 mm | open | Limit 2.5 %. Shrinks 0.5 to 0.6 %, which the cavity compensates. Layer bonding needs an enclosure. |
+| PETG | semi-rigid | 0.25 mm | all round with gaps, up to 0.70 mm | open | Limit 3 %. See the note. |
+| Nylon | semi-rigid | 0.25 mm | all round with gaps, up to 0.80 mm | open | Limit 4.5 %, tough. Shrinks 0.8 % and must be dry. |
 
-Arms are only used in rigid materials, with the automatic lip, when the old lip would leave less than 0.15 mm, and when both walls have room.
+**PETG and nylon need a decision.** They still have lips around the corners. In the simulation, PETG corners get in the way about as much as PLA ones
+did (15 to 23 mm³). PETG gives more, so it may still work, but nothing proves it. The matrix therefore lists every PETG and nylon case as experimental. Sample D4
+answers the question. If it fails, PETG and nylon get the same lip as PLA; on the model that brings the overlap to zero.
 
-## The 13 phones
+## Code
 
-Default case: wall 1.6 mm, fit gap 0.30 mm per side, lip height 0.90 mm. Before and after in mm. All 13 could be exported before
-(status "review") and still can.
-
-| Phone | Thickness | Case height | Lip reach before → after | Held when the phone has moved over, before → ends / arm after | Strain putting the phone in, before → after (limit 1.50 %) | Arm strain | Release force per arm, calculated | Open section |
-|---|---|---|---|---|---|---|---|---|
-| iPhone 12 Pro Max | 7.39 | 8.59 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.86 % | 2.8 N | left, 37 |
-| iPhone 12 Pro | 7.39 | 8.59 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.86 % | 2.8 N | left, 37 |
-| iPhone 12 | 7.39 | 8.59 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.86 % | 2.8 N | left, 37 |
-| iPhone 12 mini | 7.39 | 8.59 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.86 % | 2.8 N | left, 37 |
-| iPhone SE (2nd/3rd gen) | 7.31 | 8.51 | 0.42 → 0.50 | 0.12 → 0.20 / 0.40 | 1.39 → 1.16 % | 0.82 % | 3.5 N | left, 35 |
-| Galaxy S26+ | 7.30 | 8.50 | 0.42 → 0.50 | 0.12 → 0.20 / 0.40 | 1.40 → 1.16 % | 0.85 % | 3.0 N | right, 32 |
-| Galaxy S26 | 7.20 | 8.40 | 0.41 → 0.49 | 0.11 → 0.19 / 0.40 | 1.39 → 1.16 % | 0.85 % | 2.9 N | right, 32 |
-| Galaxy S25+ | 7.30 | 8.50 | 0.42 → 0.50 | 0.12 → 0.20 / 0.40 | 1.40 → 1.16 % | 0.85 % | 3.0 N | right, 32 |
-| Galaxy S25 | 7.20 | 8.40 | 0.41 → 0.49 | 0.11 → 0.19 / 0.40 | 1.39 → 1.16 % | 0.85 % | 2.9 N | right, 32 |
-| Galaxy S26 FE | 7.40 | 8.60 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.85 % | 3.0 N | right, 34 |
-| Galaxy S25 FE | 7.40 | 8.60 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.85 % | 3.0 N | right, 34 |
-| Galaxy A56 | 7.40 | 8.60 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.85 % | 3.0 N | right, 34 |
-| Galaxy A36 | 7.40 | 8.60 | 0.43 → 0.50 | 0.13 → 0.20 / 0.40 | 1.40 → 1.14 % | 0.85 % | 3.0 N | right, 34 |
-
-Same for all 13: problem at the long side edges, same root cause, same insertion direction, same correction. Arm: 21 mm free length plus an 8 mm hook.
-
-## Still blocked in PLA
-
-| Phone | Thickness | Case height | Lip reach | Left after the phone moves over |
-|---|---|---|---|---|
-| iPhone Air | 5.64 | 6.84 | 0.27 | −0.03: not held |
-| Galaxy S25 Edge | 5.80 | 7.00 | 0.29 | −0.01: not held |
-
-The walls are too low for the ends to hold, and arms on the long sides cannot replace that. Offer TPU or PETG.
-
-## Other case styles
-
-The same rule applies in every style, so more PLA cases change than the 13 above.
-
-| Style, PLA, 92 phones | Marginal before | Now with arms | Still marginal |
-|---|---|---|---|
-| Slim | 18 (the 13 plus Galaxy S24, S23+, S23, S22+, S22) | 18 | 0 |
-| Rugged | 74 | 69 | 5: iPhone 17, 16 Pro Max, 16 Pro, 16 Plus, 16 |
-| Bumper | 44 | 41 | 3: iPhone 17, 16 Plus, 16 |
-| Lattice, magnetic, designer | 13 each | 13 each | 0 |
-
-The remaining phones have no room for an arm between their side keys. They keep the old lip, stay exportable and keep the "marginal" notice. Recommend TPU or PETG for them.
-
-Rugged in ABS on the Galaxy S25 Edge also gets arms.
-
-## What stays uncertain
-
-* Force and strain are calculated with textbook beam formulas and general PLA values, not measured.
-* 3 N per arm, roughly the weight of 300 g, is modest. The phone is meant to stay in when turned over and shaken. A drop onto a corner is not covered.
-* PLA creeps. An arm kept bent in a warm car may relax. At rest the arm is not bent.
-* The slots are visible from the back: 1 mm wide, about 21 mm long, one on each side. Dust can get in there.
-* **Cases that already passed have the same corner lips** and may be hard to put in as well. They were left unchanged. If the printed arm
-  passes, extending it to them is the recommended next step.
-
-Test: step 4 of the [physical test kit](physical-testing/TESTING.md), samples D1 and D2. Code: `engine/geometry/springArms.ts`,
-checks in `engine/validation/mechanics.ts`, tests in `tests/spring-arms.test.ts` and `tests/lip-retention.test.ts`.
+`engine/geometry/construction.ts` (lip), `engine/geometry/springArms.ts`, `engine/assembly/twoPiece.ts` (prototype), checks in
+`engine/validation/mechanics.ts`. Tests: `lip-retention`, `spring-arms`, `two-piece`.
