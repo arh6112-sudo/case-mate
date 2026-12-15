@@ -50,6 +50,20 @@ export function parseSTL(bytes) {
 
 const attr = (s, name) => { const m = new RegExp(`\\b${name}="([^"]*)"`).exec(s); return m ? m[1] : undefined; };
 
+/**
+ * PrusaSlicer keeps the parts of an object as triangle ranges of one mesh (Metadata/Slic3r_PE_model.config). It prints
+ * them as separate volumes, so each is checked on its own. The ranges must cover every triangle exactly once.
+ */
+function prusaVolumes(files) {
+  const out = new Map();
+  const config = files['Metadata/Slic3r_PE_model.config'];
+  if (!config) return out;
+  for (const o of strFromU8(config).matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g)) {
+    out.set(attr(o[1], 'id'), [...o[2].matchAll(/<volume\b([^>]*)>([\s\S]*?)<\/volume>/g)].map((v) => ({ first: +attr(v[1], 'firstid'), last: +attr(v[1], 'lastid'), name: /key="name" value="([^"]*)"/.exec(v[2])?.[1] })));
+  }
+  return out;
+}
+
 /** 3MF core: every <object type="model"> with a <mesh>, placed by its <build><item> transform(s). */
 export function parse3MF(bytes) {
   const files = unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
@@ -59,6 +73,7 @@ export function parse3MF(bytes) {
   const xml = strFromU8(files[modelPath]);
   const unit = attr(/<model\b[^>]*>/.exec(xml)?.[0] ?? '', 'unit') ?? 'millimeter';
   const objects = new Map();
+  const volumes = prusaVolumes(files);
   const objRe = /<object\b([^>]*)>([\s\S]*?)<\/object>/g;
   let m;
   while ((m = objRe.exec(xml))) {
@@ -98,7 +113,18 @@ export function parse3MF(bytes) {
       q[i + 1] = x * tf[1] + y * tf[4] + z * tf[7] + tf[10];
       q[i + 2] = x * tf[2] + y * tf[5] + z * tf[8] + tf[11];
     }
-    out.push({ name: obj.name, positions: q, indices: obj.indices });
+    const parts = volumes.get(objectid);
+    if (!parts?.length) { out.push({ name: obj.name, positions: q, indices: obj.indices }); return; }
+    let next = 0;
+    for (const v of parts) {
+      if (v.first !== next || v.last < v.first) throw new Error(`3MF: the parts of object ${objectid} do not cover its triangles in order`);
+      next = v.last + 1;
+      // only the vertices this part uses
+      const used = new Map(), at = [];
+      const indices = obj.indices.slice(v.first * 3, next * 3).map((i) => { let k = used.get(i); if (k === undefined) { k = used.size; used.set(i, k); at.push(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]); } return k; });
+      out.push({ name: v.name ?? obj.name, positions: Float64Array.from(at), indices });
+    }
+    if (next * 3 !== obj.indices.length) throw new Error(`3MF: object ${objectid} has triangles that belong to no part`);
   };
   for (const it of items.length ? items : [...objects.keys()].map((objectid) => ({ objectid }))) place(it.objectid, parseTf(it.transform), 0);
   out.unit = unit;

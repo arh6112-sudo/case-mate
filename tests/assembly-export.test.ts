@@ -137,10 +137,11 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
   }
   const plates = names.filter((n) => n.startsWith('Complete_Print_Plate') && !n.includes('PrusaSlicer'));
   expect(plates.length).toBeGreaterThan(0);
-  // every plate also for PrusaSlicer: one mesh per object, so its colour parts touch; same solids, same amount of material
+  // every plate also for PrusaSlicer: the same solids
   for (const n of plates) {
     const p = n.replace('.3mf', '_PrusaSlicer.3mf');
     expect(names).toContain(p);
+    expect((validateBytes(zip[p], '3mf') as FileReport).ok).toBe(true);
     const vol = (x: string) => (validateBytes(zip[x], '3mf') as FileReport).objects.reduce((sum, o) => sum + o.volume, 0);
     expect(Math.abs(vol(p) - vol(n)) / vol(n)).toBeLessThan(1e-4);
   }

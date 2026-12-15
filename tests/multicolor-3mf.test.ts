@@ -5,7 +5,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { createDefaultDesign, createTextLayer } from '@/data/defaults';
 import { layoutPlates, meshBounds, multipart3MF } from '@/engine/export/multipart';
@@ -35,29 +35,6 @@ function picture(): ImageLayer {
     width: 34, crop: { left: 0, top: 0, right: 0, bottom: 0 }, removeBackground: true, bgTolerance: 40, threshold: 128, invert: false, opacity: 1,
     conversion: 'multicolor', mode: 'inlay', levels: 3, colors: 3, color: '#ffffff',
   };
-}
-
-/**
- * The parts of a PrusaSlicer 3MF as separate objects of a standard 3MF, for the validator: the parts touch each other, so
- * as one welded mesh they would share edges, while PrusaSlicer keeps them as separate volumes.
- */
-function prusaParts(bytes: Uint8Array): Uint8Array {
-  const z = unzipSync(bytes);
-  const model = strFromU8(z['3D/3dmodel.model']);
-  // volume ranges count the triangles of their own object
-  const meshes = [...model.matchAll(/<object id="(\d+)"[^>]*><mesh>([\s\S]*?)<\/mesh>/g)].map((o) => ({
-    id: o[1], verts: [...o[2].matchAll(/<vertex [^>]*\/>/g)].map((m) => m[0]), tris: [...o[2].matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g)].map((m) => [+m[1], +m[2], +m[3]]),
-  }));
-  const config = strFromU8(z['Metadata/Slic3r_PE_model.config']);
-  const ranges = [...config.matchAll(/<object id="(\d+)"[\s\S]*?<\/object>/g)].flatMap((o) => [...o[0].matchAll(/<volume firstid="(\d+)" lastid="(\d+)">/g)].map((v) => ({ mesh: meshes.find((m) => m.id === o[1])!, first: +v[1], last: +v[2] })));
-  const objects = ranges.map(({ mesh: { verts, tris }, first, last }, i) => {
-    const used = new Map<number, number>();
-    const t = tris.slice(first, last + 1).map((tri) => tri.map((v) => used.get(v) ?? used.set(v, used.size).get(v)!));
-    const v = [...used.keys()].map((k) => verts[k]);
-    return `<object id="${i + 2}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.map((x) => `<triangle v1="${x[0]}" v2="${x[1]}" v3="${x[2]}"/>`).join('')}</triangles></mesh></object>`;
-  });
-  z['3D/3dmodel.model'] = strToU8(model.replace(/<object[\s\S]*<\/resources>/, () => `${objects.join('')}</resources>`).replace(/<build>.*<\/build>/, `<build>${objects.map((_, i) => `<item objectid="${i + 2}"/>`).join('')}</build>`));
-  return zipSync(z);
 }
 
 const base = createDefaultDesign({ phoneId: 'apple-iphone-16-pro' });
@@ -103,7 +80,7 @@ describe('multicolour 3MF', () => {
     const prusa = to3MF(m, { title: name, slicer: 'prusa' });
     save(`${name}.prusa.3mf`, prusa);
     expect(strFromU8(unzipSync(prusa)['3D/3dmodel.model']).match(/<object /g)).toHaveLength(1);
-    const p = validateBytes(prusaParts(prusa), '3mf') as FileReport;
+    const p = validateBytes(prusa, '3mf') as FileReport;
     expect(p.objects).toHaveLength(m.groups.length);
     p.objects.forEach((o, i) => {
       expect(o.problems, m.groups[i].name).toEqual([]);
@@ -121,7 +98,7 @@ describe('multicolour 3MF', () => {
     const plates = layoutPlates(a);
     for (const [name, bytes] of [['parts-assembled', multipart3MF(a, { title: 'Parts', mode: 'assembled' })], ['parts-plate', multipart3MF(a, { title: 'Parts', mode: 'separate', plate: plates.plates[0] })], ['parts-assembled.prusa', multipart3MF(a, { title: 'Parts', mode: 'assembled', slicer: 'prusa' })], ['parts-plate.prusa', multipart3MF(a, { title: 'Parts', mode: 'separate', plate: plates.plates[0], slicer: 'prusa' })]] as const) {
       save(`${name}.3mf`, bytes);
-      for (const o of (validateBytes(name.endsWith('prusa') ? prusaParts(bytes) : bytes, '3mf') as FileReport).objects) expect(o.problems).toEqual([]);
+      for (const o of (validateBytes(bytes, '3mf') as FileReport).objects) expect(o.problems).toEqual([]);
     }
   });
 });
