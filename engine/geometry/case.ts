@@ -675,9 +675,13 @@ export function buildCase(
   // Collapse sub-micron edges left by tiny clipped slivers (patterns, text near openings). Manifold keeps the mesh
   // manifold, but such edges collapse into duplicate vertices once positions are stored as float32 (STL / 3MF).
   const EPS = 0.005;
-  for (const part of parts) if (part.printable) part.m = part.m.simplify(EPS);
+  const MIN_BODY = 1e-3; // mm³
+  // Bodies without volume (a texture cut grazing a pattern edge can leave a 0.02 mm sliver) are not material: they are
+  // dropped instead of counting as a part that floats free of the case.
+  const solid = (m: M) => { const all = m.decompose(); const keep = all.filter((x) => x.volume() >= MIN_BODY); return keep.length === all.length ? m : wasm.Manifold.compose(keep); };
+  for (const part of parts) if (part.printable) part.m = solid(part.m.simplify(EPS));
   for (const ac of assembly?.components ?? []) ac.m = parts.find((x) => x.componentId === ac.id)?.m ?? ac.m;
-  return { parts, assembly, combined: combined.simplify(EPS), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
+  return { parts, assembly, combined: solid(combined.simplify(EPS)), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
 }
 
 interface Positive {

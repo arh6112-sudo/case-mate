@@ -134,7 +134,7 @@ const openingsReleased = (c: Design['camera'], st: ReleaseState) => isAvailable(
 const fitReleased = (f: Partial<Design['fit']>, st: ReleaseState) => isAvailable('engineering.precision-fit', st)
   || (Object.keys({ ...DEFAULT_FIT, ...f }) as (keyof typeof DEFAULT_FIT)[]).every((k) => (f[k] ?? DEFAULT_FIT[k]) === DEFAULT_FIT[k] || (directEdit(st) && FIT_EDITS.includes(k)));
 const constructionReleased = (c: Design['construction'], st: ReleaseState) => isAvailable('engineering.construction', st)
-  || ((Object.keys(CONSTRUCTION) as (keyof typeof CONSTRUCTION)[]).every((k) => k === 'relief' || c[k] === CONSTRUCTION[k])
+  || ((Object.keys({ ...CONSTRUCTION, ...c }) as (keyof typeof CONSTRUCTION)[]).every((k) => k === 'relief' || (c[k] ?? 'auto') === (CONSTRUCTION[k] ?? 'auto'))
     && (Object.keys(CONSTRUCTION.relief) as (keyof typeof CONSTRUCTION.relief)[]).every((k) => c.relief[k] === CONSTRUCTION.relief[k] || (directEdit(st) && RELIEF_EDITS.includes(k))));
 /** button and port openings (room around the hardware) */
 const buttonPortsReleased = (d: Design, st: ReleaseState) => {
