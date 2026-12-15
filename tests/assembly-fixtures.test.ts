@@ -4,7 +4,7 @@
  * MULTIPART_FIXTURES=1, so ordinary test runs never touch the repository.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { unzipSync, zipSync, strToU8 } from 'fflate';
@@ -15,7 +15,7 @@ import { QUALITY, prism } from '@/engine/geometry/shapes';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { resolveCameraLayout } from '@/engine/camera/layout';
 import { fitCoupons } from '@/engine/assembly/coupons';
-import { armStrip, cornerGauge, cornerPiece, frameTest } from '@/engine/assembly/testPieces';
+import { armStrip, cameraPiece, cornerGauge, cornerPiece, frameTest, keyPiece, portPiece } from '@/engine/assembly/testPieces';
 import { packageFromMeshes } from '@/services/multipartExport';
 import { toBinarySTL } from '@/engine/export/stl';
 import { createDefaultDesign } from '@/data/defaults';
@@ -81,24 +81,47 @@ describe('physical test pieces', () => {
     }
   }, 120000);
 
-  it('D: PLA spring arm and full frames', async () => {
+  it('D: full PLA frames with fixed end lips, and the experimental spring arm', async () => {
     const wasm = await wasmP;
-    keep('4_PLA_Retention/D1_spring_arm_PLA.stl', armStrip(wasm, input(multi('samsung-galaxy-s25', 'pla'), 'final')), { id: 'D1', what: 'One spring arm, Galaxy S25 (no phone needed)', material: 'PLA', clearance: '-' });
+    const arms = { ...multi('samsung-galaxy-s25', 'pla'), construction: { ...createDefaultDesign().construction, retention: 'spring-arms' as const } };
+    keep('4_PLA_Retention/D2_spring_arm_PLA.stl', armStrip(wasm, input(arms, 'final')), { id: 'D2', what: 'Experimental: one spring arm, Galaxy S25 (no phone needed)', material: 'PLA', clearance: '-' });
+    keep('4_PLA_Retention/D3_frame_with_arms_Galaxy_S25_PLA.stl', frameTest(wasm, input(arms, 'final')), { id: 'D3', what: 'Experimental: full frame with spring arms, Galaxy S25', material: 'PLA', clearance: '0.30' });
     for (const [i, [phoneId, label]] of ([['samsung-galaxy-s25', 'Galaxy_S25'], ['samsung-galaxy-s26', 'Galaxy_S26'], ['apple-iphone-12', 'iPhone_12']] as const).entries()) {
       const inp = input(multi(phoneId, 'pla'), 'final');
-      const o = keep(`4_PLA_Retention/D2-${i + 1}_frame_${label}_PLA.stl`, frameTest(wasm, inp), { id: `D2-${i + 1}`, what: `Full frame, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: resolveConstruction(inp.design, inp.phone, inp.material).dims.cx.toFixed(2) });
+      const o = keep(`4_PLA_Retention/D1-${i + 1}_frame_${label}_PLA.stl`, frameTest(wasm, inp), { id: `D1-${i + 1}`, what: `Full frame with fixed end lips, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: resolveConstruction(inp.design, inp.phone, inp.material).dims.cx.toFixed(2) });
       expect(o.bbox.size[1]).toBeGreaterThan(inp.phone.body.height); // the whole outline is there
     }
+  }, 120000);
+
+  it('E, F, G: camera area, key openings and charging port, cut from real cases', async () => {
+    const wasm = await wasmP;
+    for (const [i, [phoneId, label]] of ([['samsung-galaxy-s26', 'Galaxy_S26'], ['samsung-galaxy-s26-ultra', 'Galaxy_S26_Ultra'], ['samsung-galaxy-s25-ultra', 'Galaxy_S25_Ultra']] as const).entries()) {
+      const inp = input(createDefaultDesign({ phoneId, materialId: 'pla' }), 'final');
+      const o = keep(`5_Camera_Keys_Port/E1-${i + 1}_camera_${label}_PLA.stl`, cameraPiece(wasm, inp), { id: `E1-${i + 1}`, what: `Camera openings and rim height, ${label.replace(/_/g, ' ')}`, material: 'PLA', clearance: inp.design.params.cameraClearance.toFixed(2) });
+      expect(o.bbox.size[2]).toBeCloseTo(inp.phone.camera.bump + 0.6, 1); // from the phone's back to the rim: ring height + protection
+    }
+    for (const [i, [m, label]] of ([['petg', 'PETG'], ['tpu-95a', 'TPU 95A']] as const).entries())
+      keep(`5_Camera_Keys_Port/F1-${i + 1}_keys_Galaxy_S25_${label.replace(' ', '')}.stl`, keyPiece(wasm, input(createDefaultDesign({ phoneId: 'samsung-galaxy-s25', materialId: m }), 'final'), 'right'),
+        { id: `F1-${i + 1}`, what: i ? 'Key covers, Galaxy S25' : 'Key openings, Galaxy S25', material: label, clearance: i ? '-' : '0.80' });
+    const usb = { 'port:usb': { length: 2.8, height: 2.4 } };
+    for (const [i, openings] of ([undefined, usb] as const).entries())
+      keep(`5_Camera_Keys_Port/G1-${i + 1}_port_Galaxy_S25_Ultra_PETG.stl`, portPiece(wasm, input(createDefaultDesign({ phoneId: 'samsung-galaxy-s25-ultra', materialId: 'petg', ...(openings ? { openings } : {}) }), 'final'), i + 1),
+        { id: `G1-${i + 1}`, what: `Charging port, ${i ? 'larger' : 'standard'} opening, Galaxy S25 Ultra`, material: 'PETG', clearance: i ? '1.40 x 1.20' : '0.80 x 0.60' });
   }, 120000);
 
   it.runIf(WRITE)('writes the kit', () => {
     const out = join(DIR, 'coupons');
     const doc = join(__dirname, '..', 'docs', 'physical-testing');
     rmSync(out, { recursive: true, force: true });
+    for (const n of readdirSync(join(DIR, 'examples')).filter((x) => /^CASEVO_Example_/.test(x))) rmSync(join(DIR, 'examples', n)); // written again below
     rows.sort((a, b) => a.id.localeCompare(b.id));
     const csv = resultsCsv(rows), xlsx = resultsXlsx(rows);
     const zip: Record<string, Uint8Array> = { '00_START_HERE.pdf': new Uint8Array(readFileSync(join(doc, 'TESTING.pdf'))), '00_Test_results.xlsx': xlsx, '00_Test_results.csv': strToU8(csv) };
     for (const [k, v] of Object.entries(files)) { mkdirSync(join(out, k.split('/')[0]), { recursive: true }); writeFileSync(join(out, k), v); zip[k] = v; }
+    // filament per sample, solid, so the cost of the kit is known
+    const density = (k: string) => (/TPU/.test(k) ? 1.21 : /PETG/.test(k) ? 1.27 : 1.24);
+    const grams = Object.entries(files).map(([k, v]) => [k, (validateBytes(v, 'stl') as Rep).objects[0].volume / 1000 * density(k)] as const);
+    writeFileSync(join(doc, 'Filament.csv'), ['File,Filament solid (g)', ...grams.map(([k, g]) => `${k},${g.toFixed(1)}`), `Total,${grams.reduce((s, [, g]) => s + g, 0).toFixed(0)}`].join('\n') + '\n');
     writeFileSync(join(doc, 'Test_results.xlsx'), xlsx);
     writeFileSync(join(doc, 'Test_results.csv'), csv);
     writeFileSync(join(DIR, 'CASEVO_Physical_Test_Kit.zip'), zipSync(Object.fromEntries(Object.entries(zip).map(([k, v]) => [`CASEVO_Physical_Test_Kit/${k}`, v])), { level: 9, mtime: new Date(2026, 11, 14) }));
@@ -109,7 +132,7 @@ const EXAMPLES = [
   { name: 'iPhone_17_Pro_Max_TPU-body_PLA-contour', design: multi('apple-iphone-17-pro-max', 'tpu-95a', { materialId: 'pla', color: '#ff7a1a' }) },
   { name: 'Galaxy_S26_Ultra_PLA', design: multi('samsung-galaxy-s26-ultra', 'pla', { color: '#3a6df0' }) },
   { name: 'Galaxy_S25_Ultra_PETG', design: multi('samsung-galaxy-s25-ultra', 'petg', { color: '#2fb36b' }) },
-  { name: 'Galaxy_S25_PLA_spring-arms', design: multi('samsung-galaxy-s25', 'pla', { color: '#d4af37' }) },
+  { name: 'Galaxy_S25_PLA', design: multi('samsung-galaxy-s25', 'pla', { color: '#d4af37' }) },
 ];
 describe('example manufacturing ZIPs', () => {
   it.each(EXAMPLES.map((e) => [e.name, e] as const))('%s: every part once, guide and information included', async (_n, e) => {

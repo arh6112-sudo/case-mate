@@ -42,6 +42,40 @@ export function armStrip(wasm: Wasm, input: EngineInput): MeshData {
   }));
 }
 
+/** Real camera area of the case: every opening and the raised rim, with `margin` mm of back around them, without the side walls. */
+export function cameraPiece(wasm: Wasm, input: EngineInput, margin = 7): MeshData {
+  return onBed(scoped(() => {
+    const { design, phone, material, printer } = input;
+    const { b } = build(wasm, input);
+    const pts = resolveCameraLayout(design, phone, material, printer).openings.flatMap((o) => o.surround?.outline ?? o.outline);
+    const xs = pts.map(([u]) => -u), ys = pts.map(([, v]) => v);
+    // up to the floor level only: the side walls are left out, so the piece lies flat against the phone's back
+    return manufacturingMesh(b.combined.intersect(box(wasm, [Math.min(...xs) - margin, Math.min(...ys) - margin, -40], [Math.max(...xs) + margin, Math.max(...ys) + margin, 0])));
+  }));
+}
+
+/** Real side wall with the key openings or covers of one side, and `floor` mm of back. */
+export function keyPiece(wasm: Wasm, input: EngineInput, side: 'left' | 'right', floor = 16): MeshData {
+  return onBed(scoped(() => {
+    const { dims: d, b } = build(wasm, input);
+    const keys = input.phone.buttons.filter((x) => x.side === side);
+    const y1 = d.H / 2 - Math.min(...keys.map((x) => x.fromTop - x.length / 2)) + 9, y0 = d.H / 2 - Math.max(...keys.map((x) => x.fromTop + x.length / 2)) - 9;
+    const x = side === 'right' ? [d.Wo / 2 - floor, d.Wo / 2 + 2] : [-d.Wo / 2 - 2, -d.Wo / 2 + floor];
+    const m = b.combined.intersect(box(wasm, [x[0], y0, -d.B - 0.001], [x[1], y1, d.zTop + 1]));
+    return manufacturingMesh(m.decompose().sort((p, q) => q.volume() - p.volume())[0]);
+  }));
+}
+
+/** Real bottom wall with the port, speaker and microphone openings, and 14 mm of back. */
+export function portPiece(wasm: Wasm, input: EngineInput, dots: number): MeshData {
+  return onBed(scoped(() => {
+    const { dims: d, b } = build(wasm, input);
+    const w = d.Wo / 2 - d.Ro + 2;
+    const m = b.combined.intersect(box(wasm, [-w, -d.Ho / 2 - 1, -d.B - 1], [w, -d.Ho / 2 + 14, d.zTop + 1]));
+    return manufacturingMesh(m.subtract(markDots(wasm, dots, 0, -d.Ho / 2 + 10, d.B)));
+  }));
+}
+
 /** Real corner of the case at the top left (seen from the screen): no camera, no keys, no openings. */
 export function cornerPiece(wasm: Wasm, input: EngineInput, dots: number, size = 34): MeshData {
   return onBed(scoped(() => {
