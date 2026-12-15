@@ -8,7 +8,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { downloadBytes, monitor, openCategory, store, validateFile, waitGeometry } from './helpers';
+import { clickDimension, downloadBytes, monitor, openCategory, store, validateFile, waitGeometry } from './helpers';
 
 test.skip(process.env.E2E_RELEASE !== 'accounts', 'needs E2E_RELEASE=accounts and a build with the stand-in URL');
 
@@ -343,7 +343,7 @@ test('accounts: a size typed into the 2D drawing is saved, opens on another devi
   await startServer(); await account('ada@example.com');
   const d = monitor(page);
   await prepare(page); await signIn(page, 'ada@example.com');
-  await expect(page.getByTestId('recent-designs').or(page.getByRole('heading', { level: 1 })).first()).toBeVisible();
+  await expect(page.getByTestId('dashboard')).toBeVisible(); // signed in
   await studio(page);
   const stl = async (p: Page) => {
     await openCategory(p, 'Export');
@@ -360,7 +360,7 @@ test('accounts: a size typed into the 2D drawing is saved, opens on another devi
   await settled(page);
   const id = (await power(page).getAttribute('data-testid'))!.slice('dim-'.length, -':length'.length);
   const value = +(Number(await power(page).getAttribute('data-value')) + 1).toFixed(2);
-  await power(page).locator('[data-dim-label] text').click();
+  await clickDimension(power(page));
   await page.getByTestId('dim-input').fill(String(value));
   await page.getByTestId('dim-input').press('Enter');
   await waitGeometry(page); await settled(page);

@@ -1,33 +1,34 @@
 # 3MF files and slicers
 
-A multicolour case is one object made of named parts, and every part has a filament number. Slicers read that information from different places, so there are two files.
-
-| Download | For | How the parts are stored |
-| --- | --- | --- |
-| **3MF** | Bambu Studio, OrcaSlicer | an assembly with one mesh per colour, names and filament numbers in `Metadata/model_settings.config` |
-| **3MF for PrusaSlicer** (`.prusaslicer.3mf`) | PrusaSlicer | one mesh, parts as triangle ranges in `Metadata/Slic3r_PE_model.config` |
-
-Both hold the same geometry in millimetres. One writer makes both: `engine/export/write3mf.ts`. The ZIP of a case with separate parts contains both kinds of print plate.
-
-Why two files: PrusaSlicer takes an assembly apart. It asks whether the parts belong together, and loaded without that question (command line) it drops raised parts to the bed. Bambu Studio and OrcaSlicer do not read PrusaSlicer's part list.
+A multicolour case is **one object with one named part per colour**. Every part has a filament number, so the slicer can print each colour from its own filament.
 
 ## What was tested
 
-December 2026, on Windows, with files of this version: two and three colours, raised and recessed text, patterns, an uploaded multicolour picture, separate camera parts, and custom dimensions.
+December 2026, on Windows, in the programs' own windows.
 
-| Slicer | Opens as one case | Names and filament numbers | Sliced |
+| Slicer | Opens as one case | Named parts, each on its own filament | Sliced in all colours |
 | --- | --- | --- | --- |
-| PrusaSlicer 2.8.1 | yes, with the PrusaSlicer file | yes | yes, colours at the right heights |
-| OrcaSlicer 2.5.4 | yes | yes | yes, colours at the right heights |
-| Bambu Studio 2.9.2 | yes | yes | **not tested** (its command line failed with code -100 before slicing) |
+| Bambu Studio 2.9.2 | yes | yes, missing filaments are added | yes |
+| OrcaSlicer 2.5.4 | yes | yes, missing filaments are added | yes |
+| PrusaSlicer 2.8.1 | yes | yes | yes |
 | Cura, Creality Print, AnycubicSlicer, others | not tested | not tested | not tested |
+
+Designs: two and three colours, raised and recessed text, patterns, an uploaded picture in several colours, separate camera parts, and custom dimensions. All of them were opened and sliced in PrusaSlicer. Bambu Studio was checked with three colours, the uploaded picture and the plate of separate parts, OrcaSlicer with three colours.
 
 No file has been printed yet.
 
-## Choosing the colours
+## What you see when you open a file
 
-- **Bambu Studio, OrcaSlicer:** a new project has one filament. Add as many as the case has colours; the parts then take numbers 1, 2, 3 and so on. To change one, open the Objects list and pick another filament for that part.
-- **PrusaSlicer:** choose a printer with several extruders or an MMU. The parts are listed under the object, each with its extruder.
+- **OrcaSlicer** says "The 3MF is not supported by OrcaSlicer, loading geometry data only". **Bambu Studio** says "not from Bambu Lab, load geometry data and color data only". Both are normal: the file holds no printer settings. The parts and filament numbers are there.
+- **The colours on the screen** are those of your filaments, not of the design. Put the matching filament in each slot.
+- **"Floating cantilever"** appears for cases with raised button covers or a camera rim. Check the preview and switch supports on if you need them.
+- **PrusaSlicer:** choose a printer with several extruders or an MMU.
 - **One-colour printer:** use the STL.
 
-The standard 3MF also opens in PrusaSlicer. Answer "Yes" when it asks whether the parts are one object.
+## How the file is built
+
+One writer makes every 3MF: `engine/export/write3mf.ts`. Each object is one mesh. Its parts are triangle ranges in `Metadata/Slic3r_PE_model.config`, the layout PrusaSlicer uses, and `Application` is "CASEVO (PrusaSlicer format)".
+
+That name matters. The windows of Bambu Studio and OrcaSlicer recognise the PrusaSlicer layout by it and then keep the filament numbers. Without it, Bambu Studio put every part on filament 1. An assembly of separate meshes (`<components>`) does not work everywhere either: PrusaSlicer takes it apart and can drop raised parts onto the bed.
+
+The command lines of these programs read files differently from their windows, so check changes in the window.

@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtinPhones } from '../data/phones';
 import { cameraHoles, stlToMesh } from '../tests/qa-lib';
-import { openCategory, openStudio, openings, patchDesign, store, validateFile, waitGeometry } from './helpers';
+import { clickDimension, openCategory, openStudio, openings, patchDesign, store, validateFile, waitGeometry } from './helpers';
 
 const SHOTS = join(__dirname, '..', 'docs', 'audit', 'screenshots', 'after');
 const SAMPLES = join(__dirname, '..', 'docs', 'audit', 'samples');
@@ -87,7 +87,7 @@ test('after: 2D drawing views, dimensions, split, section, detail, export menu +
   await page.getByTestId('drawing-view-back').click();
   await fresh2D(page);
   await page.keyboard.press('Escape'); await page.waitForTimeout(600);
-  await page.getByTestId('dim-cam:lens-1:diameter').first().locator('[data-dim-label] text').click();
+  await clickDimension(page.getByTestId('dim-cam:lens-1:diameter').first());
   await expect(page.getByTestId('dim-input')).toBeVisible();
   await shot(page, 'drawing-dimension-edit', 400);
   await page.getByTestId('dim-input').press('Escape');

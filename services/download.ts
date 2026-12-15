@@ -44,8 +44,8 @@ export function fileBase(design: Pick<Design, 'name' | 'phoneId' | 'materialId'>
   return n === 'case' || n === 'untitled-case' ? slug(`${design.phoneId}-${design.materialId}-case`) : n;
 }
 
-export type ExportFormat = 'stl' | '3mf' | '3mf-prusa' | 'obj' | 'glb' | 'png' | 'project';
-export const FORMAT_FEATURE: Record<ExportFormat, string> = { stl: 'export.stl', '3mf': 'export.3mf', '3mf-prusa': 'export.3mf', obj: 'export.visual', glb: 'export.visual', png: 'export.visual', project: 'export.project' };
+export type ExportFormat = 'stl' | '3mf' | 'obj' | 'glb' | 'png' | 'project';
+export const FORMAT_FEATURE: Record<ExportFormat, string> = { stl: 'export.stl', '3mf': 'export.3mf', obj: 'export.visual', glb: 'export.visual', png: 'export.visual', project: 'export.project' };
 
 export interface BuiltFile { name: string; type: string; data: string | Uint8Array }
 
@@ -81,7 +81,7 @@ async function build(design: Design, format: ExportFormat, current: () => Promis
   const feature = FORMAT_FEATURE[format];
   if (format === 'project') return { name: `${name}.casevo.json`, type: 'application/json', data: serializeProject(design) };
   // the one-piece files contain the main body only: a case with separate parts leaves through services/multipartExport.ts
-  if (design.assembly?.enabled && (format === 'stl' || format === '3mf' || format === '3mf-prusa')) throw new Error('This case has separate parts. Download the complete package (ZIP) instead.');
+  if (design.assembly?.enabled && (format === 'stl' || format === '3mf')) throw new Error('This case has separate parts. Download the complete package (ZIP) instead.');
   exportStep('Checking the design');
   if (format !== 'glb' && format !== 'png') assertExportable(design, feature);
   const geometry = await current();
@@ -100,7 +100,6 @@ async function build(design: Design, format: ExportFormat, current: () => Promis
   exportStep('Writing the file');
   if (format === 'obj') return buildOBJ(design, meshes);
   if (format === 'stl') return { name: `${name}.stl`, type: 'model/stl', data: new Uint8Array(toBinarySTL(meshes.combined, design.name)) };
-  if (format === '3mf-prusa') return { name: `${name}.prusaslicer.3mf`, type: 'model/3mf', data: to3MF(meshes, { title: design.name, slicer: 'prusa' }) };
   return { name: `${name}.3mf`, type: 'model/3mf', data: to3MF(meshes, { title: design.name }) };
 }
 
@@ -113,7 +112,7 @@ export const exportDesign = (design: Design, format: ExportFormat, current: () =
     const feature = FORMAT_FEATURE[format];
     assertAvailable(feature, releaseState());
     const file = await build(design, format, current);
-    const permit = format === 'project' ? null : await requestExportAccess(format === '3mf-prusa' ? '3mf' : format);
+    const permit = format === 'project' ? null : await requestExportAccess(format);
     if (format !== 'project' && !permit) return 0;
     try { saveBlob(file.data, file.name, file.type, feature); } catch (e) { await permit?.cancel(); throw e; }
     void permit?.complete();

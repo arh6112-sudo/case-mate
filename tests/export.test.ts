@@ -33,12 +33,10 @@ describe('exports', () => {
     const model = strFromU8(zip['3D/3dmodel.model']);
     expect(model).toContain('unit="millimeter"');
     expect(model).toContain('displaycolor="#FF0000FF"');
-    expect((model.match(/<object [^>]*><mesh>/g) ?? []).length).toBe(3);
     // one build item: slicers drop separate items onto the bed, so a raised colour part would lose its height
     expect(model.match(/<item /g)).toHaveLength(1);
-    const root = model.match(/<item objectid="(\d+)"/)![1];
-    expect(model).toContain(`<object id="${root}" name="Test" type="model"><components>`);
-    expect(model.match(/<component /g)).toHaveLength(3);
+    expect(model.match(/<object /g)).toHaveLength(1);
+    expect(strFromU8(zip['Metadata/Slic3r_PE_model.config']).match(/<volume /g)).toHaveLength(3);
   });
 
   it('writes OBJ with materials', async () => {

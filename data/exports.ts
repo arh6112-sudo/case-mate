@@ -14,14 +14,12 @@ export const EXPORT_GROUPS: { id: ExportGroup; title: string; hint: string }[] =
 const F = 'export.drawing';
 /** one-piece printing files */
 export const ONE_PIECE: ExportInfo[] = [
-  { id: '3mf', group: 'print', title: '3MF', desc: 'One object with a part per colour, each on its own filament. For Bambu Studio, OrcaSlicer and other slicers.', feature: 'export.3mf', manufacturing: true },
-  { id: '3mf-prusa', group: 'print', title: '3MF for PrusaSlicer', desc: 'The same case packed the way PrusaSlicer reads parts, so it opens as one object without questions.', feature: 'export.3mf', manufacturing: true },
+  { id: '3mf', group: 'print', title: '3MF', desc: 'One object with a part per colour, each on its own filament. For Bambu Studio, OrcaSlicer and PrusaSlicer.', feature: 'export.3mf', manufacturing: true },
   { id: 'stl', group: 'print', title: 'STL', desc: 'The whole case as one solid in millimetres. Opens in every slicer, carries no colours.', feature: 'export.stl', manufacturing: true },
 ];
 /** printing files of a case with separate parts; single parts as STL are listed from the geometry */
 export const MULTIPART: ExportInfo[] = [
   { id: '3mf-separate', group: 'print', title: '3MF, parts laid out', desc: 'Every part on the build plate, turned for printing, with its colour and material.', feature: 'multipart.export', manufacturing: true },
-  { id: '3mf-separate-prusa', group: 'print', title: '3MF for PrusaSlicer, parts laid out', desc: 'The same plate packed the way PrusaSlicer reads parts.', feature: 'multipart.export', manufacturing: true },
   { id: '3mf-assembled', group: 'print', title: '3MF, assembled', desc: 'All parts in their final position, to check the case in a slicer.', feature: 'multipart.export', manufacturing: true },
 ];
 export const OTHER: ExportInfo[] = [

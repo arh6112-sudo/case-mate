@@ -6,7 +6,7 @@
 import type { AssemblyExport, Transform } from '@/types/assembly';
 import type { MeshData } from '@/types/engine';
 import { toBinarySTL } from './stl';
-import { write3MF, type File3MF, type SlicerTarget } from './write3mf';
+import { write3MF, type File3MF } from './write3mf';
 import { fileDefects } from '../geometry/mesh';
 
 type Comp = AssemblyExport['components'][number];
@@ -113,7 +113,7 @@ export function layoutPlates(a: AssemblyExport, bed: [number, number, number] = 
  *  - assembled: one object whose parts sit in their assembled position (for multi-material printing in place)
  *  - separate: the given plate's parts, each its own object, print-oriented and side by side
  */
-export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'assembled' | 'separate'; plate?: PlateItem[]; bed?: [number, number, number]; materialName?: (id: string) => string; slicer?: SlicerTarget }): Uint8Array {
+export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'assembled' | 'separate'; plate?: PlateItem[]; bed?: [number, number, number]; materialName?: (id: string) => string }): Uint8Array {
   const matName = opts.materialName ?? ((id) => id.toUpperCase());
   const materials: (File3MF['materials'][number] & { key: string })[] = [];
   const material = (c: Comp, color: string) => {
@@ -131,7 +131,7 @@ export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'as
   } else {
     items = (opts.plate ?? []).map((i) => { const c = a.components.find((k) => k.id === i.id)!; return { name: c.name, partNumber: c.id, transform: i.transform, parts: partsOf(c) }; });
   }
-  return write3MF({ title: opts.title, materials, items }, opts.slicer);
+  return write3MF({ title: opts.title, materials, items });
 }
 
 // ---------------------------------------------------------------- assembly guide

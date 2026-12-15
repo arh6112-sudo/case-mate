@@ -135,16 +135,8 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
     expect(r.objects[0].components, `${file} has disconnected fragments`).toBe(1);
     r.objects[0].bbox.size.forEach((v, k) => expect(Math.abs(v - c.size[k]), `${file} size ${k}`).toBeLessThan(0.05));
   }
-  const plates = names.filter((n) => n.startsWith('Complete_Print_Plate') && !n.includes('PrusaSlicer'));
+  const plates = names.filter((n) => n.startsWith('Complete_Print_Plate'));
   expect(plates.length).toBeGreaterThan(0);
-  // every plate also for PrusaSlicer: the same solids
-  for (const n of plates) {
-    const p = n.replace('.3mf', '_PrusaSlicer.3mf');
-    expect(names).toContain(p);
-    expect((validateBytes(zip[p], '3mf') as FileReport).ok).toBe(true);
-    const vol = (x: string) => (validateBytes(zip[x], '3mf') as FileReport).objects.reduce((sum, o) => sum + o.volume, 0);
-    expect(Math.abs(vol(p) - vol(n)) / vol(n)).toBeLessThan(1e-4);
-  }
   const objs = plates.flatMap((n) => (validateBytes(zip[n], '3mf') as FileReport).objects);
   // every part is on a plate under its own name (a multi-colour body is several volumes of one object)
   for (const c of parts) expect(objs.some((o) => (o as ObjReport & { name?: string }).name?.includes(c.name)), `${c.name} on a plate`).toBe(true);

@@ -1,6 +1,6 @@
 /**
  * Multicolour 3MF: every case is one object on the build plate with one assignable part per colour, every part where the
- * design puts it, in both packagings (standard for Bambu Studio and OrcaSlicer, prusa for PrusaSlicer). The same files are opened in real slicers (docs/SLICERS.md):
+ * design puts it. The same files are opened in real slicers (docs/SLICERS.md):
  *   SLICER_FIXTURES=<folder> node node_modules/vitest/vitest.mjs run tests/multicolor-3mf.test.ts
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -72,31 +72,22 @@ describe('multicolour 3MF', () => {
     expect(Math.abs(r.build.volume - solid.objects[0].volume) / solid.objects[0].volume).toBeLessThan(0.002);
     const model = strFromU8(unzipSync(bytes)['3D/3dmodel.model']);
     expect(model.match(/<item /g)).toHaveLength(1);
-    const settings = strFromU8(unzipSync(bytes)['Metadata/model_settings.config']);
-    expect(settings.match(/<part /g)).toHaveLength(m.groups.length);
-    expect(new Set([...settings.matchAll(/<part [^>]*>.*?key="extruder" value="(\d+)"/g)].map((x) => x[1])).size).toBe(m.groups.length);
-
-    // PrusaSlicer: one mesh, the same solid at the same place, its parts named in Slic3r_PE_model.config
-    const prusa = to3MF(m, { title: name, slicer: 'prusa' });
-    save(`${name}.prusa.3mf`, prusa);
-    expect(strFromU8(unzipSync(prusa)['3D/3dmodel.model']).match(/<object /g)).toHaveLength(1);
-    const p = validateBytes(prusa, '3mf') as FileReport;
-    expect(p.objects).toHaveLength(m.groups.length);
-    p.objects.forEach((o, i) => {
-      expect(o.problems, m.groups[i].name).toEqual([]);
-      expect(Math.abs(o.volume - r.objects[i].volume) / r.objects[i].volume, m.groups[i].name).toBeLessThan(1e-4);
-      for (const k of [0, 1, 2]) expect(o.bbox.min[k] - r.objects[i].bbox.min[k], m.groups[i].name).toBeCloseTo(0, 3);
-    });
-    const pz = unzipSync(prusa);
-    expect(strFromU8(pz['Metadata/Slic3r_PE_model.config']).match(/<volume /g)).toHaveLength(m.groups.length);
-    expect(strFromU8(pz['3D/3dmodel.model']).match(/<item objectid="2"\/>/)).not.toBeNull();
+    expect(model.match(/<object /g)).toHaveLength(1);
+    expect(model).toContain('PrusaSlicer'); // without the name, Bambu Studio and OrcaSlicer put every part on filament 1
+    const settings = strFromU8(unzipSync(bytes)['Metadata/Slic3r_PE_model.config']);
+    expect(settings.match(/<volume /g)).toHaveLength(m.groups.length);
+    expect(new Set([...settings.matchAll(/<volume [^>]*>.*?key="extruder" value="(\d+)"/g)].map((x) => x[1])).size).toBe(m.groups.length);
+    // every part is where the design has it: the same box as its own mesh, moved with the case
+    expect(r.objects).toHaveLength(m.groups.length);
+    const shift = [0, 1, 2].map((k) => r.build.bbox.min[k] - whole.min[k]);
+    r.objects.forEach((o, i) => { const b = meshBounds(m.groups[i].mesh); for (const k of [0, 1, 2]) expect(o.bbox.min[k] - b.min[k] - shift[k], m.groups[i].name).toBeCloseTo(0, 2); });
   });
 
   it('separate camera protection parts', async () => {
     const d = { ...base, assembly: { enabled: true, components: {} }, layers: [createTextLayer({ text: 'PARTS', mode: 'inlay', color: '#ffd400', size: 9 })] };
     const a = exportMeshes(await wasmP, input(d, 'final')).assembly as AssemblyExport;
     const plates = layoutPlates(a);
-    for (const [name, bytes] of [['parts-assembled', multipart3MF(a, { title: 'Parts', mode: 'assembled' })], ['parts-plate', multipart3MF(a, { title: 'Parts', mode: 'separate', plate: plates.plates[0] })], ['parts-assembled.prusa', multipart3MF(a, { title: 'Parts', mode: 'assembled', slicer: 'prusa' })], ['parts-plate.prusa', multipart3MF(a, { title: 'Parts', mode: 'separate', plate: plates.plates[0], slicer: 'prusa' })]] as const) {
+    for (const [name, bytes] of [['parts-assembled', multipart3MF(a, { title: 'Parts', mode: 'assembled' })], ['parts-plate', multipart3MF(a, { title: 'Parts', mode: 'separate', plate: plates.plates[0] })]] as const) {
       save(`${name}.3mf`, bytes);
       for (const o of (validateBytes(bytes, '3mf') as FileReport).objects) expect(o.problems).toEqual([]);
     }
