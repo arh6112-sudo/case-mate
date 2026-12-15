@@ -7,6 +7,7 @@ import type { MaterialProfile, PhoneProfile, PrinterProfile } from '@/types/prof
 import type { Check, GeometryStats, ResolvedConstruction } from '@/types/engine';
 import type { Dimensions } from '@/engine/geometry/construction';
 import type { CaseBuild } from '@/engine/geometry/case';
+import { cameraTop } from '@/engine/geometry/camera';
 
 export interface ValidationInput {
   design: Design;
@@ -94,12 +95,12 @@ export function validate(v: ValidationInput): Check[] {
   const camWarnings = layout.conflicts.filter((x) => x.severity === 'warning');
   const minOpeningClear = layout.openings.length ? Math.min(...layout.openings.map((o) => o.clearance)) : design.params.cameraClearance;
   const camOk = minOpeningClear >= phone.tolerance + acc;
-  const lensProtected = build.cameraLipHeight + dims.B >= phone.camera.bump + 0.2;
+  const lensProtected = build.cameraLipHeight + dims.B >= cameraTop(phone.camera) + 0.2;
   checks.push({
     id: 'camera', group: 'manufacturing', basis: 'geometry',
     label: 'Camera and port clearance',
     status: camErrors.length ? 'fail' : camOk && lensProtected ? 'pass' : 'review',
-    detail: `${camErrors.length ? `${camErrors.length} camera opening conflict${camErrors.length > 1 ? 's' : ''} (see Camera openings). ` : ''}${camOk ? 'Every camera opening clears its hardware' : `Smallest camera opening clearance ${minOpeningClear.toFixed(2)} mm is below profile + printer tolerance`}; ${lensProtected ? `lip rises ${(build.cameraLipHeight + dims.B - phone.camera.bump).toFixed(2)} mm beyond the lenses` : 'lenses are not protected by the camera lip'}. USB-C opening sized for 12.5 × 6.5 mm plug housings.`,
+    detail: `${camErrors.length ? `${camErrors.length} camera opening conflict${camErrors.length > 1 ? 's' : ''} (see Camera openings). ` : ''}${camOk ? 'Every camera opening clears its hardware' : `Smallest camera opening clearance ${minOpeningClear.toFixed(2)} mm is below profile + printer tolerance`}; ${lensProtected ? `lip rises ${(build.cameraLipHeight + dims.B - cameraTop(phone.camera)).toFixed(2)} mm beyond the lenses` : 'lenses are not protected by the camera lip'}. USB-C opening sized for 12.5 × 6.5 mm plug housings.`,
     fixes: !lensProtected ? [{ label: 'Raise camera protection to 0.6 mm', patch: { kind: 'params', values: { cameraProtection: 0.6 } } }] : !camOk ? [{ label: 'Increase camera clearance', patch: { kind: 'params', values: { cameraClearance: Math.ceil((phone.tolerance + acc + 0.1) * 10) / 10 } } }] : undefined,
   });
 

@@ -7,7 +7,7 @@ import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
 import { layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
-import { lensLayout } from './camera';
+import { cameraTop, lensLayout } from './camera';
 import { circlePoly, insetConvex, offsetConvex, rrectPoly } from '@/engine/camera/geom2d';
 import type { CameraLayoutResult } from '@/types/camera';
 import type { Dimensions } from './construction';
@@ -239,7 +239,7 @@ export function buildCase(
       : [rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
     const pocket = unionCS(pocketPolys.map(csOf));
     islandPocket = pocket;
-    pocketDepth = cam.bump + camProt + 0.2;
+    pocketDepth = cameraTop(cam) + camProt + 0.2;
     cuts.push(prism(pocket, -pocketDepth, 0.5));
     cameraInner = pocket.add(camHoleCS);
     if (pocketDepth > B - 0.3) cameraClippedArea = pocket.subtract(surroundOutline).area();
@@ -274,6 +274,13 @@ export function buildCase(
     edgeBreaks.push(wasm.Manifold.cylinder(er + 0.05, r + er + 0.05, r - 0.013, q.circle).translate([-o.center[0], o.center[1], zs - 0.05]));
   }
   cuts.push(...edgeBreaks);
+  // The raised rim is bevelled where it would stand in the 45° cone of light of a flash beside it (separate contours keep
+  // that distance by themselves, see assembly/plan.ts). Above the back only, so the flash opening keeps its size.
+  if (!assembly?.components.length) for (const f of layout.components.filter((x) => x.kind === 'flash')) {
+    const far = cameraLipHeight + B + 3, k = Math.tan((45.5 * Math.PI) / 180);
+    const cone = wasm.Manifold.cylinder(far, far * k, 0.01, q.circle).translate([-f.center[0], f.center[1], -f.protrusion - far]);
+    cuts.push(cone.intersect(box(wasm, [-200, -200, -60], [200, 200, -B - 0.05])));
+  }
 
   // ---------- Back openings (bumper / lattice) ----------
   let backOpenings: CS = camHoleCS;
@@ -452,6 +459,14 @@ export function buildCase(
   // cutter trims it, so no faces coincide). Separate lenses: a full plate over the pocket (the holes are cut through
   // it), plus optional per-lens rings standing higher. Surround outlines are already clipped to the flat back.
   const camColor = a.accentTargets.camera ? a.accent : a.primary;
+  // Beside the edge of the case the rim is cut off and would end in fins thinner than a printed line. Keep only what is at
+  // least two lines wide; rims that are wide enough everywhere stay exactly as they are.
+  const printableRim = (ring: CS, hole: CS) => {
+    const w = 2 * Math.max(0.4, profiles?.printer?.nozzle ?? 0.4);
+    const real = ring.subtract(hole);
+    const thin = real.subtract(real.offset(-w / 2, 'Round', 2, 64).offset(w / 2 + 0.02, 'Round', 2, 64));
+    return thin.area() < 0.1 ? ring : ring.subtract(thin.offset(0.03, 'Round', 2, 32)).simplify(0.01);
+  };
   if (separateLenses && !assembly?.replaced.has('plate') && lx.plate?.surround && cameraLipHeight > 0.05) {
     const plateCS = csOf(lx.plate.surround.outline).simplify(0.01);
     positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: 'Camera surround', color: camColor,
@@ -460,7 +475,7 @@ export function buildCase(
   for (const o of layout.openings) {
     if (!o.surround || o.surround.height <= 0.05 || assembly?.replaced.has(o.id)) continue;
     const inner = csOf(insetConvex(lx.raw?.[o.id] ?? o.outline, 0.5));
-    const ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
+    const ringCS = printableRim(csOf(o.surround.outline).subtract(inner).simplify(0.01), csOf(o.outline));
     if (ringCS.isEmpty()) continue;
     const z0 = separateLenses ? -B - cameraLipHeight - o.surround.height : -B - o.surround.height;
     const zt = separateLenses ? -B - cameraLipHeight : -B;

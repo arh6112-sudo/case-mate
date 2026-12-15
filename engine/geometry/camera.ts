@@ -10,6 +10,9 @@ import type { CameraShape } from '@/types/design';
 import type { PhoneProfile } from '@/types/profiles';
 
 type Cam = PhoneProfile['camera'];
+/** Highest point of the camera above the flat back: lens rings, island or (when recorded) the cover glass. */
+export const cameraTop = (cam: Cam) => Math.max(cam.bump, cam.plateau ?? 0, cam.glass ?? 0);
+
 export interface Lens { u: number; v: number; d: number }
 
 /**

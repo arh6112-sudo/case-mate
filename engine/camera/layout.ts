@@ -18,7 +18,7 @@
 import { CAMERA_SHAPES, DEFAULT_CAMERA_DESIGN, type CameraOpeningOverride, type CameraShape, type Design } from '@/types/design';
 import type { MaterialProfile, PhoneProfile, PrinterProfile } from '@/types/profiles';
 import type { CameraComponent, CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, ValueRange, Vec2 } from '@/types/camera';
-import { lensLayout } from '@/engine/geometry/camera';
+import { cameraTop, lensLayout } from '@/engine/geometry/camera';
 import { computeDimensions, type Dimensions } from '@/engine/geometry/construction';
 import { area, bounds, circlePoly, clipConvex, containsConvex, convexHull, offsetConvex, roundConvex, rrectPoly, separation, signedDistConvex, transform } from './geom2d';
 
@@ -315,8 +315,8 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   const protection = o.protection ?? p.cameraProtection;
   const sw = o.surroundWidth ?? p.cameraRingWidth;
   const lipHeight = ctx.separate
-    ? Math.max(0, cam.bump + ctx.camProt + 0.2 + 0.8 - ctx.B) + protection
-    : Math.max(0, cam.bump + ctx.camProt - ctx.B + protection);
+    ? Math.max(0, cameraTop(cam) + ctx.camProt + 0.2 + 0.8 - ctx.B) + protection
+    : Math.max(0, cameraTop(cam) + ctx.camProt - ctx.B + protection);
   const draft: Draft = {
     id: 'cam:module', componentIds: members.map((m) => m.id), kind: 'module', shape, center: [b.cx, b.cy], width: b.w, height: b.h,
     diameter: shape === 'circle' ? b.w : undefined, cornerRadius: fitCorner, rotation: o.rotation ?? 0, clearance: g, outline, overridden: overriddenFields(o),
