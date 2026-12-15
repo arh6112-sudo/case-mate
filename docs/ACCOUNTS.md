@@ -119,9 +119,9 @@ Without the first two, the site runs without accounts and saves in the browser. 
 - Isolation with migration 006: another account cannot read, list, rename, delete or attach to a design, nor reach its picture; visitors cannot read anything
 - Deleting an account removes it with its designs
 
-**On a local copy of Supabase** (real sign-in server, PostgREST and Postgres; only the file storage is imitated): migration 006 on a database with old data, applying it twice, and the rollback.
+**On a local copy of Supabase** (real sign-in server, PostgREST and Postgres; only the file storage is imitated): migration 006 on a database with old data, applying it twice, and the rollback. Confirmation and reset links that were left until they expired, the new link after that, and registering an address twice.
 
-**Not tested:** emails through Resend, and links left unopened until they expire (an hour).
+**Not tested:** emails through Resend, and expired links on the live project (there only used and replaced links were opened).
 
 ## Still to decide or do (owner)
 

@@ -1,13 +1,13 @@
 # Launch readiness (15 December 2026)
 
-Branch `release/2d-editor`, based on main 60d1136. It is **not deployed**. How to deploy and go back: [DEPLOYMENT.md](DEPLOYMENT.md).
+Describes the version with accounts, free downloads and the 2D editor. Pushing to `main` deploys it. How to deploy and go back: [DEPLOYMENT.md](DEPLOYMENT.md).
 Added to the live version: the 2D editor, free downloads, a new lip for PLA, ABS and ASA (on the two straight ends only; calculated, not printed), corrected camera height of the Galaxy S26 and S26+, and cleaner meshes. The commercial system is developed on `ws/commercial` and is not part of it.
 
 | Area | State |
 | --- | --- |
 | Public preview | **Ready.** Legal pages are drafts without business details. |
 | Official launch ($5,000) | **Not ready.** 26 of 30 phones exportable; commercial setup, legal texts and test prints are missing. |
-| Manufacturing | **Validated digitally only.** Nothing printed, no slicer check. |
+| Manufacturing | **Validated digitally only.** Files open and slice in three slicers; nothing printed. |
 | Commercial | **Built, tested with simulated services, switched off.** |
 
 ## Public preview readiness
@@ -33,14 +33,16 @@ Users can design a case and download it free of charge, without an account.
 
 - 32 launch phones × 3 materials × one-piece / separate parts: every STL and 3MF in the package passes the independent mesh validator (`tests/package-launch-sweep.test.ts`). This sweep first found mesh errors in 18 of 96 combinations with separate parts; they are fixed, and a part that is not closed now stops the export without counting it.
 - The camera openings of representative phones are checked in the browser and in the exported files.
-- **Not done:** any print, any fit on a phone, opening the files in Bambu Studio, OrcaSlicer or PrusaSlicer. The hold in PLA is calculated only.
+- The files open and slice in PrusaSlicer, OrcaSlicer and Bambu Studio: [SLICERS.md](../SLICERS.md), [SLICER-RESULTS.md](../physical-testing/SLICER-RESULTS.md). Cura is not tested.
+- **Not done:** any print, any fit on a phone. The hold in PLA is calculated only.
 
 ## Commercial readiness
 
 | Part | Tested | Not tested |
 | --- | --- | --- |
 | Quotas, credits, package counting, retries, refunded reservations | database rules in a local Postgres (PGlite) | on a real Supabase project |
-| Sign-in, plans, checkout, confirmation | in the browser with simulated Supabase and Stripe | real sign-in, real Stripe test-mode payment, real webhook |
+| Sign-in, projects | on the live Supabase project with real emails ([ACCOUNTS.md](../ACCOUNTS.md)) | emails through Resend |
+| Plans, checkout, confirmation | in the browser with simulated Supabase and Stripe | real Stripe test-mode payment, real webhook |
 | Administrator page | with a simulated server | on a real project |
 
 Live payments are off. One package counts as one export (proposed, not approved).
@@ -48,9 +50,9 @@ Live payments are off. One package counts as one export (proposed, not approved)
 ## External blockers
 
 - **Owner decisions:** limited / complete access, counting rules, quota reset, rewards (OWNER-DECISIONS B).
-- **Accounts and credentials:** Supabase migration 006 and email delivery (docs/ACCOUNTS.md), migrations 004 and 005 for paid features and Edge Functions, Stripe, e-mail sender, campaign link (C).
+- **Accounts and credentials:** email delivery through Resend (docs/ACCOUNTS.md; migration 006 is applied), migrations 004 and 005 for paid features and Edge Functions, Stripe, e-mail sender, campaign link (C).
 - **Legal:** business details, VAT, texts approved by a lawyer (D). The pages exist; that does not make the site compliant.
-- **Physical:** test prints, six Samsung phones, part fit, slicer check (E).
+- **Physical:** test prints, six Samsung phones, part fit (E).
 
 ## Tests run on the integrated code
 

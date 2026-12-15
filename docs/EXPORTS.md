@@ -9,7 +9,7 @@ Every file is built in the browser from the current design. Nothing is uploaded,
 | Format | Group | Contents | Code |
 | --- | --- | --- | --- |
 | ZIP, complete case | Printing | one STL per part, the print plate as 3MF, component information, assembly guide (PDF) | `services/multipartExport.ts`, `engine/export/package.ts` |
-| 3MF | Printing | one-piece case, one object per filament colour | `engine/export/threemf.ts` |
+| 3MF | Printing | one-piece case: one object with one named part per filament colour ([SLICERS.md](SLICERS.md)) | `engine/export/threemf.ts` |
 | STL | Printing | one-piece case, one closed solid in mm | `engine/export/stl.ts` |
 | 3MF, parts laid out / assembled | Printing | separate parts with colour and material, on the plate or in place | `engine/export/multipart.ts` |
 | STL per part | Printing | one part, turned for printing | `engine/export/multipart.ts` |
