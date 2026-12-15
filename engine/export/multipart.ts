@@ -6,6 +6,7 @@
 import { strToU8, zipSync } from 'fflate';
 import type { AssemblyExport, Transform } from '@/types/assembly';
 import type { MeshData } from '@/types/engine';
+import { SLICER_SETTINGS_PATH, slicerSettings, type SlicerObject } from './slicerSettings';
 import { toBinarySTL } from './stl';
 import { fileDefects } from '../geometry/mesh';
 
@@ -128,7 +129,8 @@ function meshXml(mesh: MeshData): string {
  * Standard 3MF with named objects and per-part colours (<basematerials>).
  *  - assembled: one build object whose components sit in their assembled position (for multi-material printing in place)
  *  - separate: the given plate's parts, each its own build object, print-oriented and side by side
- * Colours are plain 3MF display colours; which filament slot prints which colour is chosen in the slicer.
+ * Colours are plain 3MF display colours; every material and colour also gets its own filament number for the slicers that
+ * read it (slicerSettings.ts), which the user can change there.
  */
 export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'assembled' | 'separate'; plate?: PlateItem[]; bed?: [number, number, number]; materialName?: (id: string) => string }): Uint8Array {
   const matName = opts.materialName ?? ((id) => id.toUpperCase());
@@ -143,11 +145,14 @@ export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'as
   let next = 2;
   const objects: string[] = [];
   const idOf = new Map<string, number>();
+  const partsOf = new Map<string, SlicerObject['parts']>();
   for (const c of comps) {
     const vols = c.volumes.map((v, i) => {
       const id = next++;
       const name = c.volumes.length > 1 ? `${c.name} (colour ${i + 1})` : c.name;
-      objects.push(`<object id="${id}" name="${esc(name)}" partnumber="${esc(c.id)}" type="model" pid="1" pindex="${baseIndex(c, v.color)}">${meshXml(v.mesh)}</object>`);
+      const material = baseIndex(c, v.color);
+      partsOf.set(c.id, [...(partsOf.get(c.id) ?? []), { id, name, filament: material + 1 }]);
+      objects.push(`<object id="${id}" name="${esc(name)}" partnumber="${esc(c.id)}" type="model" pid="1" pindex="${material}">${meshXml(v.mesh)}</object>`);
       return id;
     });
     if (vols.length === 1) idOf.set(c.id, vols[0]);
@@ -159,12 +164,17 @@ export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'as
   }
   const bed = opts.bed ?? DEFAULT_BED;
   let items: string;
+  let slicer: SlicerObject[];
   if (opts.mode === 'assembled') {
     const id = next++;
     objects.push(`<object id="${id}" name="${esc(opts.title)}" type="model"><components>${comps.map((c) => `<component objectid="${idOf.get(c.id)}" transform="${tf(c.assembled)}"/>`).join('')}</components></object>`);
     const minZ = Math.min(...comps.map((c) => meshBounds(c.mesh).min[2]));
+    slicer = [{ id, name: opts.title, parts: comps.flatMap((c) => partsOf.get(c.id)!) }];
     items = `<item objectid="${id}" transform="${tf([1, 0, 0, 0, 1, 0, 0, 0, 1, bed[0] / 2, bed[1] / 2, -minZ])}"/>`;
-  } else items = (opts.plate ?? []).map((i) => `<item objectid="${idOf.get(i.id)}" transform="${tf(i.transform)}"/>`).join('');
+  } else {
+    slicer = comps.map((c) => ({ id: idOf.get(c.id)!, name: c.name, parts: partsOf.get(c.id)! }));
+    items = (opts.plate ?? []).map((i) => `<item objectid="${idOf.get(i.id)}" transform="${tf(i.transform)}"/>`).join('');
+  }
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
 <metadata name="Title">${esc(opts.title)}</metadata>
@@ -179,6 +189,7 @@ ${objects.join('\n')}
     '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
     '3D/3dmodel.model': strToU8(model),
+    [SLICER_SETTINGS_PATH]: slicerSettings(slicer),
   });
 }
 

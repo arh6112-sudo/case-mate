@@ -6,6 +6,7 @@
  * PrusaSlicer 2.8.1 loads the colours as separate objects either way.
  */
 import { zipSync, strToU8 } from 'fflate';
+import { SLICER_SETTINGS_PATH, slicerSettings } from './slicerSettings';
 import type { ExportMeshes, MeshData } from '@/types/engine';
 
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
@@ -64,5 +65,6 @@ ${objects}${assembly}
     '[Content_Types].xml': strToU8(contentTypes),
     '_rels/.rels': strToU8(rels),
     '3D/3dmodel.model': strToU8(model),
+    [SLICER_SETTINGS_PATH]: slicerSettings([{ id: root, name: opts.title, parts: groups.map((g, i) => ({ id: i + 2, name: g.name, filament: i + 1 })) }]),
   });
 }
