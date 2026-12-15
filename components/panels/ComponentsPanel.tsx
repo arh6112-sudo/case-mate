@@ -145,7 +145,7 @@ function Exports() {
       </div>
       {blockers.length > 0 && <p className="text-[12px] text-[var(--color-bad)]">{blockers[0]}</p>}
       {msg && <p className="text-[12px] ink-2" role="status">{msg}</p>}
-      <p className="text-[11px] ink-3">The ZIP holds one STL per part (already turned for printing), the 3MF print plate, component information and the assembly guide (PDF). 3MF colours do not pick filament slots; assign filaments in your slicer.</p>
+      <p className="text-[11px] ink-3">The ZIP holds one STL per part (already turned for printing), the 3MF print plate (also packed for PrusaSlicer), component information and the assembly guide (PDF). Every colour is a named part with its own filament number.</p>
     </div>
   );
 }

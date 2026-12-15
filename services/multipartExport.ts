@@ -20,9 +20,10 @@ import { requestExportAccess, type ExportPermit } from '@/store/paywall';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { DENSITY } from '@/engine/cost';
 import { assertClosed, componentFile, componentSTL, layoutPlates, multipart3MF } from '@/engine/export/multipart';
+import type { SlicerTarget } from '@/engine/export/write3mf';
 import { buildPackage, onePieceAssembly, packageName, planFromComponents, type PackageInfo } from '@/engine/export/package';
 
-export type MultipartTarget = { kind: 'stl'; componentId: string } | { kind: '3mf'; mode: 'assembled' | 'separate' } | { kind: 'zip' };
+export type MultipartTarget = { kind: 'stl'; componentId: string } | { kind: '3mf'; mode: 'assembled' | 'separate'; slicer?: SlicerTarget } | { kind: 'zip' };
 
 export class MultipartExportError extends Error {}
 
@@ -147,7 +148,7 @@ export function multipartBlockers(design: Design, geometry: EngineResult | null)
 /** Builds and downloads the requested file. Returns the bytes written. */
 export function exportMultipart(design: Design, target: MultipartTarget, deps: MultipartDeps): Promise<number> {
   if (target.kind === 'zip') return downloadPackage(design, deps);
-  return trackExport(target.kind === 'stl' ? 'part' : `3mf-${target.mode}`, () => multipartDownload(design, target, deps));
+  return trackExport(target.kind === 'stl' ? 'part' : `3mf-${target.mode}${target.slicer === 'prusa' ? '-prusa' : ''}`, () => multipartDownload(design, target, deps));
 }
 async function multipartDownload(design: Design, target: Exclude<MultipartTarget, { kind: 'zip' }>, deps: MultipartDeps): Promise<number> {
   assertMultipart('multipart.export');
@@ -207,5 +208,7 @@ export function buildMultipartFiles(design: Design, a: AssemblyExport, target: E
   if (target.mode === 'assembled') return [{ name: `${base}__assembled.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'assembled', bed: bed ?? undefined, materialName }) }];
   const plates = layoutPlates(parts, bed ?? undefined);
   if (plates.oversize.length) throw new MultipartExportError(`Too large for the build plate: ${plates.oversize.join(', ')}.`);
-  return plates.plates.map((plate, i) => ({ name: `${base}__separate-parts${plates.plates.length > 1 ? `-plate-${i + 1}` : ''}.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'separate', plate, bed: bed ?? undefined, materialName }) }));
+  const slicer = target.slicer ?? 'standard';
+  const suffix = slicer === 'prusa' ? '.prusaslicer' : '';
+  return plates.plates.map((plate, i) => ({ name: `${base}__separate-parts${plates.plates.length > 1 ? `-plate-${i + 1}` : ''}${suffix}.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'separate', plate, bed: bed ?? undefined, materialName, slicer }) }));
 }

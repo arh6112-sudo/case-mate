@@ -3,11 +3,10 @@
  * plates), the assembly guide and a ZIP of everything. Pure functions on AssemblyExport (engine/assembly); access control
  * lives in services/multipartExport.ts.
  */
-import { strToU8, zipSync } from 'fflate';
 import type { AssemblyExport, Transform } from '@/types/assembly';
 import type { MeshData } from '@/types/engine';
-import { SLICER_SETTINGS_PATH, slicerSettings, type SlicerObject } from './slicerSettings';
 import { toBinarySTL } from './stl';
+import { write3MF, type File3MF, type SlicerTarget } from './write3mf';
 import { fileDefects } from '../geometry/mesh';
 
 type Comp = AssemblyExport['components'][number];
@@ -109,88 +108,30 @@ export function layoutPlates(a: AssemblyExport, bed: [number, number, number] = 
 
 // ---------------------------------------------------------------- 3MF
 
-const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
-const num = (v: number) => String(+v.toFixed(5));
-const tf = (t: Transform) => t.map(num).join(' ');
-
-/** Float32 values printed with enough digits to round-trip, so distinct vertices never merge in the file. */
-function meshXml(mesh: MeshData): string {
-  const out: string[] = ['<mesh><vertices>'];
-  const p = mesh.positions;
-  const f = (v: number) => String(+v.toPrecision(9));
-  for (let i = 0; i < p.length; i += 3) out.push(`<vertex x="${f(p[i])}" y="${f(p[i + 1])}" z="${f(p[i + 2])}"/>`);
-  out.push('</vertices><triangles>');
-  for (let t = 0; t < mesh.indices.length; t += 3) out.push(`<triangle v1="${mesh.indices[t]}" v2="${mesh.indices[t + 1]}" v3="${mesh.indices[t + 2]}"/>`);
-  out.push('</triangles></mesh>');
-  return out.join('');
-}
-
 /**
- * Standard 3MF with named objects and per-part colours (<basematerials>).
- *  - assembled: one build object whose components sit in their assembled position (for multi-material printing in place)
- *  - separate: the given plate's parts, each its own build object, print-oriented and side by side
- * Colours are plain 3MF display colours; every material and colour also gets its own filament number for the slicers that
- * read it (slicerSettings.ts), which the user can change there.
+ * 3MF with named parts, their colours and filament numbers (write3mf.ts).
+ *  - assembled: one object whose parts sit in their assembled position (for multi-material printing in place)
+ *  - separate: the given plate's parts, each its own object, print-oriented and side by side
  */
-export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'assembled' | 'separate'; plate?: PlateItem[]; bed?: [number, number, number]; materialName?: (id: string) => string }): Uint8Array {
+export function multipart3MF(a: AssemblyExport, opts: { title: string; mode: 'assembled' | 'separate'; plate?: PlateItem[]; bed?: [number, number, number]; materialName?: (id: string) => string; slicer?: SlicerTarget }): Uint8Array {
   const matName = opts.materialName ?? ((id) => id.toUpperCase());
-  const comps = opts.mode === 'assembled' ? a.components : a.components.filter((c) => opts.plate?.some((i) => i.id === c.id));
-  const bases: { key: string; name: string; color: string }[] = [];
-  const baseIndex = (c: Comp, color: string) => {
+  const materials: (File3MF['materials'][number] & { key: string })[] = [];
+  const material = (c: Comp, color: string) => {
     const key = `${c.materialId}|${color.toLowerCase()}`;
-    let i = bases.findIndex((b) => b.key === key);
-    if (i < 0) { i = bases.length; bases.push({ key, name: `${matName(c.materialId)} ${color.toUpperCase()}`, color }); }
-    return i;
+    const i = materials.findIndex((m) => m.key === key);
+    return i >= 0 ? i : materials.push({ key, name: `${matName(c.materialId)} ${color.toUpperCase()}`, color }) - 1;
   };
-  let next = 2;
-  const objects: string[] = [];
-  const idOf = new Map<string, number>();
-  const partsOf = new Map<string, SlicerObject['parts']>();
-  for (const c of comps) {
-    const vols = c.volumes.map((v, i) => {
-      const id = next++;
-      const name = c.volumes.length > 1 ? `${c.name} (colour ${i + 1})` : c.name;
-      const material = baseIndex(c, v.color);
-      partsOf.set(c.id, [...(partsOf.get(c.id) ?? []), { id, name, filament: material + 1 }]);
-      objects.push(`<object id="${id}" name="${esc(name)}" partnumber="${esc(c.id)}" type="model" pid="1" pindex="${material}">${meshXml(v.mesh)}</object>`);
-      return id;
-    });
-    if (vols.length === 1) idOf.set(c.id, vols[0]);
-    else {
-      const id = next++;
-      objects.push(`<object id="${id}" name="${esc(c.name)}" partnumber="${esc(c.id)}" type="model"><components>${vols.map((v) => `<component objectid="${v}"/>`).join('')}</components></object>`);
-      idOf.set(c.id, id);
-    }
-  }
+  const partsOf = (c: Comp, transform?: Transform): File3MF['items'][number]['parts'] =>
+    c.volumes.map((v, i) => ({ name: c.volumes.length > 1 ? `${c.name} (colour ${i + 1})` : c.name, partNumber: c.id, material: material(c, v.color), mesh: v.mesh, transform }));
   const bed = opts.bed ?? DEFAULT_BED;
-  let items: string;
-  let slicer: SlicerObject[];
+  let items: File3MF['items'];
   if (opts.mode === 'assembled') {
-    const id = next++;
-    objects.push(`<object id="${id}" name="${esc(opts.title)}" type="model"><components>${comps.map((c) => `<component objectid="${idOf.get(c.id)}" transform="${tf(c.assembled)}"/>`).join('')}</components></object>`);
-    const minZ = Math.min(...comps.map((c) => meshBounds(c.mesh).min[2]));
-    slicer = [{ id, name: opts.title, parts: comps.flatMap((c) => partsOf.get(c.id)!) }];
-    items = `<item objectid="${id}" transform="${tf([1, 0, 0, 0, 1, 0, 0, 0, 1, bed[0] / 2, bed[1] / 2, -minZ])}"/>`;
+    const minZ = Math.min(...a.components.map((c) => meshBounds(c.mesh).min[2]));
+    items = [{ name: opts.title, transform: [1, 0, 0, 0, 1, 0, 0, 0, 1, bed[0] / 2, bed[1] / 2, -minZ], parts: a.components.flatMap((c) => partsOf(c, c.assembled)) }];
   } else {
-    slicer = comps.map((c) => ({ id: idOf.get(c.id)!, name: c.name, parts: partsOf.get(c.id)! }));
-    items = (opts.plate ?? []).map((i) => `<item objectid="${idOf.get(i.id)}" transform="${tf(i.transform)}"/>`).join('');
+    items = (opts.plate ?? []).map((i) => { const c = a.components.find((k) => k.id === i.id)!; return { name: c.name, partNumber: c.id, transform: i.transform, parts: partsOf(c) }; });
   }
-  const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-<metadata name="Title">${esc(opts.title)}</metadata>
-<metadata name="Application">CASEVO</metadata>
-<resources>
-<basematerials id="1">${bases.map((b) => `<base name="${esc(b.name)}" displaycolor="${b.color.toUpperCase()}FF"/>`).join('')}</basematerials>
-${objects.join('\n')}
-</resources>
-<build>${items}</build>
-</model>`;
-  return zipSync({
-    '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
-    '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
-    '3D/3dmodel.model': strToU8(model),
-    [SLICER_SETTINGS_PATH]: slicerSettings(slicer),
-  });
+  return write3MF({ title: opts.title, materials, items }, opts.slicer);
 }
 
 // ---------------------------------------------------------------- assembly guide

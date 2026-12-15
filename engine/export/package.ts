@@ -57,7 +57,7 @@ export function partFileNames(parts: Part[]): string[] {
   });
 }
 
-const plateName = (i: number, n: number) => (n > 1 ? `Complete_Print_Plate_${i + 1}.3mf` : 'Complete_Print_Plate.3mf');
+const plateName = (i: number, n: number, prusa = false) => `Complete_Print_Plate${n > 1 ? `_${i + 1}` : ''}${prusa ? '_PrusaSlicer' : ''}.3mf`;
 
 /** Exact list of files a package of these parts contains. */
 export function packageFiles(parts: Part[], bed: [number, number, number] | null): { files: PackageFile[]; oversize: string[] } {
@@ -65,7 +65,8 @@ export function packageFiles(parts: Part[], bed: [number, number, number] | null
   const names = partFileNames(parts);
   const packed = packPlates(parts, b);
   const files: PackageFile[] = parts.map((c, i) => ({ name: names[i], kind: 'stl', componentId: c.id, detail: `${c.name}, ${c.size.map((v) => v.toFixed(1)).join(' × ')} mm` }));
-  packed.plates.forEach((p, i) => files.push({ name: plateName(i, packed.plates.length), kind: '3mf', detail: `${p.length} part${p.length === 1 ? '' : 's'} laid out on a ${b[0]} × ${b[1]} mm plate${bed ? '' : ' (assumed)'}` }));
+  packed.plates.forEach((p, i) => files.push({ name: plateName(i, packed.plates.length), kind: '3mf', detail: `${p.length} part${p.length === 1 ? '' : 's'} laid out on a ${b[0]} × ${b[1]} mm plate${bed ? '' : ' (assumed)'}; for Bambu Studio, OrcaSlicer and others` }));
+  packed.plates.forEach((p, i) => files.push({ name: plateName(i, packed.plates.length, true), kind: '3mf', detail: 'The same plate for PrusaSlicer' }));
   if (parts.length > 1) files.push({ name: 'Assembled_Reference.3mf', kind: '3mf', detail: 'All parts in their assembled positions, for checking in a slicer' });
   files.push({ name: 'Component_Information.txt', kind: 'info', detail: 'Phone, project, parts, colours, materials, sizes, masses, attachment, warnings' });
   files.push({ name: 'Assembly_Guide.pdf', kind: 'guide', detail: 'Exploded view, printing notes and assembly order (provisional)' });
@@ -127,7 +128,7 @@ function printSize(c: AssemblyComponent): [number, number, number] { return c.si
 const GENERAL_WARNINGS = [
   'Nothing in this package has been physically printed or tested. Sizes, clearances and attachment come from design rules.',
   'Masses are for solid parts (volume × material density). Infill and walls in your slicer change the real mass.',
-  'Colours in the 3MF files are stored as colour and material information only. They do not choose a filament slot or extruder; assign those in your slicer.',
+  'In the 3MF files every colour is a named part with its own filament number (1, 2, 3 ...). Load the matching filaments in your slicer or change the numbers there. Use the files marked PrusaSlicer in PrusaSlicer.',
 ];
 
 export function componentInformation(a: AssemblyExport, info: PackageInfo, files: PackageFile[], skipped: { name: string; reason: string }[] = []): string {
@@ -386,7 +387,10 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
   const stls = files.filter((f) => f.kind === 'stl');
   for (const f of stls) z[f.name] = new Uint8Array(componentSTL(a.components.find((c) => c.id === f.componentId)!));
   const title = `${info.project} (${info.brand} ${info.model})`;
-  plates.plates.forEach((plate, i) => { z[plateName(i, plates.plates.length)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }]; });
+  plates.plates.forEach((plate, i) => {
+    z[plateName(i, plates.plates.length)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }];
+    z[plateName(i, plates.plates.length, true)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName, slicer: 'prusa' }), { level: 0 }];
+  });
   if (a.components.length > 1) z['Assembled_Reference.3mf'] = [multipart3MF(a, { title, mode: 'assembled', bed, materialName: info.materialName }), { level: 0 }];
   z['Component_Information.txt'] = strToU8(componentInformation(a, info, files, sel.skipped));
   z['Assembly_Guide.pdf'] = [guidePDF(a, info, plates, files), { level: 0 }];

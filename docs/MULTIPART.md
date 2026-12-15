@@ -117,7 +117,8 @@ parts that exist on that design; nothing empty is written. A one-piece case give
 |---|---|
 | `01_Main_Case_Body.stl` | body with the pockets, without the separate contours |
 | `02_…stl`, `03_…stl` | one file per separate part, in print orientation, on z = 0, mm |
-| `Complete_Print_Plate.3mf` (`_1`, `_2` … when one bed is not enough) | all parts as named objects with material and display colour, 6 mm apart, inside the bed (printer bed, or 220 × 220 mm) |
+| `Complete_Print_Plate.3mf` (`_1`, `_2` … when one bed is not enough) | all parts as named objects with material, display colour and filament number, 6 mm apart, inside the bed (printer bed, or 220 × 220 mm); for Bambu Studio, OrcaSlicer and others |
+| `Complete_Print_Plate_PrusaSlicer.3mf` | the same plate packed the way PrusaSlicer reads parts (docs/SLICERS.md) |
 | `Assembled_Reference.3mf` | two or more parts only: the parts in place |
 | `Component_Information.txt` | phone, project, and per part: name, colour, material, size, mass, attachment, warnings |
 | `Assembly_Guide.pdf` | exploded view, parts table, print advice, assembly order, what is untested |
@@ -184,8 +185,8 @@ S26+ / S26 FE, A36, A56 (0.11 to 0.13 mm). These need a printed sample. The 0.15
 * `tests/assembly-fixtures.test.ts` — internal fit coupons (validated on every run); with `MULTIPART_FIXTURES=1` writes
   `docs/audit/multipart/*.zip` and `docs/audit/multipart/coupons/*.stl`.
 
-Not tested: opening the files in a slicer (Bambu Studio / PrusaSlicer / Orca are not installed on the development
-machine), and anything physical.
+The 3MF files were opened and sliced in Bambu Studio, OrcaSlicer and PrusaSlicer on 2026-12-15 (docs/SLICERS.md).
+Not tested: anything physical.
 
 Results on 2026-12-14: 1062 unit tests passed, 0 failed, 3 skipped (opt-in fixture writers). Browser: camera audit 3 of 3
 on the default build, `multipart.spec` on the full-stage and the default build.
