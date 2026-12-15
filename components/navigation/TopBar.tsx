@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { ChevronLeft, Redo2, Undo2, Save, Download, Check, Loader2, Cloud, HardDrive, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
+import { Redo2, Undo2, Save, Download, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
 import { useEditor, type WorkspaceView } from '@/store/editor';
 import { useFeature } from '@/store/release';
 import { PreviewBadge } from '@/components/release';
+import { ProjectMenu, SaveStatus } from '@/components/projects/ProjectMenu';
 import { cx } from '@/components/glass-ui';
 
 const VIEWS: { id: WorkspaceView; label: string; title: string; icon: typeof Box }[] = [
@@ -31,7 +32,7 @@ export function WorkspaceViewSelector({ className }: { className?: string }) {
 import { Button, IconButton } from '@/components/glass-ui';
 import { Logo, ThemeSwitch } from './SiteNav';
 
-export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: { onSave: () => void; saving: boolean; storeKind: 'local' | 'cloud'; lastAutosave: number | null; onHistory: () => void }) {
+export function TopBar({ onSave, onToast, onHistory }: { onSave: () => void; onToast: (text: string) => void; onHistory: () => void }) {
   const workspace = useEditor((s) => s.workspace);
   const setWorkspace = useEditor((s) => s.setWorkspace);
   const name = useEditor((s) => s.design.name);
@@ -40,31 +41,27 @@ export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: {
   const canRedo = useEditor((s) => s.future.length > 0);
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
-  const dirty = useEditor((s) => s.dirty);
-  const savedAt = useEditor((s) => s.savedAt);
   const setCategory = useEditor((s) => s.setCategory);
   const ic = { size: 17, strokeWidth: 1.7 };
   const drawing = useFeature('engineering.drawing-2d');
   const engineering = useFeature('engineering.advanced-mode');
   const versions = useFeature('projects.history');
   const readOnly = useEditor((s) => !!s.releaseReview);
-  const state = dirty ? (lastAutosave ? 'Autosaved draft' : 'Unsaved') : savedAt ? 'Saved' : 'Draft';
 
   return (
     <header className="glass flex h-14 items-center gap-2 rounded-[20px] pl-2 pr-2 sm:pl-3">
-      <Link href="/projects" aria-label="All projects" className="hidden h-9 w-9 items-center justify-center rounded-full ink-2 hover:bg-[var(--field)] sm:inline-flex"><ChevronLeft size={18} /></Link>
       <Logo compact />
       <input
         aria-label="Project name"
         value={name}
+        maxLength={120}
+        readOnly={readOnly}
         onChange={(e) => update((d) => ({ ...d, name: e.target.value }), 'name')}
-        className="ml-1 w-28 min-w-0 truncate rounded-lg bg-transparent px-2 py-1 text-[14px] font-medium outline-none hover:bg-[var(--field)] focus:bg-[var(--field)] sm:w-56"
+        className="ml-1 min-w-[4.5rem] flex-1 truncate rounded-lg bg-transparent px-2 py-1 text-[14px] font-medium outline-none hover:bg-[var(--field)] focus:bg-[var(--field)] sm:max-w-56"
       />
-      <span className="hidden items-center gap-1 text-[11.5px] ink-3 md:flex" title={storeKind === 'cloud' ? 'Projects are saved to your account' : 'Projects are saved in this browser'}>
-        {storeKind === 'cloud' ? <Cloud size={12} /> : <HardDrive size={12} />}
-        {state}
-      </span>
-      <PreviewBadge className="max-sm:hidden" />
+      <ProjectMenu onSave={onSave} onToast={onToast} />
+      <SaveStatus onRetry={onSave} />
+      <PreviewBadge className="max-xl:hidden" />
       <div className="ml-auto flex items-center gap-0.5">
         {drawing && <WorkspaceViewSelector className="mr-1" />}
         {engineering && <div role="radiogroup" aria-label="Workspace mode" className="field mr-1 hidden rounded-full p-0.5 text-[11.5px] font-medium md:flex">
@@ -78,12 +75,9 @@ export function TopBar({ onSave, saving, storeKind, lastAutosave, onHistory }: {
         {versions && <IconButton label="Version history" onClick={onHistory}><History {...ic} /></IconButton>}
         <Link href="/help" aria-label="Help" title="Help" className="hidden h-9 w-9 items-center justify-center rounded-full ink-2 hover:bg-[var(--field)] sm:inline-flex"><HelpCircle size={17} strokeWidth={1.7} /></Link>
         <IconButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo}><Undo2 {...ic} /></IconButton>
-        <IconButton label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo}><Redo2 {...ic} /></IconButton>
-        <ThemeSwitch />
-        <Button size="sm" onClick={onSave} disabled={saving || readOnly} aria-label="Save project (Ctrl+S)">
-          {saving ? <Loader2 size={14} className="animate-spin" /> : dirty ? <Save size={14} /> : <Check size={14} />}
-          <span className="hidden sm:inline">Save</span>
-        </Button>
+        <span className="max-sm:hidden"><IconButton label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo}><Redo2 {...ic} /></IconButton></span>
+        <span className="max-sm:hidden"><ThemeSwitch /></span>
+        <Button size="sm" onClick={onSave} disabled={readOnly} aria-label="Save project (Ctrl+S)" className="max-sm:hidden"><Save size={14} /><span className="hidden lg:inline">Save</span></Button>
         <Button size="sm" variant="primary" onClick={() => setCategory('export')}><Download size={14} /><span className="hidden sm:inline">Export</span></Button>
       </div>
     </header>

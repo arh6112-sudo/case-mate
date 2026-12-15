@@ -28,7 +28,7 @@ export const STAGES: readonly StageDef[] = [
   {
     id: 0, slug: 'preview', title: 'Public preview', fundingTarget: null,
     summary: 'Design your own case in 3D and download the files to print it yourself.',
-    items: ['Pick a phone and design a case in real-time 3D', 'Colours, materials, basic patterns and textures', 'Designs save in your browser', 'Download STL, 3MF, 3D models and drawings'],
+    items: ['Pick a phone and design a case in real-time 3D', 'Colours, materials, basic patterns and textures', 'Designs save in your browser or your account', 'Download STL, 3MF, 3D models and drawings'],
     images: [],
   },
   {

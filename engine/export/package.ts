@@ -57,7 +57,7 @@ export function partFileNames(parts: Part[]): string[] {
   });
 }
 
-const plateName = (i: number, n: number) => (n > 1 ? `Complete_Print_Plate_${i + 1}.3mf` : 'Complete_Print_Plate.3mf');
+const plateName = (i: number, n: number) => `Complete_Print_Plate${n > 1 ? `_${i + 1}` : ''}.3mf`;
 
 /** Exact list of files a package of these parts contains. */
 export function packageFiles(parts: Part[], bed: [number, number, number] | null): { files: PackageFile[]; oversize: string[] } {
@@ -127,7 +127,7 @@ function printSize(c: AssemblyComponent): [number, number, number] { return c.si
 const GENERAL_WARNINGS = [
   'Nothing in this package has been physically printed or tested. Sizes, clearances and attachment come from design rules.',
   'Masses are for solid parts (volume × material density). Infill and walls in your slicer change the real mass.',
-  'Colours in the 3MF files are stored as colour and material information only. They do not choose a filament slot or extruder; assign those in your slicer.',
+  'In the 3MF files every colour is a named part with its own filament number (1, 2, 3 ...). Load the matching filaments in your slicer or change the numbers there.',
 ];
 
 export function componentInformation(a: AssemblyExport, info: PackageInfo, files: PackageFile[], skipped: { name: string; reason: string }[] = []): string {
@@ -196,7 +196,7 @@ function guideBlocks(a: AssemblyExport, info: PackageInfo, plates: Plates, files
     { k: 'list', items: [
       'The STL files are already turned to their print orientation and stand on the bed. The main body prints with its back on the bed.' + (multi ? ' Parts inserted from inside print turned over, flange on the bed; the others print with their outer face on the bed.' : ''),
       ...(multi ? ['With one nozzle: print each STL on its own and change filament between prints.'] : []),
-      `With several filaments: open ${plates.plates.length > 1 ? 'the Complete_Print_Plate files' : 'Complete_Print_Plate.3mf'}. Its colours do not choose a filament slot; assign filaments in your slicer and check that your printer can combine the materials you picked.`,
+      `With several filaments: open ${plates.plates.length > 1 ? 'the Complete_Print_Plate files' : 'Complete_Print_Plate.3mf'}. Its parts are numbered 1, 2, 3 and so on; put the matching filament in each slot and check that your printer can combine the materials you picked.`,
       ...(multi ? ['Assembled_Reference.3mf shows the parts in place for checking. Do not print it as one object: where a part rests on the case the two can fuse.'] : []),
       `Layout: ${plates.plates.length} plate${plates.plates.length === 1 ? '' : 's'} of ${bed[0]} × ${bed[1]} mm${info.bed ? '' : ' (assumed, because no printer is selected)'}.${plates.oversize.length ? ` Too large for this bed: ${plates.oversize.join(', ')}.` : ''}`,
     ] },
@@ -386,7 +386,9 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
   const stls = files.filter((f) => f.kind === 'stl');
   for (const f of stls) z[f.name] = new Uint8Array(componentSTL(a.components.find((c) => c.id === f.componentId)!));
   const title = `${info.project} (${info.brand} ${info.model})`;
-  plates.plates.forEach((plate, i) => { z[plateName(i, plates.plates.length)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }]; });
+  plates.plates.forEach((plate, i) => {
+    z[plateName(i, plates.plates.length)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }];
+  });
   if (a.components.length > 1) z['Assembled_Reference.3mf'] = [multipart3MF(a, { title, mode: 'assembled', bed, materialName: info.materialName }), { level: 0 }];
   z['Component_Information.txt'] = strToU8(componentInformation(a, info, files, sel.skipped));
   z['Assembly_Guide.pdf'] = [guidePDF(a, info, plates, files), { level: 0 }];

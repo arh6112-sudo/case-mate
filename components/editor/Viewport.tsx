@@ -7,8 +7,9 @@ import type { Selection } from '@/types/design';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import { useCameraLayout } from '@/components/panels/cameraUi';
 import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
+import { load } from '@/services/load';
 
-const CaseScene = dynamic(() => import('./CaseScene'), { ssr: false });
+const CaseScene = dynamic(() => load(() => import('./CaseScene')), { ssr: false });
 
 /** Store-connected studio viewport. Fills its parent; `paused` stops rendering while it is hidden. */
 export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Parts panel (studio only) */ parts?: boolean } = {}) {

@@ -11,6 +11,8 @@ CASEVO opens features in the order of the crowdfunding plan ("casevo final final
 | [LAUNCH-READINESS.md](LAUNCH-READINESS.md) | What is ready, what blocks the preview and the launch, test results |
 | [OWNER-DECISIONS.md](OWNER-DECISIONS.md) | Questions only the owner can answer |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to deploy the preview and the launch, and how to go back |
+| [../ACCOUNTS.md](../ACCOUNTS.md) | Accounts and cloud projects: how they work, Supabase and Cloudflare setup |
+| [../EXPORTS.md](../EXPORTS.md) | Every download format, its checks and its status |
 | [../PAYMENTS.md](../PAYMENTS.md) | Accounts, export quotas, Stripe and backer rewards |
 | screenshots/before, screenshots/after | The site before (live site, 10 Dec 2026) and after these changes |
 

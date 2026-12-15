@@ -1,5 +1,5 @@
 import type { ExportMeshes } from '@/types/engine';
-import { coord } from './threemf';
+import { coord } from './write3mf';
 
 /** Wavefront OBJ + MTL with one object per colour, or per part and colour (millimetres). */
 export function toOBJ(meshes: Pick<ExportMeshes, 'groups'>, name: string): { obj: string; mtl: string } {

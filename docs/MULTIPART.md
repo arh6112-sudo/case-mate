@@ -117,7 +117,7 @@ parts that exist on that design; nothing empty is written. A one-piece case give
 |---|---|
 | `01_Main_Case_Body.stl` | body with the pockets, without the separate contours |
 | `02_…stl`, `03_…stl` | one file per separate part, in print orientation, on z = 0, mm |
-| `Complete_Print_Plate.3mf` (`_1`, `_2` … when one bed is not enough) | all parts as named objects with material and display colour, 6 mm apart, inside the bed (printer bed, or 220 × 220 mm) |
+| `Complete_Print_Plate.3mf` (`_1`, `_2` … when one bed is not enough) | all parts as named objects with material, display colour and filament number, 6 mm apart, inside the bed (printer bed, or 220 × 220 mm) |
 | `Assembled_Reference.3mf` | two or more parts only: the parts in place |
 | `Component_Information.txt` | phone, project, and per part: name, colour, material, size, mass, attachment, warnings |
 | `Assembly_Guide.pdf` | exploded view, parts table, print advice, assembly order, what is untested |
@@ -159,8 +159,8 @@ a conflicting design cannot be exported. Real defects fixed in `engine/camera/la
 ## Retention in rigid materials
 
 A rigid lip holds only by what it reaches beyond the fit gap. `mech-hold` refuses PLA export for iPhone Air and Galaxy S25
-Edge. PLA, ABS and ASA have the lip on the two straight ends only; spring arms are an experimental option.
-Numbers, alternatives and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
+Edge. PLA, ABS and ASA cases have a lip on the top and bottom end only. Spring arms are an experimental option and are never added automatically.
+Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 
 ## Tests
 
@@ -185,7 +185,8 @@ Numbers, alternatives and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 * `tests/spring-arms.test.ts`, `tests/drawing-edit-types.test.ts`, `tests/samsung-sheets.test.ts`: PLA arms, each kind of 2D edit,
   Samsung profiles against the drawings.
 
-Slicers: [SLICER-RESULTS.md](physical-testing/SLICER-RESULTS.md). Not tested: anything physical.
+The 3MF files were opened and sliced in OrcaSlicer and PrusaSlicer on 2026-12-15, and opened in Bambu Studio ([SLICERS.md](SLICERS.md)); test kit: [SLICER-RESULTS.md](physical-testing/SLICER-RESULTS.md).
+Not tested: anything physical.
 
 Results on 2026-12-14: 1062 unit tests passed, 0 failed, 3 skipped (opt-in fixture writers). Browser: camera audit 3 of 3
 on the default build, `multipart.spec` on the full-stage and the default build.

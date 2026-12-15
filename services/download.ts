@@ -16,6 +16,7 @@ import { assertAvailable } from '@/engine/release/eligibility';
 import { releaseState } from '@/store/release';
 import { exportStep, trackExport } from '@/store/exports';
 import { requestExportAccess } from '@/store/paywall';
+import { load } from '@/services/load';
 
 /**
  * The only place in the app that writes a file to the user's disk. `featureId` must be released, and the finished bytes
@@ -88,7 +89,7 @@ async function build(design: Design, format: ExportFormat, current: () => Promis
   if (format === 'glb') { exportStep('Writing the 3D model'); return buildGLB(design, geometry); }
   if (format === 'png') {
     exportStep('Rendering the picture');
-    const { renderPNG } = await import('@/engine/rendering/bridge');
+    const { renderPNG } = await load(() => import('@/engine/rendering/bridge'));
     return { name: `${name}.png`, type: 'image/png', data: new Uint8Array(await (await renderPNG(2)).arrayBuffer()) };
   }
   const blockers = exportBlockers(geometry);

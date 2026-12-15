@@ -6,10 +6,11 @@
 import Link from 'next/link';
 import { CHECKOUT_CONSENT } from '@/data/commerce/legal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, KeyRound, Loader2, LogIn, Mail, UserPlus, X } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { Button, IconButton, cx } from '@/components/glass-ui';
 import { buy, evaluatePaywall, finishPaywall, useCheckoutAvailable, usePaywall } from '@/store/paywall';
 import { EXPORT_PACK, formatEuro, planById, SINGLE_EXPORT_CENTS, type ProductId, type SubscriptionPlan } from '@/data/commerce/plans';
+import { AuthForm } from '@/components/account/AuthForm';
 import { getSupabase } from '@/services/supabase';
 import { currentUser, fetchExportStatus, paywallEnabled, purchaseArrived, takePendingPurchase, type ExportKind, type ExportStatus } from '@/services/billing';
 
@@ -44,77 +45,16 @@ function Dialog({ title, onClose, children, wide, labelId }: { title: string; on
   );
 }
 
-function Field({ icon, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { icon: ReactNode }) {
-  return (
-    <label className="field flex items-center gap-2 rounded-xl px-3">
-      <span className="ink-3">{icon}</span>
-      <input {...p} className="h-10 flex-1 bg-transparent text-[14px] outline-none" />
-    </label>
-  );
-}
-
-/** Sign in / create account (email + password, or a sign-in link). */
+/** Sign in or create an account to download (release setting "Downloading files asks for"). */
 function AuthWall() {
-  const sb = getSupabase();
   const kind = usePaywall((s) => s.kind);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
-  const redirect = typeof location !== 'undefined' ? `${location.origin}${location.pathname}` : undefined;
-
-  const submit = async () => {
-    if (!sb) return;
-    setBusy(true); setMsg(null);
-    try {
-      if (mode === 'signin') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        await evaluatePaywall();
-      } else {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
-        if (error) throw error;
-        if (data.session) await evaluatePaywall();
-        else setMsg({ tone: 'ok', text: 'Account created. Confirm the link we just emailed you, then sign in here.' });
-      }
-    } catch (e) { setMsg({ tone: 'bad', text: (e as Error).message }); } finally { setBusy(false); }
-  };
-  const magicLink = async () => {
-    if (!sb) return;
-    setBusy(true); setMsg(null);
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
-    setBusy(false);
-    setMsg(error ? { tone: 'bad', text: error.message } : { tone: 'ok', text: 'Check your inbox: the link signs you in and brings you back here. Your design is saved.' });
-  };
-  const valid = email.includes('@') && (mode === 'signin' ? password.length > 0 : password.length >= 8);
-
   return (
-    <Dialog title={mode === 'signin' ? 'Sign in to export' : 'Create your account'} onClose={() => finishPaywall(null)} labelId="paywall-auth-title">
+    <Dialog title="Sign in to download" onClose={() => finishPaywall(null)} labelId="paywall-auth-title">
       <div data-testid="paywall-auth" className="space-y-4 px-6 pb-6 pt-2">
         <p className="text-[13px] leading-relaxed ink-2">
-          Exporting {kind ? <b className="text-[var(--ink)]">{KIND_LABEL[kind]}</b> : 'files'} needs an account, so your plan and exports follow you to every device.
+          Downloading {kind ? <>the <b className="text-[var(--ink)]">{KIND_LABEL[kind]}</b></> : 'files'} needs an account. Your file is ready and downloads as soon as you are signed in.
         </p>
-        <div className="field grid grid-cols-2 rounded-full p-1 text-[13px]">
-          {(['signin', 'signup'] as const).map((m) => (
-            <button key={m} onClick={() => { setMode(m); setMsg(null); }} aria-pressed={mode === m}
-              className={cx('h-8 rounded-full font-medium transition-colors', mode === m ? 'bg-[var(--glass-strong)] shadow-sm' : 'ink-2')}>
-              {m === 'signin' ? 'Sign in' : 'Create account'}
-            </button>
-          ))}
-        </div>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (valid) void submit(); }}>
-          <Field icon={<Mail size={15} />} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email" />
-          <Field icon={<KeyRound size={15} />} type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} value={password}
-            onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'signin' ? 'Password' : 'Password (at least 8 characters)'} aria-label="Password" />
-          <Button data-testid="paywall-auth-submit" type="submit" variant="primary" size="lg" className="w-full" disabled={!valid || busy}>
-            {busy ? <Loader2 size={16} className="animate-spin" /> : mode === 'signin' ? <LogIn size={16} /> : <UserPlus size={16} />}
-            {mode === 'signin' ? 'Sign in' : 'Create account'}
-          </Button>
-        </form>
-        <div className="flex items-center gap-3 text-[11px] ink-3"><span className="h-px flex-1 bg-[var(--hairline,rgba(127,127,127,.25))]" />or<span className="h-px flex-1 bg-[var(--hairline,rgba(127,127,127,.25))]" /></div>
-        <Button className="w-full" onClick={magicLink} disabled={!email.includes('@') || busy}><Mail size={15} />Email me a sign-in link</Button>
-        {msg && <p role="status" className={cx('rounded-2xl p-3 text-[12.5px] leading-relaxed', msg.tone === 'ok' ? 'bg-[var(--color-ok)]/10' : 'bg-[var(--color-bad)]/10 text-[var(--color-bad)]')}>{msg.text}</p>}
+        <AuthForm onSignedIn={() => void evaluatePaywall()} />
       </div>
     </Dialog>
   );

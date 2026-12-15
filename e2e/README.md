@@ -10,6 +10,8 @@ All commands run from the repository root with Node on the PATH (`export PATH="/
 | Browser audit | `node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=local -g audit` | Real Chrome + WebGL against `./out`, served on :4320. Uses the phone picker, camera modes, all shapes, clearance/protector and materials, and checks downloaded STL/3MF. Also runs undo/redo, text, autosave reload, dark and mobile. Writes `docs/audit/browser-audit-<project>.json` + screenshots. |
 | Live audit | `E2E_LIVE=1 node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=live -g audit` | Same audit against the deployed site (`E2E_LIVE_URL` to override). |
 | Feature e2e | `node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=local -g "workspace|camera editing"` | 2D viewer, dimension editing, sync, drawing exports and camera editing. Written against the test ids in `docs/CONTRACT.md`. |
+| Preview | `E2E_RELEASE=preview … -c e2e/playwright.config.ts --project=local preview.spec exports.spec` | The public preview, and every download saved to disk, opened and checked. |
+| Accounts | `E2E_RELEASE=accounts … --project=local accounts.spec` | Sign-up, sign-in, reset, saving, offline, conflicts, copying, isolation. Needs a build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4399 NEXT_PUBLIC_SUPABASE_ANON_KEY=anon`; `e2e/supabase-stub.mjs` starts by itself. |
 
 Build first: `node node_modules/next/dist/bin/next build`. Set `E2E_PORT` to use another port, and `E2E_NO_SERVER=1` to reuse a server you started yourself.
 

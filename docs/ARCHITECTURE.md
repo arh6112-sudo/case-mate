@@ -15,7 +15,7 @@
 
 ## Principles
 
-1. **The design is plain JSON** (`types/design.ts`, zod-validated). Undo/redo, autosave, project files, cloud rows and worker messages all exchange this document. Nothing else is persisted.
+1. **The design is plain JSON** (`types/design.ts`, zod-validated). Undo/redo, autosave, project files, cloud rows and worker messages all exchange this document. Saving, for guests and accounts, goes through `store/sync.ts` ([ACCOUNTS.md](ACCOUNTS.md)).
 2. **Rendering is separate from engineering geometry.** The viewport draws only what the engine returned. Visual finishes and simulated layer lines are rendering effects. Physical textures, patterns, text and images are boolean geometry and are exported. The only things drawn outside the engine are selection proxies and "visual"-mode layer previews, and those are never exported.
 3. **Material decides construction.** `resolveConstruction()` derives flexible or rigid mode, button handling, lip style, relief position and clearance from the material profile unless the user overrides them. The same resolved construction drives geometry, helpers in the viewport and mechanical checks.
 4. **Validation states its basis.** Each `Check` carries `basis: geometry | model | profile` so the UI never presents an estimate as a measurement.

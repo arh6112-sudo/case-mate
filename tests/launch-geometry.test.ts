@@ -119,10 +119,10 @@ describe('released back patterns, as flush inlays', () => {
       expect(g.mesh.indices.length).toBeGreaterThan(300);
       expect(checkWatertight(g.mesh).ok, g.name).toBe(true);
     }
-    const model = strFromU8(unzipSync(to3MF(m, { title: 't' }))['3D/3dmodel.model']);
-    expect((model.match(/<object /g) ?? []).length).toBe(2);
+    const parts = strFromU8(unzipSync(to3MF(m, { title: 't' }))['Metadata/Slic3r_PE_model.config']);
+    expect(parts.match(/<volume /g)).toHaveLength(2);
     expect(parseBinarySTL(toBinarySTL(m.combined, 't')).triangles).toBe(m.combined.indices.length / 3);
-    // without the pattern there is nothing in the accent colour, so the second object above is the inlay
+    // without the pattern there is nothing in the accent colour, so the second part above is the inlay
     // flush: the inlay never sticks out of the back
     const plain = exportMeshes(wasm, input({ ...d, params: { ...d.params, pattern: 'none' } }, 'preview'));
     expect(plain.groups).toHaveLength(1);

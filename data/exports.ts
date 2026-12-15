@@ -14,7 +14,7 @@ export const EXPORT_GROUPS: { id: ExportGroup; title: string; hint: string }[] =
 const F = 'export.drawing';
 /** one-piece printing files */
 export const ONE_PIECE: ExportInfo[] = [
-  { id: '3mf', group: 'print', title: '3MF', desc: 'The case with one object per filament colour. Best choice for multicolour printers.', feature: 'export.3mf', manufacturing: true },
+  { id: '3mf', group: 'print', title: '3MF', desc: 'One object with a part per colour, each on its own filament. For Bambu Studio, OrcaSlicer and PrusaSlicer.', feature: 'export.3mf', manufacturing: true },
   { id: 'stl', group: 'print', title: 'STL', desc: 'The whole case as one solid in millimetres. Opens in every slicer, carries no colours.', feature: 'export.stl', manufacturing: true },
 ];
 /** printing files of a case with separate parts; single parts as STL are listed from the geometry */

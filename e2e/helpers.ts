@@ -1,5 +1,5 @@
 /** Shared e2e helpers: debug-store access, regeneration waits, downloads, diagnostics. */
-import { expect, type Download, type Page } from '@playwright/test';
+import { expect, type Download, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 export { monitor, type Diagnostics } from '../visual/helpers';
 
@@ -32,7 +32,8 @@ export async function waitGeometry(page: Page, timeout = 120_000) {
 export async function openStudio(page: Page, opts: { advanced?: boolean; fresh?: boolean } = {}) {
   if (opts.fresh !== false) {
     // start from a clean browser state (no autosave restore)
-    await page.goto('/');
+    // not from the home page: Firefox reports the 3D scripts it was still loading there as failed when the page is left
+    await page.goto('/icon.svg');
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('casestudio.onboarded', '1'); });
   }
   await page.goto('/studio?debug');
@@ -75,4 +76,12 @@ export function validateFile(path: string): ValidatorReport {
   try { out = execFileSync(process.execPath, [script, path, '--json'], { encoding: 'utf8', maxBuffer: 64 << 20 }); }
   catch (e) { out = (e as { stdout?: string }).stdout ?? '[]'; }
   return (JSON.parse(out) as ValidatorReport[])[0];
+}
+
+/** Opens the value of a dimension in the 2D drawing. With the real mouse: Playwright looks for turned text in the wrong place in WebKit. */
+export async function clickDimension(dimension: Locator) {
+  const label = dimension.locator('[data-dim-label] text');
+  await label.waitFor();
+  const [x, y] = await label.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await label.page().mouse.click(x, y);
 }

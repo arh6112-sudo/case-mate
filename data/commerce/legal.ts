@@ -30,7 +30,7 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
     slug: 'privacy', title: 'Privacy', intro: 'What CASEVO stores, and where.',
     sections: [
       { heading: 'In your browser', text: ['Designs, settings and uploaded pictures are kept in your browser’s storage. You can clear them on the Account page.', 'Cases are calculated on your device.'] },
-      { heading: 'With an account', text: ['Accounts use Supabase. It stores your email address, your sign-in data and the projects you save to your account.', 'Other users cannot see your projects.'] },
+      { heading: 'With an account', text: ['Accounts use Supabase. It stores your email address, your sign-in data and your projects with their preview pictures, your name if you enter it, and a list of your downloads.', 'Other users cannot see your projects.'] },
       { heading: 'Payments', text: ['Payments are not open yet. They will be handled by Stripe. CASEVO does not receive your card number; it stores which plan or exports you bought.'] },
       { heading: 'Hosting', text: ['The site is delivered through Cloudflare, which processes technical data such as your IP address.'] },
     ],
@@ -82,7 +82,7 @@ export const LEGAL_PAGES: readonly LegalPage[] = [
     slug: 'account-data', title: 'Your account data', intro: 'How to see or remove your data.',
     sections: [
       { heading: 'On this device', text: ['The Account page can remove everything stored in this browser.'] },
-      { heading: 'In your account', text: ['Delete saved designs on the Projects page. Manage or cancel your plan from the Account page.'] },
+      { heading: 'In your account', text: ['Delete saved designs under My Designs. Change your name, email address and password on the Account page.'] },
     ],
     missing: ['How to request a copy of your data (contact address)', 'How to delete your account and what is kept for tax records'],
   },

@@ -50,7 +50,12 @@ export function monitor(page: Page, opts: { allow404?: RegExp } = {}): Diagnosti
     if (gl && (m.type() === 'error' || m.type() === 'warning')) d.webglErrors.push(`${m.type()}: ${text}`.slice(0, 500));
     else if (m.type() === 'error') d.consoleErrors.push(text.slice(0, 500));
   });
-  page.on('pageerror', (e) => d.pageErrors.push(String(e.stack ?? e).slice(0, 800)));
+  page.on('pageerror', (e) => {
+    const text = String(e.stack ?? e).slice(0, 800);
+    // WebKit's words for a request that was cancelled because the page was left; a refused one would fail the test itself
+    if (/^(\w*Error: )?Fetch API cannot load \S+ due to access control checks/.test(text)) return;
+    d.pageErrors.push(text);
+  });
   page.on('requestfailed', (r) => d.failedRequests.push(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`));
   page.on('response', (r) => {
     if (r.status() >= 400 && !(opts.allow404 && r.status() === 404 && opts.allow404.test(r.url()))) d.failedRequests.push(`HTTP ${r.status()} ${r.url()}`);

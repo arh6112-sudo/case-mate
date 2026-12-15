@@ -14,6 +14,8 @@ import './globals.css';
 import { themeScript } from '@/hooks/useTheme';
 import { PaywallHost } from '@/components/billing/PaywallHost';
 import { ReleaseHost } from '@/components/release';
+import { AccountHost } from '@/components/account/AccountHost';
+import { AskHost } from '@/components/glass-ui/ask';
 
 export const metadata: Metadata = {
   title: { default: 'CASEVO: design your own phone case in 3D', template: '%s · CASEVO' },
@@ -37,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <body>, still before any content paints. */}
       <body className="ambient min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {children}<PaywallHost /><ReleaseHost /></body>
+        {children}<PaywallHost /><ReleaseHost /><AccountHost /><AskHost /></body>
     </html>
   );
 }

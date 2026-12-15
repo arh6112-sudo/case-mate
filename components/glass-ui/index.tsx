@@ -120,11 +120,11 @@ export function Slider({ label, value, min, max, step = 0.1, unit = 'mm', onChan
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: ReactNode; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; label?: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label, hideLabel }: { value: T; options: { value: T; label: ReactNode; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; label?: string; /** for screen readers only */ hideLabel?: boolean }) {
   const name = useId();
   return (
     <div className="space-y-1.5">
-      {label && <div className="text-[13px] ink-2">{label}</div>}
+      {label && !hideLabel && <div className="text-[13px] ink-2">{label}</div>}
       <div role="radiogroup" aria-label={label} className="field relative flex rounded-full p-0.5">
         {options.map((o) => (
           <button key={o.value} role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} disabled={o.disabled} aria-disabled={o.disabled || undefined} title={o.title}

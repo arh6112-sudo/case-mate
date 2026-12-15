@@ -31,7 +31,7 @@ async function start(id: string): Promise<number> {
   const result = await current();
   const { design, geometryRevision } = useEditor.getState();
   if (id.startsWith('part:')) return exportMultipart(design, { kind: 'stl', componentId: id.slice(5) }, { current });
-  if (id === '3mf-separate' || id === '3mf-assembled') return exportMultipart(design, { kind: '3mf', mode: id === '3mf-separate' ? 'separate' : 'assembled' }, { current });
+  if (id === '3mf-separate' || id === '3mf-assembled') return exportMultipart(design, { kind: '3mf', mode: id === '3mf-assembled' ? 'assembled' : 'separate' }, { current });
   if (id.startsWith('drawing-')) {
     if (!result) throw new Error('The case has not been generated yet. Please wait a moment and try again.');
     return (await exportDrawing(id.slice(8) as DrawingFormat, currentDrawingArgs(design, result, geometryRevision)))?.bytes ?? 0;

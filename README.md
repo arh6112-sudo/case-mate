@@ -10,7 +10,7 @@ Pick a phone, a style, a material, colours and a pattern. The case is rebuilt as
 
 ## What you can do today
 
-The website is a **free public preview**. You can design cases, save them and download the files, without an account or a payment.
+The website is a **free public preview**. You can design cases, save them and download the files, without an account or a payment. An account is optional.
 
 | | In the preview |
 | --- | --- |
@@ -24,7 +24,7 @@ The website is a **free public preview**. You can design cases, save them and do
 | **2D drawing** | Seven views with dimensions, in 2D or side by side with 3D. Fit, camera, button and port openings can be edited in the drawing |
 | **Checks** | Every change is checked for closed geometry, thin walls, camera clearance and how well the case holds the phone |
 | **Downloads** | STL, multicolour 3MF, a ZIP with every part and an assembly guide, OBJ, GLB, PNG, and drawings as PDF, SVG, DXF or PNG. Files for printing are open for the 10 iPhones |
-| **Saving** | Autosave and projects in your browser |
+| **Saving** | Autosave and projects in your browser. With a free account, your designs save online and open on every device |
 
 It works on desktop and phone screens, in light and dark mode.
 
@@ -74,6 +74,8 @@ npm run dev     # http://localhost:3000
 | `npm run check` | Type check, tests and build |
 
 Browser tests: [e2e/README.md](e2e/README.md).
+
+**Accounts and cloud projects** are optional. Without configuration everything runs and saves in the browser. With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see `.env.example`) and the setup in [docs/ACCOUNTS.md](docs/ACCOUNTS.md), designs save to the account.
 
 **Releases.** The code contains more than the website shows: 92 phone profiles, text and images, engraving, calibration prints and more. What visitors get is controlled per feature.
 

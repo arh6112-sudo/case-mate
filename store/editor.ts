@@ -97,6 +97,8 @@ interface EditorState {
   measurements: Measurement[];
   calibration: CalibrationPreview | null;
   projectId: string | null;
+  /** increments whenever another design is opened (load), as opposed to an edit of the open one */
+  loadId: number;
   dirty: boolean;
   savedAt: number | null;
   workspaceView: WorkspaceView;
@@ -140,7 +142,6 @@ interface EditorState {
   setView: (v: Partial<ViewState>) => void;
   presetCamera: (name: string) => void;
   setGeometry: (g: EngineResult | null, status: EditorState['geometryStatus'], error?: string | null, revision?: number) => void;
-  markSaved: (projectId: string) => void;
   setWorkspace: (w: Workspace) => void;
   addMeasurement: (m: Omit<Measurement, 'id'>) => void;
   removeMeasurement: (id: string) => void;
@@ -166,6 +167,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   measurements: [],
   calibration: null,
   projectId: null,
+  loadId: 0,
   dirty: false,
   savedAt: null,
   workspaceView: '3d',
@@ -278,7 +280,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   load: (d, projectId = null) => {
     const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, findPhone(d.phoneId), 'drop');
     const violations = designViolations(design, releaseState());
-    set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });
+    set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, loadId: get().loadId + 1, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });
   },
   continueWithCopy: () => {
     const { design, releaseReview, load } = get();
@@ -312,7 +314,6 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (geometry && revision !== undefined && revision < get().geometryRevision) return;
     set(geometry ? { geometry, geometryStatus, geometryError, ...(revision !== undefined ? { geometryRevision: revision } : {}) } : { geometryStatus, geometryError });
   },
-  markSaved: (projectId) => set({ projectId, dirty: false, savedAt: Date.now() }),
   setWorkspace: (workspace) => {
     if (workspace === 'advanced' && !can('engineering.advanced-mode')) return;
     try { window.localStorage.setItem(WORKSPACE_KEY, workspace); } catch { /* storage unavailable */ }

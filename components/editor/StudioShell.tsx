@@ -7,14 +7,13 @@ import { BASIC_CATEGORIES, CATEGORY_FEATURE, readWorkspace, useEditor } from '@/
 import { useRelease } from '@/store/release';
 import { isAvailable } from '@/engine/release/eligibility';
 import { PreviewBadge, ReleaseReview } from '@/components/release';
-import { snapshot } from '@/services/history';
 import { HistoryDialog } from './HistoryDialog';
 import { Onboarding } from './Onboarding';
 import { useGeometry } from '@/hooks/useGeometry';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { getProjectStore, localStore } from '@/services/projects';
-import { renderPNG, hasRenderBridge } from '@/engine/rendering/bridge';
+import { saveNow, useSync } from '@/store/sync';
+import { ConflictDialog } from '@/components/projects/ConflictDialog';
 import { IconButton, cx, spring } from '@/components/glass-ui';
 import { TopBar } from '@/components/navigation/TopBar';
 import { ViewToolbar } from '@/components/toolbar/ViewToolbar';
@@ -22,9 +21,10 @@ import { StatusBar } from '@/components/toolbar/StatusBar';
 import { CATEGORIES, CATEGORY_TITLE, CategoryPanel } from '@/components/panels/CategoryPanels';
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel';
 import { Viewport } from './Viewport';
+import { load } from '@/services/load';
 
 // the 2D drawing workspace is only loaded when it is first shown
-const DrawingWorkspace = dynamic(() => import('@/components/drawing/DrawingWorkspace').then((m) => m.DrawingWorkspace), { ssr: false });
+const DrawingWorkspace = dynamic(() => load(() => import('@/components/drawing/DrawingWorkspace')).then((m) => m.DrawingWorkspace), { ssr: false });
 
 const RAIL_W = 72;
 const RIGHT_W = 310;
@@ -113,23 +113,6 @@ function Stage({ insets, desktop, overlay }: { insets: { top: number; left: numb
   );
 }
 
-async function makeThumbnail(): Promise<string | undefined> {
-  if (!hasRenderBridge()) return undefined;
-  try {
-    const blob = await renderPNG(1);
-    const bmp = await createImageBitmap(blob);
-    const w = 320;
-    const h = Math.round((bmp.height / bmp.width) * w);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
-    return c.toDataURL('image/webp', 0.82);
-  } catch {
-    return undefined;
-  }
-}
-
 function Rail({ vertical }: { vertical?: boolean }) {
   const category = useEditor((s) => s.category);
   const setCategory = useEditor((s) => s.setCategory);
@@ -159,15 +142,13 @@ function Rail({ vertical }: { vertical?: boolean }) {
 
 export function StudioShell() {
   useGeometry();
-  const { lastAutosave } = useAutosave();
+  useAutosave();
   const category = useEditor((s) => s.category);
   const selection = useEditor((s) => s.selection);
   const select = useEditor((s) => s.select);
-  const markSaved = useEditor((s) => s.markSaved);
   const [focus, setFocus] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [storeKind, setStoreKind] = useState<'local' | 'cloud'>('local');
+  const notice = useSync((s) => s.notice);
   const [sheet, setSheet] = useState(false);
   const [history, setHistory] = useState(false);
   const [panelWidth, setPanelWidth] = useState(310);
@@ -190,12 +171,12 @@ export function StudioShell() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
 
-  useEffect(() => { getProjectStore().then((s) => setStoreKind(s.kind)).catch(() => setStoreKind('local')); }, []);
+  useEffect(() => { if (notice) { setToast(notice); useSync.setState({ notice: null }); } }, [notice]);
   // Debug handle for automated UI tests (scripts/ui-check.mjs): only with ?debug in the URL.
   useEffect(() => {
     if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('debug')) (window as unknown as { __casestudio: unknown }).__casestudio = useEditor;
   }, []);
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), Math.max(2600, toast.length * 60)); return () => clearTimeout(t); }, [toast]);
   useEffect(() => {
     const onFs = () => { if (!document.fullscreenElement) setFocus(false); };
     document.addEventListener('fullscreenchange', onFs);
@@ -204,26 +185,9 @@ export function StudioShell() {
 
   const save = useCallback(async () => {
     if (useEditor.getState().releaseReview) { setToast('View only: edit a copy to save changes.'); return; }
-    setSaving(true);
-    try {
-      const { design, projectId } = useEditor.getState();
-      const thumb = await makeThumbnail();
-      let store = await getProjectStore();
-      let id: string;
-      try { id = await store.save(design, projectId, thumb); } catch (e) {
-        store = localStore;
-        id = await store.save(design, null, thumb);
-        setToast(`Cloud save failed (${(e as Error).message}); saved in this browser.`);
-      }
-      markSaved(id);
-      snapshot(id, design, { auto: true });
-      setToast((t) => t ?? (store.kind === 'cloud' ? 'Saved to your account' : 'Saved in this browser'));
-    } catch (e) {
-      setToast(`Save failed: ${(e as Error).message}`);
-    } finally {
-      setSaving(false);
-    }
-  }, [markSaved]);
+    if (await saveNow()) setToast(useSync.getState().place === 'account' ? 'Saved to your account' : 'Saved in this browser');
+    else setToast(useSync.getState().message ?? 'Not saved yet. Your changes are kept in this browser.');
+  }, []);
 
   const toggleFocus = useCallback(() => {
     setFocus((f) => {
@@ -255,7 +219,7 @@ export function StudioShell() {
       <AnimatePresence>
         {!focus && (
           <motion.div key="top" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={spring} className="absolute inset-x-3 top-3 z-20">
-            <TopBar onSave={save} saving={saving} storeKind={storeKind} lastAutosave={lastAutosave} onHistory={() => setHistory(true)} />
+            <TopBar onSave={save} onToast={setToast} onHistory={() => setHistory(true)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -324,11 +288,12 @@ export function StudioShell() {
       {history && <HistoryDialog onClose={() => setHistory(false)} onToast={setToast} />}
       {!focus && <div className="pointer-events-none absolute inset-x-0 top-[74px] z-10 flex justify-center sm:hidden"><PreviewBadge /></div>}
       <ReleaseReview />
+      <ConflictDialog />
       {!focus && <Onboarding />}
       <AnimatePresence>
         {toast && (
           <motion.div key="toast" role="status" initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={spring}
-            className="glass-strong absolute left-1/2 top-20 z-40 -translate-x-1/2 rounded-full px-4 py-2 text-[13px] font-medium">
+            className="glass-strong absolute left-1/2 top-20 z-40 w-max max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 rounded-[20px] px-4 py-2 text-center text-[13px] font-medium">
             {toast}
           </motion.div>
         )}

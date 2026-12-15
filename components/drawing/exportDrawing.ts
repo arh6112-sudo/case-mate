@@ -23,6 +23,7 @@ import { requestExportAccess } from '@/store/paywall';
 import { findMaterial, findPhone, findPrinter } from '@/data/registry';
 import type { Design } from '@/types/design';
 import type { EngineResult } from '@/types/engine';
+import { load } from '@/services/load';
 
 export type DrawingFormat = 'pdf' | 'svg' | 'dxf' | 'png';
 
@@ -74,7 +75,7 @@ async function drawingBytes(format: DrawingFormat, page: Awaited<ReturnType<type
   if (format === 'svg') return toSVG(page);
   if (format === 'dxf') return toDXF(page);
   if (format === 'pdf') return toPDF(page, { title });
-  const { toPNG } = await import('@/engine/drawing/export/png');
+  const { toPNG } = await load(() => import('@/engine/drawing/export/png'));
   return new Uint8Array(await (await toPNG(page, 200)).arrayBuffer());
 }
 

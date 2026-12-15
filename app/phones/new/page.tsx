@@ -21,8 +21,9 @@ import { useFeature } from '@/store/release';
 import { LockedNotice } from '@/components/release';
 import type { PhoneProfile, PhoneButton, BottomFeature } from '@/types/profiles';
 import type { EngineResult } from '@/types/engine';
+import { load } from '@/services/load';
 
-const CaseScene = dynamic(() => import('@/components/editor/CaseScene'), { ssr: false });
+const CaseScene = dynamic(() => load(() => import('@/components/editor/CaseScene')), { ssr: false });
 
 const BUTTON_KINDS: PhoneButton['kind'][] = ['power', 'volume-up', 'volume-down', 'volume-rocker', 'action', 'camera-control', 'alert-slider'];
 const PORT_KINDS: BottomFeature['kind'][] = ['usb-c', 'speaker', 'microphone', 'sim-tray'];

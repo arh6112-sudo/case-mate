@@ -6,7 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { monitor, openCategory, store, waitGeometry } from './helpers';
+import { clickDimension, monitor, openCategory, store, waitGeometry } from './helpers';
 
 test.skip(process.env.E2E_RELEASE !== 'preview', 'needs E2E_RELEASE=preview and a build without a release override');
 
@@ -84,7 +84,7 @@ test('preview: the 2D viewer is public; corrections are edited in it, locked and
   const power = page.locator('g[data-testid^="dim-btn:"][data-testid*="power"][data-testid$=":length"]').first();
   const id = (await power.getAttribute('data-testid'))!.slice('dim-'.length, -':length'.length);
   const type = async (value: string) => {
-    await power.locator('[data-dim-label] text').click();
+    await clickDimension(power);
     await page.getByTestId('dim-input').fill(value);
     await page.getByTestId('dim-input').press('Enter');
   };
@@ -101,7 +101,7 @@ test('preview: the 2D viewer is public; corrections are edited in it, locked and
   await page.getByTestId('dim-input').press('Escape');
   // a size that belongs to a later goal is locked in the drawing as everywhere else, and says so
   await expect(page.getByTestId('dim-walls:side').first()).toHaveAttribute('data-role', 'reference');
-  await page.getByTestId('dim-walls:side').first().locator('[data-dim-label] text').click();
+  await clickDimension(page.getByTestId('dim-walls:side').first());
   await expect(page.getByTestId('dim-readonly')).toContainText('goal 2');
   await expect(page.getByTestId('dim-input')).toHaveCount(0);
   await shot(page, 'drawing-2d-locked');
