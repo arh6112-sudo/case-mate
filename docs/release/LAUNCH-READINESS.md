@@ -76,3 +76,4 @@ The two camera audit tests that failed before now pass. They were older than the
 
 - Files are built in the browser. Quotas and purchases are enforced on the server, but a technically skilled user can change the page's JavaScript on their own computer.
 - Release changes reach open tabs on their next page load.
+- A change made in the last second before a reload can be lost in Firefox when the computer is heavily overloaded: what the old page stored arrives after the new page has read it. Seen in 1 of 49 runs of the account test and reproduced with artificial load; not seen in 40 quick reloads at normal load. People with an account are asked by the browser before they leave with unsaved changes. A first attempt, not finished, is on the local branch `ws/draft-before-reload`.
