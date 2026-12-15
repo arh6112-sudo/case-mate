@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { KeyRound, Loader2, Trash2 } from 'lucide-react';
 import { PageShell } from '@/components/navigation/SiteNav';
 import { Button, Segmented } from '@/components/glass-ui';
@@ -56,6 +57,12 @@ function BrowserSettings() {
   );
 }
 
+/** "Sign up" links open the form with "Create account" chosen. */
+function SignInOrUp() {
+  const initial = useSearchParams().has('new') ? 'signup' : 'signin';
+  return <AuthForm key={initial} initial={initial} />;
+}
+
 export default function AccountPage() {
   const { status, recovery, linkError, linkHalf, user } = useAuth();
   if (recovery && user) return <PageShell title="Account"><NewPassword /></PageShell>;
@@ -66,7 +73,7 @@ export default function AccountPage() {
       {status === 'loading' && <p role="status" className="mb-6 flex items-center gap-2 text-[14px] ink-2"><Loader2 size={16} className="animate-spin" />Loading</p>}
       {status === 'user' && user && <><Dashboard key={user.id} user={user} /><div className="mt-4 empty:hidden"><BillingSection /></div></>}
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
-        {status === 'guest' && <section className="glass rounded-[28px] p-6 sm:p-7 md:row-span-2"><AuthForm /></section>}
+        {status === 'guest' && <section className="glass rounded-[28px] p-6 sm:p-7 md:row-span-2"><Suspense fallback={<AuthForm />}><SignInOrUp /></Suspense></section>}
         {status === 'disabled' && <section className="glass rounded-[24px] p-6 md:col-span-2"><h2 className="text-[17px] font-semibold">Accounts are not open on this site yet</h2><p className="mt-2 text-[13.5px] ink-2">Your designs are saved in this browser.</p></section>}
         <BrowserSettings />
       </div>

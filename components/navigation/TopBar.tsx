@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { Redo2, Undo2, Save, Download, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
+import { CircleUserRound, Redo2, Undo2, Save, Download, History, HelpCircle, Box, DraftingCompass, Columns2 } from 'lucide-react';
 import { useEditor, type WorkspaceView } from '@/store/editor';
+import { useAuth } from '@/store/auth';
 import { useFeature } from '@/store/release';
 import { PreviewBadge } from '@/components/release';
 import { ProjectMenu, SaveStatus } from '@/components/projects/ProjectMenu';
@@ -12,6 +13,18 @@ const VIEWS: { id: WorkspaceView; label: string; title: string; icon: typeof Box
   { id: '2d', label: '2D', title: '2D drawing: engineering views and editable dimensions', icon: DraftingCompass },
   { id: 'split', label: 'Split', title: 'Split view: drawing and 3D model side by side', icon: Columns2 },
 ];
+
+/** On a phone the project menu has this entry instead. */
+function AccountLink() {
+  const status = useAuth((s) => s.status);
+  if (status !== 'guest' && status !== 'user') return null;
+  const label = status === 'user' ? 'My account' : 'Sign in or sign up';
+  return (
+    <Link href="/account" aria-label={label} title={label} data-testid="studio-account" className="hidden h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] ink-2 hover:bg-[var(--field)] hover:text-[var(--ink)] sm:inline-flex">
+      <CircleUserRound size={17} strokeWidth={1.7} />{status === 'guest' && <span className="hidden whitespace-nowrap lg:inline">Sign in</span>}
+    </Link>
+  );
+}
 
 /** 3D / 2D / Split selector. Every viewer shows the same design, geometry and selection. */
 export function WorkspaceViewSelector({ className }: { className?: string }) {
@@ -49,7 +62,7 @@ export function TopBar({ onSave, onToast, onHistory }: { onSave: () => void; onT
   const readOnly = useEditor((s) => !!s.releaseReview);
 
   return (
-    <header className="glass flex h-14 items-center gap-2 rounded-[20px] pl-2 pr-2 sm:pl-3">
+    <header className="glass flex h-14 items-center gap-1 sm:gap-2 rounded-[20px] pl-2 pr-2 sm:pl-3">
       <Logo compact />
       <input
         aria-label="Project name"
@@ -74,6 +87,7 @@ export function TopBar({ onSave, onToast, onHistory }: { onSave: () => void; onT
         </div>}
         {versions && <IconButton label="Version history" onClick={onHistory}><History {...ic} /></IconButton>}
         <Link href="/help" aria-label="Help" title="Help" className="hidden h-9 w-9 items-center justify-center rounded-full ink-2 hover:bg-[var(--field)] sm:inline-flex"><HelpCircle size={17} strokeWidth={1.7} /></Link>
+        <AccountLink />
         <IconButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo}><Undo2 {...ic} /></IconButton>
         <span className="max-sm:hidden"><IconButton label="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo}><Redo2 {...ic} /></IconButton></span>
         <span className="max-sm:hidden"><ThemeSwitch /></span>

@@ -257,8 +257,8 @@ test('accounts: downloads are listed; email, password and deleting the account',
   await prepare(page); await signIn(page, 'ada@example.com'); await expect(page.getByTestId('dashboard')).toBeVisible();
   await studio(page); await rename(page, 'Download me'); await saved(page);
   await openCategory(page, 'Export');
-  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-stl').first().click()]);
-  await expect(page.getByTestId('export-done').first()).toBeVisible();
+  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-stl').filter({ visible: true }).first().click()]);
+  await expect(page.getByTestId('export-done').filter({ visible: true }).first()).toBeVisible();
   await page.goto('/account');
   await expect(page.getByTestId('export-history')).toContainText('Download me · STL');
   await shot(page, 'dashboard');
@@ -350,6 +350,8 @@ test('accounts: a size typed into the 2D drawing is saved, opens on another devi
     const [file] = await Promise.all([p.waitForEvent('download', { timeout: 120_000 }), p.getByTestId('export-stl').filter({ visible: true }).first().click()]);
     const path = join(test.info().outputDir, `${Math.random()}.stl`); await file.saveAs(path);
     expect(validateFile(path).ok).toBe(true);
+    const close = p.getByRole('button', { name: 'Close panel' }).filter({ visible: true }); // on a phone the sheet covers the drawing
+    if (await close.count()) await close.first().click();
     return Buffer.from(await downloadBytes(file));
   };
   const original = await stl(page);
@@ -383,5 +385,37 @@ test('accounts: a size typed into the 2D drawing is saved, opens on another devi
   expect(here.equals(original)).toBe(false);
   expect(there.equals(here)).toBe(true);
   await b.context.close();
+  expect(d.pageErrors).toEqual([]);
+});
+
+test('accounts: the way to the sign-in page, from the website, the studio and a phone', async ({ page }) => {
+  await startServer();
+  const d = monitor(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepare(page);
+  await page.goto('/');
+  await page.getByTestId('nav-account').filter({ visible: true }).click();
+  await expect(page.getByTestId('auth-submit')).toHaveText('Sign in');
+  await page.getByTestId('nav-signup').click();
+  await expect(page.getByTestId('auth-submit')).toHaveText('Create account');
+  await page.getByTestId('nav-account').filter({ visible: true }).click();
+  await expect(page.getByTestId('auth-submit')).toHaveText('Sign in');
+  for (const width of [390, 640, 768, 900, 1024, 1280]) { // the links used to push "Sign in" out of a narrow window
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByTestId('nav-account').filter({ visible: true })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `page at ${width}`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // from the studio, too: the button in the bar, and the project menu (the only one on a phone)
+  await studio(page);
+  await page.getByTestId('studio-account').click();
+  await expect(page.getByTestId('auth-form')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await studio(page);
+  await expect(page.getByTestId('studio-account')).toBeHidden();
+  expect(await page.locator('header').first().evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  await page.getByTestId('project-menu').click();
+  await page.getByRole('menuitem', { name: 'Sign in or sign up' }).click();
+  await expect(page.getByTestId('auth-form')).toBeVisible();
   expect(d.pageErrors).toEqual([]);
 });

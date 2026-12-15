@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ChevronDown, Cloud, CloudOff, Copy, FilePlus2, FolderOpen, HardDrive, Loader2, PencilLine, Save, SaveAll, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, CircleUserRound, Cloud, CloudOff, Copy, FilePlus2, FolderOpen, HardDrive, Loader2, PencilLine, Save, SaveAll, Trash2, TriangleAlert } from 'lucide-react';
 import { cx } from '@/components/glass-ui';
 import { ask } from '@/components/glass-ui/ask';
 import { deleteOpen, newDesign, rename, saveAs, useSync, type SyncStatus } from '@/store/sync';
+import { useAuth } from '@/store/auth';
 import { useEditor } from '@/store/editor';
 
 const TEXT: Record<SyncStatus, string> = {
@@ -51,6 +52,7 @@ export function ProjectMenu({ onSave, onToast }: { onSave: () => void; onToast: 
     if (n === null) return;
     onToast(await saveAs(n) ? `“${n.trim()}” is saved as a separate design and open now.` : useSync.getState().message ?? 'The copy could not be saved yet. It is kept in this browser.');
   };
+  const account = useAuth((s) => s.status);
   const items: { label: string; icon: typeof Save; run: () => void | Promise<void>; off?: boolean; danger?: boolean; hint?: string }[] = [
     { label: 'New design', icon: FilePlus2, run: () => { newDesign(); onToast('New design started.'); } },
     { label: 'Open…', icon: FolderOpen, run: () => router.push('/projects') },
@@ -62,6 +64,7 @@ export function ProjectMenu({ onSave, onToast }: { onSave: () => void; onToast: 
       if (await ask({ title: `Delete “${name}”?`, body: `It is removed from ${place === 'account' ? 'your account, on all your devices' : 'this browser'}. This cannot be undone.`, confirm: 'Delete', danger: true }) === null) return;
       try { await deleteOpen(); onToast('The design was deleted.'); } catch (e) { onToast((e as Error).message); }
     } },
+    ...(account === 'guest' || account === 'user' ? [{ label: account === 'user' ? 'My account' : 'Sign in or sign up', icon: CircleUserRound, run: () => router.push('/account') }] : []),
   ];
   return (
     <div ref={root} className="relative shrink-0" onKeyDown={(e) => {
