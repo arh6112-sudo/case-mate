@@ -206,6 +206,11 @@ describe('dimension corrections in the 2D viewer (owner decision 2026-12-14)', (
     const cam = (o: object, combined: string[][] = []) => fresh({ camera: { adjust: 'individual', openings: { module: o }, combined } });
     for (const d of [cam({ protection: 1 }), cam({ surroundWidth: 2 }), cam({ shape: 'pill' }), cam({}, [['lens-1', 'lens-2']])]) expect(ids(d, s)).toEqual(['engineering.camera-openings']);
     expect(ids(fresh({ construction: { ...base.construction, relief: { ...base.construction.relief, notch: false } } }), s)).toEqual(['engineering.construction']);
+    // an optional setting that the default design does not contain is locked as well
+    const arms = fresh({ construction: { ...base.construction, retention: 'spring-arms' } });
+    expect(ids(arms, s)).toEqual(['engineering.construction']);
+    expect(compatibleCopy(arms, s).construction.retention).toBeUndefined();
+    expect(ids(fresh({ construction: { ...base.construction, retention: 'auto' } }), s)).toEqual([]);
   });
   it('a crowdfunding lock cannot be bypassed through the 2D drawing, and opens in both places together', () => {
     const PATHS = ['params.wall', 'params.back', 'params.edgeRadius', 'params.cameraProtection', 'assembly.components.main-contour.clearance', 'assembly.components.main-contour.height', 'assembly.components.main-contour.width'];

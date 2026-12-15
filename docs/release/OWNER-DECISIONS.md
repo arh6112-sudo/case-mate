@@ -97,7 +97,7 @@ These rules always apply, whatever the policy:
 
 **B11. Funding currency.** The goals are in USD, prices and rewards in EUR, as in the plan.
 
-**B12. iPhone Air in PLA.** PLA cannot bend enough on this thin phone: the lip ends 0.03 mm short of the phone, so nothing would hold it. The studio now reports this and refuses the export (`mech-hold`); TPU and PETG are fine. The same applies to the Galaxy S25 Edge (goal 2). Option: also hide PLA for these phones. 13 more phones hold only marginally in PLA and show a hint to print a sample (list in [MULTIPART.md](../MULTIPART.md)).
+**B12. iPhone Air in PLA.** PLA cannot bend enough on this thin phone: the lip ends 0.03 mm short of the phone, so nothing would hold it. The studio now reports this and refuses the export (`mech-hold`); TPU and PETG are fine. The same applies to the Galaxy S25 Edge (goal 2). Option: also hide PLA for these phones. All other phones keep at least 0.15 mm of lip on the phone in PLA (by calculation) since the lip sits on the two straight ends only. Flexing spring arms exist as an experimental setting; they are never chosen automatically and are locked in the preview.
 
 ## C. External configuration required (owner credentials)
 
