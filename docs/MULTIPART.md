@@ -160,7 +160,7 @@ a conflicting design cannot be exported. Real defects fixed in `engine/camera/la
 ## Retention in rigid materials
 
 A rigid lip holds only by what it reaches beyond the fit gap. `mech-hold` refuses PLA export for iPhone Air and Galaxy S25
-Edge. Where less than 0.15 mm would remain, the engine now builds spring arms into the side walls if there is room.
+Edge. PLA, ABS and ASA cases have a lip on the top and bottom end only. Spring arms are an experimental option and are never added automatically.
 Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 
 ## Tests
@@ -186,7 +186,7 @@ Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 * `tests/spring-arms.test.ts`, `tests/drawing-edit-types.test.ts`, `tests/samsung-sheets.test.ts`: PLA arms, each kind of 2D edit,
   Samsung profiles against the drawings.
 
-The 3MF files were opened and sliced in Bambu Studio, OrcaSlicer and PrusaSlicer on 2026-12-15 (docs/SLICERS.md).
+The 3MF files were opened and sliced in OrcaSlicer and PrusaSlicer on 2026-12-15, and opened in Bambu Studio (docs/SLICERS.md).
 Not tested: anything physical.
 
 Results on 2026-12-14: 1062 unit tests passed, 0 failed, 3 skipped (opt-in fixture writers). Browser: camera audit 3 of 3
