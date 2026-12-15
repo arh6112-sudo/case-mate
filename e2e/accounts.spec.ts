@@ -8,7 +8,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { monitor, openCategory, store, waitGeometry } from './helpers';
+import { downloadBytes, monitor, openCategory, store, validateFile, waitGeometry } from './helpers';
 
 test.skip(process.env.E2E_RELEASE !== 'accounts', 'needs E2E_RELEASE=accounts and a build with the stand-in URL');
 
@@ -337,4 +337,51 @@ test('accounts: signing out in one tab closes the design in the other', async ({
   await tab.goto('/account'); await tab.getByTestId('sign-out').click(); await expect(tab.getByTestId('auth-form')).toBeVisible();
   await expect.poll(() => store(page, '(s) => s.design.name')).not.toBe('Open in two tabs');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Open in two tabs');
+});
+
+test('accounts: a size typed into the 2D drawing is saved, opens on another device and is in its files', async ({ page }) => {
+  await startServer(); await account('ada@example.com');
+  const d = monitor(page);
+  await prepare(page); await signIn(page, 'ada@example.com');
+  await expect(page.getByTestId('recent-designs').or(page.getByRole('heading', { level: 1 })).first()).toBeVisible();
+  await studio(page);
+  const stl = async (p: Page) => {
+    await openCategory(p, 'Export');
+    const [file] = await Promise.all([p.waitForEvent('download', { timeout: 120_000 }), p.getByTestId('export-stl').filter({ visible: true }).first().click()]);
+    const path = join(test.info().outputDir, `${Math.random()}.stl`); await file.saveAs(path);
+    expect(validateFile(path).ok).toBe(true);
+    return Buffer.from(await downloadBytes(file));
+  };
+  const original = await stl(page);
+
+  await page.getByTestId('workspace-view-2d').click();
+  const settled = (p: Page) => expect(p.getByTestId('drawing-workspace')).toHaveAttribute('data-stale', 'false', { timeout: 30_000 });
+  const power = (p: Page) => p.locator('g[data-testid^="dim-btn:"][data-testid*="power"][data-testid$=":length"]').first();
+  await settled(page);
+  const id = (await power(page).getAttribute('data-testid'))!.slice('dim-'.length, -':length'.length);
+  const value = +(Number(await power(page).getAttribute('data-value')) + 1).toFixed(2);
+  await power(page).locator('[data-dim-label] text').click();
+  await page.getByTestId('dim-input').fill(String(value));
+  await page.getByTestId('dim-input').press('Enter');
+  await waitGeometry(page); await settled(page);
+  await expect(power(page)).toHaveAttribute('data-value', String(value));
+  await saved(page); await expect(status(page)).toHaveAttribute('data-place', 'account');
+  const opening = await store(page, '(s, id) => s.design.openings[id]', id);
+  const rows = await sql<{ o: unknown }>(`select design -> 'openings' -> $1::text o from public.projects`, [id]);
+  expect(rows).toHaveLength(1); expect(rows[0].o).toEqual(opening);
+
+  // the other device: same size in the drawing, and the same file byte for byte
+  const b = await second(page);
+  await signIn(b.page, 'ada@example.com');
+  await expect(b.page.getByTestId('design-count')).toContainText('1 design');
+  await b.page.goto('/projects');
+  await b.page.getByTestId('design-card').getByRole('button').first().click();
+  await b.page.waitForURL(/studio/); await studio(b.page);
+  await b.page.getByTestId('workspace-view-2d').click(); await settled(b.page);
+  await expect(power(b.page)).toHaveAttribute('data-value', String(value));
+  const here = await stl(page), there = await stl(b.page);
+  expect(here.equals(original)).toBe(false);
+  expect(there.equals(here)).toBe(true);
+  await b.context.close();
+  expect(d.pageErrors).toEqual([]);
 });
