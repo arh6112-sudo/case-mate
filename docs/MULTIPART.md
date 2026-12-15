@@ -159,10 +159,9 @@ a conflicting design cannot be exported. Real defects fixed in `engine/camera/la
 
 ## Retention in rigid materials
 
-A rigid lip holds only by what it reaches beyond the fit gap. Calculated for PLA with the wall-strain limit in
-`construction.ts`: iPhone Air −0.03 mm and Galaxy S25 Edge −0.01 mm. The check `mech-hold` refuses
-export of both. Between 0 and 0.15 mm it reports "marginal": iPhone 12 family and SE 3, Galaxy S25 / S25+ / S25 FE, S26 /
-S26+ / S26 FE, A36, A56 (0.11 to 0.13 mm). These need a printed sample. The 0.15 mm limit is a design rule.
+A rigid lip holds only by what it reaches beyond the fit gap. `mech-hold` refuses PLA export for iPhone Air and Galaxy S25
+Edge. Where less than 0.15 mm would remain, the engine now builds spring arms into the side walls if there is room.
+Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 
 ## Tests
 
@@ -182,8 +181,10 @@ S26+ / S26 FE, A36, A56 (0.11 to 0.13 mm). These need a printed sample. The 0.15
 * `tests/assembly-export.test.ts` — five phones: every part STL, every plate of the separate 3MF (no overlaps, inside
   the bed, on z = 0), assembled 3MF (volume = sum of parts) and the ZIP, all checked by the independent validator
   `scripts/validate-mesh.mjs` (now resolves 3MF components). Export locked by the stage gate; failing geometry refused.
-* `tests/assembly-fixtures.test.ts` — internal fit coupons (validated on every run); with `MULTIPART_FIXTURES=1` writes
-  `docs/audit/multipart/*.zip` and `docs/audit/multipart/coupons/*.stl`.
+* `tests/assembly-fixtures.test.ts`: test pieces, example packages and the attachment review, validated on every run. With
+  `MULTIPART_FIXTURES=1` it writes them to `docs/audit/multipart`.
+* `tests/spring-arms.test.ts`, `tests/drawing-edit-types.test.ts`, `tests/samsung-sheets.test.ts`: PLA arms, each kind of 2D edit,
+  Samsung profiles against the drawings.
 
 The 3MF files were opened and sliced in Bambu Studio, OrcaSlicer and PrusaSlicer on 2026-12-15 (docs/SLICERS.md).
 Not tested: anything physical.
@@ -193,28 +194,13 @@ on the default build, `multipart.spec` on the full-stage and the default build.
 
 ## Physical testing
 
-Nothing below has been done yet. Record every print in `docs/PHYSICAL-VALIDATION.md`.
+Nothing has been printed yet. The kit is `docs/audit/multipart/CASEVO_Physical_Test_Kit.zip` (instructions, result table, all
+samples); its instructions are [physical-testing/TESTING.md](physical-testing/TESTING.md). For the example packages in
+`docs/audit/multipart/examples` there is a [slicer checklist](physical-testing/SLICER-CHECKLIST.md).
 
-1. **Coupons first.** Print `docs/audit/multipart/coupons/*` (pocket + part at 0.10 / 0.15 / 0.25 mm) on the target
-   printer. 0.2 mm layers, 0.4 mm nozzle, no supports, part flange-down, coupon outer face down.
-2. For each pair below, record: insertion force (by hand: none / light / firm / forced), whether the flange seats
-   flush, play when seated (feeler gauge), whether the keys engage, removal without damage, after 10 insert/remove
-   cycles: cracks, whitening, wear.
-   * PLA body + PLA contour (rigid pair, `captured`)
-   * TPU 95A body + PLA contour (flexible body, `captured`; then `snap`)
-   * PETG body + PETG contour (rigid pair; `captured`; then `bonded` with the adhesive you would recommend)
-3. Pick the clearance per pair that seats by hand without play. Only then change the defaults in
-   `engine/assembly/tolerance.ts`, with the printer, material brand and date in the comment.
-4. Print one full case per pair (Galaxy S26 Ultra and iPhone 16 Pro), assemble with the guide, install the phone.
-   Check: nothing covers a lens or the flash; a flash photo against a dark surface shows no reflection from the
-   contour; the part does not move when the phone is in; phone removal does not pull the part out.
-5. Multi-material in place (`Assembled_Reference.3mf`): print once per printer family that will be recommended; note purge
-   settings and whether the parts separate after printing. The side walls have the radial clearance, but a captured
-   flange rests on its recess floor (zero gap), so in-place printing will most likely fuse that face: until tested,
-   recommend printing parts separately and assembling them.
-
-Until step 4 passes for a pair, the product must keep saying that the fit has not been physically tested (the Parts
-panel, the guide and the manifest already do).
+Change the clearances in `engine/assembly/tolerance.ts` only after a pair of materials has passed, with printer, filament brand and
+date in the comment. Then print one full case per pair, with a flash photo against a dark surface. Until that passes, the
+product must keep saying that the fit has not been physically tested.
 
 ## Limitations
 
