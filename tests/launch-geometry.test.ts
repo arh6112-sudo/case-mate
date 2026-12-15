@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { unzipSync, strFromU8 } from 'fflate';
 import { exportBlockers, exportMeshes, generate } from '@/engine/pipeline';
+import { analyzeMechanics } from '@/engine/validation/mechanics';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { checkWatertight } from '@/engine/geometry/mesh';
 import { parseBinarySTL, toBinarySTL } from '@/engine/export/stl';
@@ -89,7 +90,13 @@ describe('rigid lip', () => {
     const dims = (id: string, m: string, s: CaseStyleId = 'slim') => { const i = input(released(id, m, s)); return resolveConstruction(i.design, i.phone, i.material).dims.lipOverhang; };
     for (const id of LAUNCH) for (const s of STYLES) for (const m of ['petg', 'pla']) expect(dims(id, m, s), `${id} ${m} ${s}`).toBeGreaterThanOrEqual(0.2);
     expect(dims('apple-iphone-17-pro', 'pla')).toBe(0.5); // where it fits, the material limit still applies
-    expect(dims('apple-iphone-air', 'pla')).toBeLessThan(0.3);
+    // iPhone Air: reduced so that the thin walls stay within the strain limit, and refused because what is left would not hold
+    expect(dims('apple-iphone-air', 'pla')).toBeLessThan(0.5);
+    const i = input(released('apple-iphone-air', 'pla', 'slim'));
+    const { resolved, dims: d } = resolveConstruction(i.design, i.phone, i.material);
+    const status = (id: string) => analyzeMechanics(i.design, i.phone, i.material, i.printer, d, resolved).checks.find((c) => c.id === id)?.status;
+    expect(status('mech-insertion')).not.toBe('fail');
+    expect(status('mech-hold')).toBe('fail');
   });
 });
 
