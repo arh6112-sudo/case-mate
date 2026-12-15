@@ -1,84 +1,91 @@
-# Mechanical corrections and manufacturing validation
+# Mechanical report, phase 2
 
-Branch `ws/mechanical`, from main `60d1136`. 2026-12-14. Not merged, not deployed.
+2026-12-15. Branch `ws/mechanical`, compared with the live version `60d1136`.
 
-**Everything below is calculated, simulated or checked on files. No part has been printed, no file has been opened in a slicer, no
-phone has been measured.**
+**No part has been printed and no phone has been measured.** Each section says how its result was obtained: calculated, automated
+geometry check, or slicer.
 
 ## Decisions for the owner
 
-1. **Galaxy S26 and S26+ on the live site have a wrong camera height.** Their camera rim is about 0.26 mm lower than the lenses,
-   although the app states 0.60 mm of protection. Corrected on this branch. Release it soon, and do not
-   use files exported earlier for these two phones.
-2. **119 of 1104 compared cases change shape:** 101 rigid cases get spring arms (100 PLA, 1 ABS), and 18 are S26 / S26+ cases in
-   other materials that get the higher camera rim. The other 985 are unchanged.
-3. **Print the test kit before recommending PLA** for the phones in the PLA report.
+1. **Print before recommending hard cases.** The shortest useful run is about 45 g: A1, one D1, one E1, H1 of the [test kit](physical-testing/TESTING.md).
+   The main question is how much force a one-piece PLA case needs.
+2. **PETG and nylon:** keep the lip around the corners, or use the lip PLA has now? Sample D4 decides.
+3. **iPhone Air and Galaxy S25 Edge in PLA** stay blocked. If H1 passes, the two-piece case can become a product option.
+4. **Separate camera parts with 0.85 mm walls:** printable, not durable. Recommend PETG or TPU for them, not PLA.
 
-## Documents
+## What changes for customers
 
-| Topic | Where |
-|---|---|
-| 13 marginal PLA phones, cause, correction | [PLA-RETENTION.md](PLA-RETENTION.md) |
-| Samsung evidence, one sheet per phone, 4.44 mm explained | [samsung/README.md](samsung/README.md) |
-| Physical test kit | `docs/audit/multipart/CASEVO_Physical_Test_Kit.zip`, instructions in [TESTING.md](physical-testing/TESTING.md) |
-| Results table, empty | `docs/physical-testing/Test_results.xlsx` and `.csv` |
-| Example manufacturing packages | `docs/audit/multipart/examples/` |
-| Slicer checklist | [SLICER-CHECKLIST.md](physical-testing/SLICER-CHECKLIST.md) |
-
-## Separate camera parts
-
-Checked on iPhone 17 Pro Max and six Galaxy phones, each in PLA + PLA, PETG + PETG and TPU + PLA: 30 parts.
-Data: `docs/audit/multipart/attachment-review.json`.
-
-| Question | Result |
-|---|---|
-| Pocket matches the part | Gap per side 0.16 mm in hard pairs (target 0.15), 0.09 mm with TPU (target 0.08) |
-| Parts overlap each other or the phone | No |
-| Can be put in | Yes, free path over 12 mm from the inside |
-| Flash blocked | No part enters a 45° cone of light. This was not so before: on the S26 and S26+ the contour reached into it. Corrected. |
-| Case material left behind the flange | 0.60 mm everywhere |
-| Smallest parts | Flash rings of the S25 and S25+, 8.5 × 9.3 mm |
-| Thinnest walls | 0.85 mm, i.e. two printed lines: secondary contour of the S25 Ultra, contour of the iPhone 17 Pro Max. Printable but delicate. 1.00 mm or more elsewhere. |
-
-The iPhone 17 Pro Max can only take an open contour strip. Single lens rings do not fit there.
-
-## Editing dimensions in the 2D drawing
-
-| Dimension | Editable | Limits |
+| Change | Where | Basis |
 |---|---|---|
-| Camera opening size and position | yes, per lens where lenses are cut separately | never smaller than the lens; walls between openings remain |
-| Flash opening size | yes | same |
-| Button openings, length and height | yes, new | at least 0.6 mm larger than the key; 1.2 mm of wall to the next opening; wall above and below |
-| Charging port, width and height | yes, new | same |
-| Fit clearance | yes | a hard case that would no longer hold the phone is refused |
-| Overall width, length and depth | yes, through wall, back and clearance | limits of the material |
-| Clearance of separate parts | yes | 0 to 0.5 mm per side |
-| Phone dimensions | never | shown as reference |
+| Galaxy S26 and S26+: camera rim 0.86 mm higher. The old rim ended about 0.26 mm below the lenses. Files exported earlier for these two phones should not be used. | all materials | Samsung's drawing |
+| Galaxy S26 Ultra: main rings 4.44 mm, island 2.65 mm confirmed | no change | Samsung's drawing |
+| PLA, ABS, ASA: lip on the top and bottom end only, none at the corners | all phones | calculated and simulated |
+| Camera rim bevelled next to the flash | 7 phones: S26, S26+, S25 Edge, OnePlus 11, 12, 12R, 13 | geometry check |
+| Fins thinner than a printed line removed from the camera rim | 34 phones | geometry check |
+| Spring arms only when chosen, marked experimental | hard materials | – |
 
-For each kind, a test makes an edit and checks the 3D geometry, the drawing and the exported ZIP. Refused values keep the last valid
-design. What visitors may edit is decided only by the existing release rules.
+## Details
 
-**Dependency:** the release rule for button and port openings is on the release session's branch (`cb760b7`). Merge this branch only
-together with it; otherwise those two dimensions would be unlocked on the public site.
+| Topic | Document |
+|---|---|
+| Retention mechanisms, two-piece case, construction per material, plastic used | [PLA-RETENTION.md](PLA-RETENTION.md) |
+| Matrix of 92 phones × 7 materials × 6 styles, camera protection per phone, judgement on thin walls | [compatibility/README.md](compatibility/README.md) |
+| Samsung heights and their evidence | [SAMSUNG-MEASUREMENTS.md](SAMSUNG-MEASUREMENTS.md), [samsung/README.md](samsung/README.md) |
+| Test kit | `docs/audit/multipart/CASEVO_Physical_Test_Kit.zip`, [TESTING.md](physical-testing/TESTING.md) |
+| Slicer results | [SLICER-RESULTS.md](physical-testing/SLICER-RESULTS.md) |
 
-Not checked when editing: values written into a project file by hand can bypass the limits of the 2D drawing. The export checks still apply.
+## Calculated
 
-## Test results
+* 3864 combinations: 1661 computationally validated, 2191 experimental, 12 unsupported, **0 physically validated**.
+* Unsupported: iPhone Air and Galaxy S25 Edge in PLA, all six styles.
+* The formerly marginal PLA cases (five iPhones in Rugged, three in Bumper) now keep 0.15 mm of lip over the phone. They stay experimental, because the
+  end wall works at 71 to 79 % of its strain limit.
+* Two-piece prototype for the two blocked phones: 0.40 mm hold, 0.4 to 0.7 % strain, 17 to 19 % more plastic.
 
-* Unit tests: 1395 passed, 1 failed, 2 skipped. The failure is the missing release rule named under "Dependency" above.
-* Browser tests: all pass. Public build: 9 of 9. Unlocked build: 2D drawing and camera editing 13 of 13, separate parts 1 of 1, camera audit 3 of 3. One audit test
-  needed 12 minutes; its normal limit of 8 was raised for this run. The audit needs the unlocked build, since the public one locks its controls.
-* The independent file validator accepts all test pieces and the files of the four example packages.
+## Automated geometry checks
+
+**Before and after, 1104 cases** (92 phones × PLA, PETG, TPU 95A, ABS × slim, rugged, magnetic):
+
+| | Cases |
+|---|---|
+| Identical to the live version | 312 |
+| PLA and ABS, new lip | 312 |
+| PLA and ABS, new lip and rim correction (12 of them with the S26 height) | 240 |
+| PETG and TPU, rim correction (12 of them with the S26 height) | 240 |
+
+Volume changes by −1.7 to +1.1 %. Every case is still one solid body. The hold check improves from "review" to "pass" in 108 cases and
+gets worse in none.
+
+**2D editing.** Camera, flash, key and port openings and the fit can be edited in the drawing. For each kind, a test checks the 3D model, the drawing, the saved
+project and the exported files. Values that would make openings meet, cut a wall or free the phone are refused with the reason. The internal build unlocks
+every dimension. On the public site wall, back and part sizes stay locked by the release rules. No payment is involved.
+
+**Test runs** on the mechanical branch merged with the 2D editor and the free downloads:
+
+| Suite | Result |
+|---|---|
+| Unit tests | 1557 passed, 3 stopped by a time limit, 4 skipped (they only write files). The computer was busy with two test runs; the 3 passed when repeated, together with the rest of their files (36 of 36). |
+| Failing test of phase 1 | passes since the release rule for openings was merged |
+| Browser, public build | preview 9 of 9, downloads 5 of 5 |
+| Browser, internal build with everything unlocked | 2D drawing and camera editing 13 of 13 (one test looked for a button by its old name and was corrected), separate parts 1 of 1 |
+| Browser, camera audit | 3 tests, not finished when this report was written; passed on the previous version |
+
+## Slicer
+
+PrusaSlicer 2.8.1 and OrcaSlicer 2.5.4 opened and sliced every test piece and example package by command line. Bambu Studio 2.9.2 imported the example packages. Cura was not available.
+Colours and filament numbers of the 3MF files were checked in the windows of all three programs: [SLICERS.md](SLICERS.md). Nobody has gone through the layers of the test kit by eye.
+
+## Physical
+
+Nothing. The results table is empty.
 
 ## Open points
 
-* PLA: forces and strains are calculated. Five Rugged iPhones (17, 16 Pro Max, 16 Pro, 16 Plus, 16) and three in Bumper (17, 16 Plus, 16)
-  stay marginal. iPhone Air and Galaxy S25 Edge stay blocked.
-* PLA cases that already passed keep corner lips that may be hard to get the phone past. If the printed arm passes, extend it to them.
-* One-piece cases: the camera rim stands close to the flash on some phones. Light leaves freely up to this angle on the lens side: Galaxy S26 and
-  S26+ 38°, OnePlus 13 39°, OnePlus 12 41°, OnePlus 12R and Galaxy S25 Edge 42°, OnePlus 11 44°. Take a wide-angle flash photo with a
-  printed case. If one side is dark, the rim needs a bevel towards the flash. The separate contours already avoid this.
-* One-piece cases with a raised camera rim do not lie flat on the bed and need supports.
-* S26 Ultra (4.44 mm), S26 and S26+ (3.20 mm): ring heights to be confirmed on phones. S25 Ultra: corner fit to be confirmed with C1 and C2.
-* The results table could not be opened in Excel on this machine. The CSV has the same content.
-* None of the six Samsung phones has been approved. That stays with the owner.
+* Force to press a phone into a one-piece PLA case: 40 to 160 N by formula, an upper bound. Not part of the automatic checks.
+* Strains use general datasheet values. PLA creeps and softens at about 55 °C.
+* Camera heights of 23 Galaxy models and most other Android phones are estimates.
+* Height of the camera glass: unknown for all phones. The rings are taken as the highest point.
+* One-piece cases with a raised camera rim need supports.
+* On 34 phones the camera rim is open on the side next to the case edge.
+* The two-piece case does not fit every phone (52 of 92 as designed) and is not in the app.
+* The results table was not opened in Excel; the CSV has the same content.

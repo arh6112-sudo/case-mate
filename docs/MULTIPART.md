@@ -185,7 +185,7 @@ Phones, numbers, cause and open points: [PLA-RETENTION.md](PLA-RETENTION.md).
 * `tests/spring-arms.test.ts`, `tests/drawing-edit-types.test.ts`, `tests/samsung-sheets.test.ts`: PLA arms, each kind of 2D edit,
   Samsung profiles against the drawings.
 
-The 3MF files were opened and sliced in OrcaSlicer and PrusaSlicer on 2026-12-15, and opened in Bambu Studio (docs/SLICERS.md).
+The 3MF files were opened and sliced in OrcaSlicer and PrusaSlicer on 2026-12-15, and opened in Bambu Studio ([SLICERS.md](SLICERS.md)); test kit: [SLICER-RESULTS.md](physical-testing/SLICER-RESULTS.md).
 Not tested: anything physical.
 
 Results on 2026-12-14: 1062 unit tests passed, 0 failed, 3 skipped (opt-in fixture writers). Browser: camera audit 3 of 3
@@ -203,7 +203,7 @@ product must keep saying that the fit has not been physically tested.
 
 ## Limitations
 
-* No physical print, no slicer check.
+* No physical print.
 * Edge radii per part are not adjustable.
 * Galaxy S26 Ultra: the outer ring column joins the main opening, so there is no separate secondary contour.
 * Individual lens rings exist only where lenses are ≥ 3 mm apart (separate-lens mode).

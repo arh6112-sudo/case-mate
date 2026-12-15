@@ -1,6 +1,6 @@
 # Slicer inspection checklist
 
-For the sample packages in `docs/audit/multipart/examples`. Nobody has opened them in a slicer yet. Fill in one copy per package; 10 minutes each.
+For the sample packages in `docs/audit/multipart/examples`. The files were opened and sliced by command line ([SLICER-RESULTS.md](SLICER-RESULTS.md)). This list is for the check by eye, which has not been done. One copy per package; 10 minutes each.
 
 Package: ______________________  Slicer and version: ______________________  Printer profile: ______________________  Date: ____________
 
@@ -18,7 +18,7 @@ Package: ______________________  Slicer and version: ______________________  Pri
 | iPhone 17 Pro Max, TPU body, PLA contour | 2 |
 | Galaxy S26 Ultra, PLA | 2 |
 | Galaxy S25 Ultra, PETG | 3 |
-| Galaxy S25, PLA, spring arms | 3 |
+| Galaxy S25, PLA | 3 |
 
 - [ ] `Assembled_Reference.3mf` shows the assembled case. Use it only to look at, not to print: parts touch and may fuse.
 
@@ -32,12 +32,10 @@ Package: ______________________  Slicer and version: ______________________  Pri
 - [ ] Nothing covers the lens and flash openings.
 - [ ] Lettering and patterns are visible in the preview.
 
-## PLA case with spring arms (Galaxy S25 package)
+## PLA case with spring arms (only if that option was chosen)
 
-- [ ] The slot in the back beside each arm (1 mm wide, about 21 mm long) is open in every layer. Elephant foot or gap filling must not close it.
-- [ ] The slit at the free end is open from the bed to the top edge.
-- [ ] No supports in the slot or under the arm. The arm stands on the bed like the rest of the back.
-- [ ] Wall lines run along the arm without a seam at the rounded root. Move the seam if needed.
+- [ ] The 1 mm slot beside each arm and the slit at its end are open in every layer. Elephant foot or gap filling must not close them.
+- [ ] No supports in the slot or under the arm.
 
 ## One-piece cases (not in these packages, but the same export)
 

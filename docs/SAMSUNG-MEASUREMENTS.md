@@ -55,6 +55,12 @@ Coordinates, all in mm:
   side views. The island ends at 2.65. Check it on a phone before selling cases for it.
 * **S26 and S26+ heights corrected on 2026-12-14.** Island 1.06 → 1.92, rings 2.34 → 3.20. The old values were measured
   from a step of the island instead of the flat back. One sheet per phone, with the second reading: [docs/samsung](samsung/README.md).
+* **Three separate heights.** `camera.plateau` is the island, `camera.bump` the top of the lens rings, `camera.glass` the cover
+  glass. The sheets do not show the glass, so it is empty for all phones. The case protects the highest of the three.
+* **Other Galaxy phones** (S24 and older, S25 Edge, FE and A models; 23 profiles) are estimates and were not read from a drawing. The mistake of the
+  S26 cannot occur there, but their camera heights are unconfirmed. Their printing files stay blocked in the preview.
+* Saved projects hold only the design, never geometry. An old S26 project therefore gets the corrected height when opened
+  (`tests/samsung-heights.test.ts`: 3D, drawing, STL, 3MF, OBJ, separate contour and ZIP).
 * Not stored in the profiles: top microphones and the SIM tray.
 
 ## Readiness
@@ -64,7 +70,7 @@ been fitted to a phone. Approval is the owner's decision.
 
 | Model | Drawing data | Check first |
 |---|---|---|
-| Galaxy S25, S25+ | ready | PLA uses spring arms that have not been printed ([PLA-RETENTION.md](PLA-RETENTION.md)): print a sample, or offer TPU / PETG first |
+| Galaxy S25, S25+ | ready | PLA is held by the end lips only, not yet printed ([PLA-RETENTION.md](PLA-RETENTION.md)): print sample D1, or offer TPU first |
 | Galaxy S26, S26+ | ready, with a reservation | confirm the corrected 3.20 mm ring height on a phone; PLA as above |
 | Galaxy S25 Ultra | ready | the corner radius changed from 9 to 5.2 mm: check the corner fit with C1 and C2 of the [test kit](physical-testing/TESTING.md) |
 | Galaxy S26 Ultra | ready, with a reservation | confirm the 4.44 mm ring height on a phone |
