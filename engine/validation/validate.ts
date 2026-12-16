@@ -138,6 +138,23 @@ export function validate(v: ValidationInput): Check[] {
     });
   }
 
+  // Camera contours as built: measured on the finished solids, not on the plan (engine/geometry/case.ts measureContours)
+  const contours = build.cameraContours ?? [];
+  if (contours.length) {
+    const open = contours.filter((c) => !c.closed);
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    const growth = Math.max(0, ...contours.map((c) => c.growth));
+    const bevelled = contours.filter((c) => c.closed && c.topCoverage < 0.98);
+    checks.push({
+      id: 'camera-contour', group: 'geometry', basis: 'geometry',
+      label: 'Camera contour complete',
+      status: open.length ? 'fail' : 'pass',
+      detail: open.length
+        ? open.map((c) => `${c.label} is open: only ${pct(c.coverage)} of the ring next to the opening is material.`).join(' ') + ' A watertight mesh is not enough: the contour around the camera must be closed.'
+        : `${contours.length === 1 ? 'The raised contour is' : `All ${contours.length} raised contours are`} closed all round the camera, measured on the finished solid${bevelled.length ? `; ${bevelled.map((c) => c.label.toLowerCase()).join(', ')} bevelled at the top beside the flash so its light leaves at 45°` : ''}.${growth > 0.05 ? ` Next to the edge of the case the back is filled up to a shoulder under the contour, which stands out up to ${growth.toFixed(1)} mm past the case outline.` : ''}`,
+    });
+  }
+
   // Material compatibility
   if (printer) {
     const issues: string[] = [];

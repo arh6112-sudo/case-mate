@@ -32,6 +32,14 @@ export interface PlanInput {
   csOf: (o: Vec2[]) => CS;
   /** flat part of the outside / inside of the back */
   lipClip: CS; floor: CS;
+  /** what a contour may occupy: the outer case outline, widened locally by up to CONTOUR_GROW (engine/camera/layout.ts) */
+  contourClip: CS;
+  /** inside of the side wall and of the retaining lip above it: a part pushed in from the inside must pass through both */
+  cavity: CS;
+  /** limit of the shoulder that carries contours next to the edge of the case */
+  shoulderClip: CS;
+  /** height of the cavity's floor rounding: a part pushed in from the inside passes it */
+  cavityFillet: number;
   /** separate-lens mode: the camera island's inner pocket */
   islandPocket: CS | null; pocketDepth: number;
 }
@@ -55,6 +63,8 @@ export interface AssemblyPlan {
   /** layout opening ids (and 'plate') whose integrated lip is replaced by a component */
   replaced: Set<string>;
   lipHeight?: number;
+  /** where the body must stand on a full-thickness shoulder (contours next to the edge of the case); empty when not needed */
+  shoulder: CS;
 }
 
 const GAP = 0.2; // between the footprints of two neighbouring components
@@ -63,7 +73,9 @@ const MIN_LEDGE = 0.6; // case material that must remain under a recess
 const FLANGE = 0.8; // radial reach of the captured flange
 const SECONDARY_WIDTH = 1.2;
 const MIN_LIP = 0.8; // outer lip thickness of joints inserted from outside
-const CLUSTER = 3.0; // openings closer than this share one contour (no room for two walls, two gaps and a web)
+const CLUSTER = 3.0;
+/** case material kept around the pocket of a part next to the edge of the case (two extrusion lines plus margin) */
+const SHOULDER_SKIN = 0.9; // openings closer than this share one contour (no room for two walls, two gaps and a web)
 
 interface Group { id: string; type: ComponentType; name: string; openings: CameraOpening[]; outline: CS; width: number; heights: { cs: CS; h: number }[]; ov: ComponentOverride; main: boolean }
 type Built = { ok: true; c: PlannedComponent; through: CS; recess: CS | null; cuts: M[]; footprint: CS } | { ok: false; reason: string };
@@ -107,12 +119,16 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   const holes = round(x.holes, 0.02).simplify(0.01);
   const pieces = (cs: CS) => (cs.isEmpty() ? [] : cs.decompose().sort((a, b) => b.area() - a.area()));
   const raw = (o: CameraOpening) => lx.raw?.[o.id] ?? o.outline;
-  const outlineOf = (o: Vec2[], w: number) => csOf(offsetConvex(o, w)).intersect(lipClip);
+  // Contours keep their full width next to the edge of the case (the body grows a shoulder there, see engine/geometry/case.ts).
+  // They used to be clipped to the flat part of the back, which left the ring open on the side next to the edge.
+  const outlineOf = (o: Vec2[], w: number) => csOf(offsetConvex(o, w)).intersect(x.contourClip);
+  /** the opening as it is cut (a trimmed single opening is smaller than its untrimmed shape) */
+  const cutOutline = (o: CameraOpening) => (separate ? raw(o) : o.outline);
   const overrides = design.assembly?.components ?? {};
   const bodyFlexible = x.material.flexibility === 'flexible';
   const label = (o: CameraOpening) => lx.labels?.[o.id] ?? o.id;
 
-  const plan: AssemblyPlan = { components: [], unavailable: [], notes: [], bodyCuts: [], throughHole: x.holes, footprint: x.holes, holes: x.holes, replaced: new Set() };
+  const plan: AssemblyPlan = { components: [], unavailable: [], notes: [], bodyCuts: [], throughHole: x.holes, footprint: x.holes, holes: x.holes, replaced: new Set(), shoulder: none };
   const deny = (g: { id: string; name: string }, reason: string) => { plan.unavailable.push({ id: g.id, name: g.name, reason }); };
 
   // ---------------------------------------------------------------- which contours exist on THIS phone
@@ -124,9 +140,10 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
 
   if (mainOpenings.length) {
     const ov = overrides['main-contour'] ?? {};
-    const width = ov.width ?? mainOpenings[0].surround?.width ?? p.cameraRingWidth;
+    // never narrower than two printed lines: a thinner separate ring would lose sections of it to the printability clean-up
+    const width = Math.max(ov.width ?? mainOpenings[0].surround?.width ?? p.cameraRingWidth, 2 * line);
     const h = ov.height ?? (separate ? lx.lipHeight ?? 0 : mainOpenings[0].surround?.height ?? 0);
-    const outline = union(mainOpenings.map((o) => outlineOf(raw(o), width))).simplify(0.01);
+    const outline = union(mainOpenings.map((o) => outlineOf(cutOutline(o), width))).simplify(0.01);
     groups.push({ id: 'main-contour', type: 'main-contour', name: separate ? 'Camera plate' : 'Main camera contour', openings: separate ? [lx.plate!, ...plateMembers] : mainOpenings, outline, width, heights: [{ cs: outline, h }], ov, main: true });
   }
 
@@ -157,9 +174,13 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   }
 
   // ---------------------------------------------------------------- contour regions (2D, mutually disjoint)
-  const flashes = layout.openings.filter((o) => o.kind === 'flash').map((o) => csOf(o.outline));
-  // raised material stays at least its own height away from a flash opening, so a 45° cone of light passes it
-  const flashKeepOut = (h: number) => (flashes.length ? round(union(flashes), Math.max(1.0, h + 0.05)) : none);
+  // Raised material is bevelled at 45° away from the edge of a flash opening, so light leaving the whole opening passes it. It
+  // used to be left out beside the flash, which opened the contour there.
+  const flashCones = layout.openings.filter((o) => o.kind === 'flash').map((o) => {
+    const far = 12, r = Math.max(o.diameter ?? 0, o.width, o.height) / 2 / Math.cos(Math.PI / q.circle) + 0.03;
+    return wasm.Manifold.cylinder(far, r + far * Math.tan((45.5 * Math.PI) / 180), r, q.circle).translate([-o.center[0], o.center[1], -B - far]);
+  });
+  const bevel = (m: M) => (flashCones.length ? m.subtract(wasm.Manifold.union(flashCones)) : m);
   const regions: { g: Group; suffix: string; region: CS }[] = [];
   let taken: CS = none;
   for (const g of groups) {
@@ -191,7 +212,7 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   }
 
   // ---------------------------------------------------------------- solids and pockets
-  let through: CS = x.holes, recesses: CS = none, footprints: CS = none;
+  let through: CS = x.holes, recesses: CS = none, footprints: CS = none, shoulder: CS = none;
   // What later parts keep clear of: each footprint grown to the LARGEST clearance its part can be given (0.5 mm
   // override), so changing one part's clearance never trims a neighbour (parts stay independent within the range).
   let reserved: CS = none;
@@ -210,8 +231,7 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
     const blocked = [othersCS, reserved].filter((c) => !c.isEmpty()).reduce((s, c) => s.add(round(c, GAP + 0.1)), g.main || !x.islandPocket ? holes : holes.add(round(x.islandPocket, 0.1)));
     const tall = g.heights.filter((h) => h.h > 0.05).map((h) => h.cs);
     const height = Math.max(0, ...g.heights.map((h) => h.h));
-    const keepOut = flashKeepOut(height);
-    const raised = !tall.length ? none : g.main && keepOut.intersect(region).isEmpty() ? region : printable(union(tall).intersect(region).subtract(keepOut));
+    const raised = !tall.length ? none : g.main ? region : printable(union(tall).intersect(region));
 
     const build = (method: AttachmentMethod): Built => {
       const tol = resolveTolerance(design, x.material, material, size, method, own);
@@ -220,6 +240,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
       const outCuts: M[] = [];
       let attachment: Attachment, hole: CS, recess: CS | null = null, footprint: CS;
       if (method === 'captured') {
+        // pushed in from the inside: the whole part has to pass through the inside of the side wall
+        if (!round(region, rc).subtract(x.cavity).isEmpty()) return { ok: false, reason: 'The contour reaches under the side wall or the lip next to the edge of the phone, so it cannot be pushed in from the inside.' };
         const fd = Math.min(0.8, B - MIN_LEDGE);
         if (fd < 0.5) return { ok: false, reason: `The ${B.toFixed(2)} mm back is too thin for an inner flange (needs 1.1 mm).` };
         let flange = pieces(printable(round(region, FLANGE).intersect(floor).subtract(blocked).add(region)))[0] ?? region;
@@ -242,6 +264,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
         hole = round(region, rc + OFF_GRID);
         recess = round(flange, rc + OFF_GRID);
         outCuts.push(prism(recess, -fd, 0.5));
+        // where the contour lies under the floor rounding, a channel through the rounding lets it pass on the way in
+        if (!hole.subtract(floor).isEmpty()) outCuts.push(prism(hole, 0.3, x.cavityFillet + 0.3));
         footprint = recess;
         attachment = { method, host: 'Main case body', insertFrom: 'inside', pocketDepth: fd, ledge: B - fd, retention: FLANGE, keys, closed, removable: true, needsAdhesive: false,
           instructions: `Push it in from the inside of the case until the flange sits flush in its recess${keys ? ' and the keys drop into their slots' : ''}. The phone then holds it in place. A dot of adhesive on the flange keeps it in when the phone is out.` };
@@ -258,7 +282,11 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
         footprint = region.add(hole);
         if (method === 'snap') {
           if (B - 0.6 < MIN_LEDGE) return { ok: false, reason: `The ${B.toFixed(2)} mm back is too thin for a snap bead.` };
-          const bead = round(collar, SNAP_BEAD).intersect(floor).subtract(blocked).add(collar);
+          // the bead sits inside the back plate (below the cavity floor), so next to the edge of the case its groove runs under the
+          // side wall or the shoulder; only neighbouring parts and openings limit it
+          const bead = round(collar, SNAP_BEAD).intersect(x.shoulderClip.offset(-SHOULDER_SKIN, 'Round', 2, q.circle)).subtract(blocked).add(collar);
+          const share = bead.subtract(collar).area() / Math.max(0.01, round(collar, SNAP_BEAD).subtract(collar).area());
+          if (share < 0.4) return { ok: false, reason: `Only ${(share * 100).toFixed(0)}% of the snap bead has floor to hold on to next to the edge of the case.` };
           solids.push(prism(bead, -0.6, -AXIAL));
           recess = round(bead, rc + OFF_GRID);
           outCuts.push(prism(recess, -0.6, 0.5));
@@ -267,7 +295,7 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
         attachment = { method, host: 'Main case body', insertFrom: 'outside', pocketDepth: B, ledge: method === 'snap' ? B - 0.6 : B, retention: method === 'snap' ? SNAP_BEAD : 0, keys: 0, closed, removable: method === 'snap', needsAdhesive: method === 'bonded',
           instructions: method === 'snap' ? 'Press it in from the outside until the bead passes through the soft case back. To remove it, push the collar out from inside.' : 'Put a thin line of adhesive under the outer lip, press it in from the outside and hold until set. Keep adhesive away from the lens openings.' };
       }
-      let m = wasm.Manifold.union(solids);
+      let m = bevel(wasm.Manifold.union(solids));
       if (x.islandPocket && g.main) {
         // the island pocket can cut slivers off the flange; they are dropped (the body recess then just leaves a gap there)
         m = m.subtract(prism(x.islandPocket, -x.pocketDepth, 0.5));
@@ -287,6 +315,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
     for (const m of order) { const b = build(m); if (b.ok) { built = b; break; } tried.push(b.reason); }
     if (!built || !built.ok) { deny({ id, name }, tried.join(' ')); continue; }
     through = through.add(built.through);
+    // full-thickness case under the whole contour, and SHOULDER_SKIN of it around the pocket
+    shoulder = shoulder.add(union([round(built.recess ? built.through.add(built.recess) : built.through, SHOULDER_SKIN), round(region, OFF_GRID)]).hull().intersect(x.shoulderClip));
     if (built.recess) recesses = recesses.add(built.recess);
     footprints = footprints.add(built.footprint);
     const rcMax = resolveTolerance(design, x.material, built.c.material, size, built.c.attachment.method, { ...own, clearance: Math.max(own.clearance ?? 0, 0.5) }).radial;
@@ -335,6 +365,7 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
     plan.unavailable.push({ id: 'ring-lens', name: 'Individual lens rings', reason: 'This design has one opening around all lenses, so there is no case material between them to hold rings. Choose separate lens openings in the Camera panel.' });
   }
 
+  plan.shoulder = shoulder;
   if (!plan.components.length) return { plan, loose: false };
   // close hair-thin webs the pockets would leave, then cut
   through = closeGaps(through);

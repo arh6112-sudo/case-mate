@@ -3,7 +3,7 @@
  * Contact between mating faces is expected; only a shared VOLUME counts as interference.
  */
 import type { M, Wasm } from '../geometry/manifold';
-import { checkWatertight, fileDefects, flipFlatTriangles, toMeshData } from '../geometry/mesh';
+import { MOVE_MARGIN, checkWatertight, fileDefects, flipFlatTriangles, toMeshData } from '../geometry/mesh';
 import { prism } from '../geometry/shapes';
 import type { CaseBuild } from '../geometry/case';
 import type { AssemblyComponent, AssemblyExport, AssemblyResult, ComponentCheck, Transform } from '@/types/assembly';
@@ -83,7 +83,7 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
 /** Clean-up tolerances (mm) for manufacturing meshes, tried in order. 5 µm is what the one-piece case uses. */
 const CLEAN_STEPS = [0.005, 0.01, 0.02];
 
-const clean = (mesh: MeshData) => { const d = fileDefects(mesh); return !d.openEdges && !d.degenerate; };
+const clean = (mesh: MeshData, margin = 1) => { const d = fileDefects(mesh, margin); return !d.openEdges && !d.degenerate; };
 
 /**
  * Manufacturing mesh of a solid. Where offsets and pockets meet, the kernel leaves slivers thinner than a file can
@@ -92,14 +92,16 @@ const clean = (mesh: MeshData) => { const d = fileDefects(mesh); return !d.openE
  * the way a file reader sees it. If no step is clean the last one is returned and the export refuses it when not closed.
  */
 export function manufacturingMesh(m: M): MeshData {
-  let mesh: MeshData | null = null;
+  let mesh: MeshData | null = null, fallback: MeshData | null = null;
   for (const tol of CLEAN_STEPS) {
     mesh = toMeshData(m.asOriginal().simplify(tol), false);
-    if (clean(mesh)) break;
+    if (clean(mesh, MOVE_MARGIN)) return mesh;
+    if (!fallback && clean(mesh)) fallback = mesh;
     mesh = flipFlatTriangles(mesh);
-    if (clean(mesh)) break;
+    if (clean(mesh, MOVE_MARGIN)) return mesh;
+    if (!fallback && clean(mesh)) fallback = mesh;
   }
-  return mesh!;
+  return fallback ?? mesh!;
 }
 
 export function assemblyExport(wasm: Wasm, build: CaseBuild, input: EngineInput): AssemblyExport {

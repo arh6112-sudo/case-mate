@@ -45,7 +45,7 @@ Decided per phone from the camera layout, never from a fixed template:
 | Part | id | When |
 |---|---|---|
 | Main body | `main-body` | always |
-| Main camera contour | `main-contour` (`-2`, … if the contour falls into separate pieces, e.g. Pixel 7/8 camera bar) | the camera module / combined opening has room for a contour |
+| Main camera contour | `main-contour` | the camera module / combined opening has room for a contour |
 | Camera plate | `main-contour` (separate-lens mode) | the phone has a raised camera plate |
 | Lens ring | `ring-lens-N` | separate-lens mode, lens on the plate, ≥ 3.0 mm to its neighbours |
 | Flash contour | `contour-flash-N` | a flash outside the main contour, with room for a flange or keys |
@@ -70,6 +70,20 @@ does not fit makes the part unavailable with the reason; the Parts panel then un
 
 Why inside: a pocket opened from outside leaves a ledge of the body printed over air on the bed face. A recess opened
 towards the phone prints without supports, and the phone itself is the retainer.
+
+### Contours next to the edge of the case
+
+A contour is always a closed ring of constant width around the opening. Where the camera sits close to the edge of the phone, the
+rounded edge of the back is filled up to a full-thickness shoulder under the ring. If the ring or its pocket needs more room than
+there is, the case grows locally past its outline: by up to 1.2 mm for the ring and 1.8 mm for the pocket of a separate part,
+tapering back into the side wall. Phone dimensions are never changed. Beside a flash the ring stays closed at its base and is bevelled at 45°.
+
+* `captured` needs the whole part to pass inside the side wall and the screen lip. On phones with the camera near the edge it does not
+  fit (34 of 92 in hard materials), so the part goes in from outside: `snap` in a flexible body, `bonded` (glue) in a hard one.
+* The check `camera-contour` measures the finished solids: a band 0.05 to 0.8 mm from the opening must be material all round (98 %).
+  An open ring fails "Geometry valid" and blocks the export, even when the mesh is watertight.
+* Until main dbf85c7 contours were cut off where the back starts to round over, and left out beside a flash. 41 phones had an open ring.
+  Every combination of 92 phones, 6 styles, 7 materials and both constructions is listed in `docs/compatibility/camera-contours.csv`.
 
 ### Tolerances (`engine/assembly/tolerance.ts`)
 

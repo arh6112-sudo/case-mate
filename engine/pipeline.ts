@@ -6,7 +6,7 @@ import { loadManifold, scoped, type M, type Wasm } from './geometry/manifold';
 import { QUALITY } from './geometry/shapes';
 import { resolveConstruction } from './geometry/construction';
 import { buildCase } from './geometry/case';
-import { checkWatertight, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
+import { MOVE_MARGIN, checkWatertight, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
 import { analyzeMechanics } from './validation/mechanics';
 import { openingCheck } from './validation/openings';
 import { validate } from './validation/validate';
@@ -91,7 +91,7 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
 /** File mesh of a solid; only when a strict reader would find collapsed triangles or open edges is it cleaned like the part files. */
 function cleanMesh(m: M): MeshData {
   const mesh = toMeshData(m, false);
-  const d = fileDefects(mesh);
+  const d = fileDefects(mesh, MOVE_MARGIN);
   return d.openEdges || d.degenerate ? manufacturingMesh(m) : mesh;
 }
 
