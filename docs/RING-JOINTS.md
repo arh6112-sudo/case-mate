@@ -61,8 +61,8 @@ Repeated use: the ends of the plate bend 0.9 % at most when they pass the stops 
 | Single lens rings on a camera plate | none yet, still glued | next step: a quarter-turn lock |
 | Back thinner than 1.4 mm (Slim style) | none, still glued | |
 
-325 of 326 combinations of phone, case material and ring material that need glue were built: parts do not overlap, are in one piece each, and hold each other. The one left out has no
-separate ring to begin with. On eleven of them the whole sequence was checked: the ring goes in at every angle from 8° to 0°, the plate from 25° to 0°, the stops still catch when the plate is
+325 of 326 combinations of phone, case material and ring material that need glue were built: parts do not overlap, are in one piece each, and hold each other. The one left out (iPhone 15 Pro Max,
+nylon case, TPU ring) has no separate ring at all: with nylon's larger gap too little of the ring's lip rests on the case, so it stays part of the case. On eleven of them the whole sequence was checked: the ring goes in at every angle from 8° to 0°, the plate from 25° to 0°, the stops still catch when the plate is
 lifted 0.2 mm, and lenses and flash stay free (`tests/ring-lock.test.ts`). The visible ring is the same closed ring as today. Local bulge at the corner: iPhone 15 0.30 mm, Galaxy S21 1.05 mm.
 
 ## Test kit
