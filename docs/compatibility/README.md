@@ -59,8 +59,8 @@ Regenerate: run `tests/compat-matrix.test.ts` with `COMPAT_MATRIX=1` and `COMPAT
   enough for an evenly lit wide-angle flash photo needs a photo.
 * **Open rims: corrected on 2026-12-16.** On 34 phones the rim was open on the side next to the case edge, and on 7 more the separate part was
   open beside the flash. This page used to list that as a limit. It was a fault: the rim was cut off where the back starts to round over.
-  All rims are closed now. The case has a shoulder under the rim there and, on some phones, stands out locally by up to 1.25 mm (one piece) or
-  1.8 mm (separate parts). All 7728 combinations are in [camera-contours.csv](camera-contours.csv), pictures of all 41 phones in [before-after.jpg](../audit/camera-contours/before-after.jpg). Calculated; not printed.
+  All rims are closed now. The case has a shoulder under the rim there and, on some phones, stands out locally by up to 1.25 mm (one piece),
+  0.85 mm (separate parts, hard body) or 1.8 mm (separate parts, TPU body). All 7728 combinations are in [camera-contours.csv](camera-contours.csv), pictures of all 41 phones in [before-after.jpg](../audit/camera-contours/before-after.jpg). Calculated; not printed.
 
 ## Are 0.85 mm walls strong enough?
 

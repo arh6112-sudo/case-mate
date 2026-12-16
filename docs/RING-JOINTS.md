@@ -79,13 +79,17 @@ question is settled (customers usually print 0.2 mm layers).
 
 | | Before | Now |
 |---|---|---|
-| Separate ring, hard body, worst phone | 1.05 mm | 0.65 mm |
+| Separate ring, hard body, worst case (Galaxy S21, Slim style) | 1.25 mm | 0.85 mm |
+| Separate ring, hard body, worst iPhone | 0.90 mm | 0.55 mm |
+| Hard-body combinations without any bulge | 503 of 1032 | 769 of 1032 |
 | iPhone 15 / 16 Pro / 15 Plus, PLA | 0.30 / 0.25 / 0.70 mm | 0 / 0 / 0.35 mm |
-| Separate ring, TPU body, worst phone | 1.7 mm | unchanged |
+| Separate ring, TPU body, worst case | 1.80 mm | unchanged |
 | One piece, worst phone (TPU) | 1.25 mm | unchanged |
 
 The glued ring had a hidden collar all round. It only has to keep the ring in place while the glue sets, so it is now left out where it pushed the case outwards.
-The visible ring is unchanged. With a hard body a separate ring needs no more room than the one-piece rim.
+The visible ring is unchanged. With a hard body a separate ring needs no more room than the one-piece rim. Exception: Galaxy S21 and S22 series in the
+Magnetic style, where the thick back already covers the camera and the one-piece case has no rim at all.
+All 7728 combinations were built again: every contour is closed, and no one-piece case changed ([table](compatibility/camera-contours.csv)).
 
 Possible next steps, not done because they change the approved ring:
 
