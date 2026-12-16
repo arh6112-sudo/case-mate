@@ -24,7 +24,8 @@ import { FINISH_PARAMS } from '@/engine/rendering/materials';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { ACCEPTED, importImage } from './imageImport';
 import { MagnetGuideSection } from './MagnetGuide';
-import { CustomPhonePanel, MyPhones } from '@/components/custom-phone/CustomPhonePanel';
+import { CustomPhonePanel } from '@/components/custom-phone/CustomPhonePanel';
+import { MyPhones } from '@/components/custom-phone/MyPhones';
 import { blankPhone, copyPhone, openCustomPhone } from '@/store/customPhone';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' | 'upcoming' }[] = [

@@ -1,10 +1,9 @@
 /**
  * Custom phones in the studio. The profile lives in the open design (design.phone), so the panel, the 2D drawing, undo,
- * saving, other devices and every export read the same numbers. The list of own phones is a convenience copy in this
- * browser (data/registry.ts); deleting it never changes a design.
+ * saving, other devices and every export read the same numbers. "My phones" (services/myPhones.ts) keeps separate copies;
+ * changing or deleting one there never changes a design.
  */
-import { getPhones, phoneOf, writeCustom } from '@/data/registry';
-import { builtinPhones } from '@/data/phones';
+import { phoneOf } from '@/data/registry';
 import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { phoneProfileSchema, type PhoneProfile } from '@/types/profiles';
 import { useDrawing } from './drawing';
@@ -35,8 +34,6 @@ export function copyPhone(src: PhoneProfile, model = `${src.model} (custom)`): P
   return phoneProfileSchema.parse({ ...rest, id: newId(), model, verification: 'demonstration', custom: true, sourceNote: `${CUSTOM_NOTE} Started from ${src.brand} ${src.model}.` });
 }
 
-export const ownPhones = (): PhoneProfile[] => getPhones().filter((p) => p.custom && !builtinPhones.some((b) => b.id === p.id));
-
 /** Opens a custom phone in the current design. The case style, colours and patterns stay. */
 export function openCustomPhone(phone: PhoneProfile) {
   const st = useEditor.getState();
@@ -64,10 +61,4 @@ export function editPhone(fn: (p: PhoneProfile) => PhoneProfile, key?: string): 
   return null;
 }
 
-/** Keeps a copy in "My phones" of this browser; same id = update. */
-export function keepPhone(phone: PhoneProfile): string | null {
-  const r = writeCustom('phones', [...ownPhones().filter((p) => p.id !== phone.id), phone]);
-  return r.ok ? null : 'This browser could not store the phone.';
-}
-export function forgetPhone(id: string) { writeCustom('phones', ownPhones().filter((p) => p.id !== id)); }
 export const currentPhone = () => phoneOf(useEditor.getState().design);

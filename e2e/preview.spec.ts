@@ -126,8 +126,9 @@ test('preview: the export center offers every released format for free; other lo
   await expect(page.getByTestId('package-download')).toBeEnabled({ timeout: 120_000 });
   await expect(page.locator('main')).not.toContainText(/€|credit|subscription|Subscribe/i);
   await shot(page, 'export-center');
-  await page.goto('/phones/new');
-  await expect(page.getByTestId('locked-page')).toBeVisible();
+  await page.goto('/phones/new'); // the custom phone generator is open and lives in the studio
+  await expect(page).toHaveURL(/\/studio/);
+  await expect(page.getByTestId('custom-phone-panel').first()).toBeVisible();
   await page.goto('/admin');
   await expect(page.getByTestId('admin-denied')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);

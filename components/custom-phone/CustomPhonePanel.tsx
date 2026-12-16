@@ -3,13 +3,12 @@
  * Custom phone generator inside the studio's phone selector. Every field edits design.phone (the phone) or design.shell /
  * design.params (the case); the 3D case, the 2D drawing and the files follow from the same values.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Copy, Plus, Ruler, Trash2 } from 'lucide-react';
-import { Button, Section, Segmented, cx } from '@/components/glass-ui';
-import { ask } from '@/components/glass-ui/ask';
+import { Button, Section, Segmented } from '@/components/glass-ui';
 import { Note } from '@/components/panels/controls';
 import { useEditor } from '@/store/editor';
-import { copyPhone, editPhone, forgetPhone, keepPhone, openCustomPhone, ownPhones } from '@/store/customPhone';
+import { copyPhone, editPhone, openCustomPhone } from '@/store/customPhone';
 import { moveIsland, resizeBody } from '@/engine/customPhone';
 import { findMaterial } from '@/data/registry';
 import { resolveConstruction } from '@/engine/geometry/construction';
@@ -18,6 +17,7 @@ import type { BottomFeature, PhoneButton, PhoneProfile } from '@/types/profiles'
 import type { CaseParams, Shell } from '@/types/design';
 import { Mm, Pick } from './Field';
 import { MeasuringGuide } from './MeasuringGuide';
+import { SavePhoneButton } from './MyPhones';
 
 const BUTTONS = [['power', 'Power'], ['volume-up', 'Volume up'], ['volume-down', 'Volume down'], ['volume-rocker', 'Volume rocker'], ['action', 'Action button'], ['camera-control', 'Camera control'], ['alert-slider', 'Slider'], ['custom', 'Custom button']] as const;
 const PORTS = [['usb-c', 'USB-C'], ['lightning', 'Lightning'], ['headphone', 'Headphones'], ['speaker', 'Speaker'], ['microphone', 'Microphone'], ['sim-tray', 'SIM tray'], ['custom', 'Other opening']] as const;
@@ -165,7 +165,7 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
         <div className="grid grid-cols-2 gap-2">{text('Manufacturer', 'brand', 40)}{text('Model', 'model', 60)}</div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={() => setGuide(0)} data-testid="open-guide"><Ruler size={14} />How to measure</Button>
-          <Button size="sm" data-testid="keep-phone" onClick={() => setNotice(keepPhone(p) ?? `“${p.model}” is saved under My phones in this browser.`)}>Save to My phones</Button>
+          <SavePhoneButton phone={p} onResult={setNotice} />
           <Button size="sm" variant="ghost" onClick={() => { openCustomPhone(copyPhone(p, `${p.model} copy`)); setNotice('You are now editing a copy.'); }}>Duplicate</Button>
           <Button size="sm" variant="ghost" data-testid="leave-custom" onClick={onLeave}>All phones</Button>
         </div>
@@ -308,29 +308,8 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
         <p className="text-[11.5px] tabular-nums ink-3">Case outside: {(dims.xL + dims.xR).toFixed(2)} × {(dims.yT + dims.yB).toFixed(2)} mm. Lip used: {dims.lipOverhang.toFixed(2)} mm. Clearance: {dims.c.toFixed(2)} mm per side.</p>
       </Section>
       <Note tone="warn">You measured this phone yourself. CASEVO checks that the case can be printed, not that the measurements are right. The fit is not verified.</Note>
+      <Button size="sm" data-testid="open-fit-tests" onClick={() => useEditor.getState().setCategory('calibration')}>Print a fit test first</Button>
       {guide !== null && <MeasuringGuide start={guide} onClose={() => setGuide(null)} />}
-    </div>
-  );
-}
-
-/** Own phones saved in this browser, shown in the phone selector. */
-export function MyPhones({ current, onOpen }: { current: string; onOpen: () => void }) {
-  const [list, setList] = useState<PhoneProfile[]>([]);
-  useEffect(() => setList(ownPhones()), []); // after mounting: the server-rendered page cannot know this browser's phones
-  if (!list.length) return null;
-  return (
-    <div className="space-y-1.5" data-testid="my-phones">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] ink-3">My phones</h3>
-      {list.map((p) => (
-        <div key={p.id} className={cx('field flex items-center gap-2 rounded-2xl px-3 py-2', p.id === current && 'ring-1 ring-[var(--color-accent)]')}>
-          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { if (p.id !== current) openCustomPhone(p); onOpen(); }}>
-            <span className="block truncate text-[13px] font-medium">{p.brand} {p.model}</span>
-            <span className="block text-[11.5px] tabular-nums ink-3">{p.body.width} × {p.body.height} × {p.body.thickness} mm</span>
-          </button>
-          <button type="button" aria-label={`Delete ${p.model}`} title="Delete" className="rounded-lg p-1.5 ink-3 hover:text-[var(--ink)]"
-            onClick={async () => { if (await ask({ title: `Delete “${p.model}”?`, body: 'Designs that use this phone keep it.', confirm: 'Delete', danger: true }) !== null) { forgetPhone(p.id); setList(ownPhones()); } }}><Trash2 size={14} /></button>
-        </div>
-      ))}
     </div>
   );
 }

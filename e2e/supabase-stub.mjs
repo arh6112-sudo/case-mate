@@ -182,7 +182,7 @@ export async function createStub({ migrations = migrationFiles() } = {}) {
       } else if (method === 'POST') {
         const keys = Object.keys(body);
         sql = `insert into ${table} (${keys.map(ident).join(', ')}) values (${keys.map((k) => p(body[k])).join(', ')})`;
-        if (prefer.includes('resolution=merge-duplicates')) sql += ` on conflict (${path === 'profiles' ? 'user_id' : 'id'}) do update set ${keys.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(', ')}`;
+        if (prefer.includes('resolution=merge-duplicates')) sql += ` on conflict (${q.get('on_conflict') ? q.get('on_conflict').split(',').map(ident).join(', ') : path === 'profiles' ? 'user_id' : 'id'}) do update set ${keys.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(', ')}`;
         sql += returning;
       } else if (method === 'PATCH') sql = `update ${table} set ${Object.keys(body).map((k) => `${ident(k)} = ${p(body[k])}`).join(', ')}${cond}${returning}`;
       else if (method === 'DELETE') sql = `delete from ${table}${cond}${returning}`;
