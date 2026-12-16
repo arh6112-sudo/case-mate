@@ -197,7 +197,7 @@ export function componentInformation(a: AssemblyExport, info: PackageInfo, files
       L.push(`    Attachment: ${METHOD[c.attachment.method]}, in the ${c.attachment.host.toLowerCase()}${c.attachment.needsAdhesive ? ', needs adhesive' : ''}${c.attachment.removable ? ', removable' : ''}`);
       L.push(`                pocket depth ${c.attachment.pocketDepth.toFixed(2)} mm, material under the pocket ${c.attachment.ledge.toFixed(2)} mm, retention ${c.attachment.retention.toFixed(2)} mm${c.attachment.keys ? `, ${c.attachment.keys} locating keys` : ''}`);
       L.push(`    Assembly:   ${c.attachment.instructions}`);
-    } else L.push(`    Attachment: ${multi ? 'none (this is the part the others attach to)' : 'none'}`);
+    } else L.push(`    Attachment: ${multi && c.type === 'main-body' ? 'none (this is the part the others attach to)' : 'none'}`);
     if (c.tolerance) L.push(`    Gap:        ${c.tolerance.radial.toFixed(2)} mm per side (assembly ${c.tolerance.assembly.toFixed(2)} + printer ${c.tolerance.printer.toFixed(2)} + shrinkage ${c.tolerance.shrinkage.toFixed(2)}), ${c.tolerance.axial.toFixed(2)} mm behind${c.tolerance.interference ? `, ${c.tolerance.interference.toFixed(2)} mm snap interference` : ''}`);
     if (info.material) {
       const m = info.material(c.materialId), set = printSettings(m, info.printer ?? null, c);
@@ -257,7 +257,7 @@ function guideBlocks(a: AssemblyExport, info: PackageInfo, plates: Plates, files
       : 'The case, seen from the back.' },
     { k: 'h2', text: 'Parts' },
     { k: 'table', head: ['#', 'Part / file', 'Material', 'Colour', 'Size (mm)', 'Mass', 'Attachment'], widths: [8, 58, 26, 22, 26, 14, 36],
-      rows: a.components.map((c, i) => ({ swatch: c.color, cells: [String(i + 1), `${c.name}\n${stl(c.id)}`, info.materialName(c.materialId), c.color, c.size.map(mm).join(' × '), `${c.massGrams.toFixed(1)} g`, c.attachment ? `${METHOD[c.attachment.method]}${c.tolerance ? `; gap ${c.tolerance.radial.toFixed(2)} mm` : ''}` : 'Base part'] })) },
+      rows: a.components.map((c, i) => ({ swatch: c.color, cells: [String(i + 1), `${c.name}\n${stl(c.id)}`, info.materialName(c.materialId), c.color, c.size.map(mm).join(' × '), `${c.massGrams.toFixed(1)} g`, c.attachment ? `${METHOD[c.attachment.method]}${c.tolerance ? `; gap ${c.tolerance.radial.toFixed(2)} mm` : ''}` : c.type === 'main-body' ? 'Base part' : 'Not attached'] })) },
     ...(info.material ? [{ k: 'h2' as const, text: 'Print settings' }, {
       k: 'table' as const, head: ['#', 'Material', 'Nozzle / bed (°C)', 'Layer', 'Walls', 'Drying', 'On the bed'], widths: [8, 28, 34, 16, 14, 34, 46],
       rows: a.components.map((c, i) => { const t = printSettings(info.material!(c.materialId), info.printer ?? null, c); return { cells: [String(i + 1), info.materialName(c.materialId), `${t.nozzleTemp.join('-')} / ${t.bedTemp.join('-')}`, `${t.layerHeight} mm`, `${t.walls}, ${t.infill} %`, `${t.drying.hours} h at ${t.drying.tempC} °C${t.drying.need === 'required' ? ' (required)' : ''}`, t.orientation] }; }),
@@ -278,7 +278,7 @@ function guideBlocks(a: AssemblyExport, info: PackageInfo, plates: Plates, files
     B.push({ k: 'list', ordered: true, items: [
       'Remove strings and elephant-foot edges from every part and from the openings in the case.',
       'Lay the main body with its back facing down on a soft surface. Keep the phone out of the case.',
-      ...order.map((c) => `${c.name} (part ${a.components.indexOf(c) + 1}): ${c.attachment!.instructions}`),
+      ...order.map((c) => `${c.name} (part ${a.components.indexOf(c) + 1}): ${c.attachment?.instructions ?? 'a part of its own, it is not attached to the case.'}`),
       'Check that nothing covers a lens, the flash or a sensor, then insert the phone. Take a photo with flash to check for reflections.',
     ] });
     B.push({ k: 'h2', text: 'If a part does not fit' });

@@ -8,6 +8,7 @@ import { Ruler, Weight, ShieldCheck, Cpu, ChevronUp, Loader2, AlertTriangle } fr
 import { useEditor } from '@/store/editor';
 import { useFeature } from '@/store/release';
 import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
+import { caseSummary } from '@/services/caseSummary';
 import { StatusDot, VerificationBadge, cx } from '@/components/glass-ui';
 
 export function StatusBar({ className }: { className?: string }) {
@@ -18,6 +19,7 @@ export function StatusBar({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const phone = phoneOf(design);
   const material = findMaterial(design.materialId);
+  const summary = caseSummary(design, g);
   const printer = findPrinter(design.printerId);
   const checks = g?.checks ?? [];
   const fails = checks.filter((c) => c.status === 'fail').length;
@@ -36,7 +38,8 @@ export function StatusBar({ className }: { className?: string }) {
           <span className="ink-3">Validation</span><span className="text-right">{label}</span>
           <span className="ink-3">Dimensions</span><span className="text-right tabular-nums">{size ? `${size.map((v) => v.toFixed(1)).join(' × ')} mm` : '—'}</span>
           <span className="ink-3">Material use (solid model)</span><span className="text-right tabular-nums">{g ? `${g.stats.massGrams.toFixed(1)} g · ${(g.stats.volume / 1000).toFixed(1)} cm³` : '—'}</span>
-          <span className="ink-3">Material</span><span className="text-right">{material.name}</span>
+          <span className="ink-3">Material</span><span className="text-right" data-testid="status-materials">{summary.materials}</span>
+          <span className="ink-3">Printed as</span><span className="text-right" data-testid="status-printed-as">{summary.printedAs}</span>
           <span className="ink-3">Construction</span><span className="text-right">{mode}{g ? ` · lip ${g.construction.lip} · relief ${g.construction.relief}` : ''}</span>
           <span className="ink-3">Printer</span><span className="text-right">{printer ? `${printer.brand} ${printer.model} · ${printer.nozzle} mm` : 'None selected'}</span>
           <span className="ink-3">Phone profile</span><span className="text-right"><VerificationBadge level={phone.verification} /></span>
@@ -50,7 +53,7 @@ export function StatusBar({ className }: { className?: string }) {
         </button>
         {size && <span className="flex min-w-0 items-center gap-1.5"><Ruler size={12} className="shrink-0" /><span className="truncate tabular-nums">{size.map((v) => v.toFixed(1)).join(' × ')} mm</span></span>}
         {g && <span className="hidden shrink-0 items-center gap-1.5 @[460px]:flex"><Weight size={12} />{g.stats.massGrams.toFixed(1)} g</span>}
-        <span className="hidden min-w-0 items-center gap-1.5 @[560px]:flex"><ShieldCheck size={12} className="shrink-0" /><span className="truncate">{material.name} · {mode}</span></span>
+        <span className="hidden min-w-0 items-center gap-1.5 @[560px]:flex"><ShieldCheck size={12} className="shrink-0" /><span className="truncate">{summary.materials} · {mode}</span></span>
         <span className="hidden min-w-0 items-center gap-1.5 @[700px]:flex"><Cpu size={12} className="shrink-0" /><span className="truncate">{printer ? `${printer.model} · ${printer.nozzle} mm` : 'No printer'}</span></span>
         <span className="hidden shrink-0 @[800px]:flex"><VerificationBadge level={phone.verification} short /></span>
         <span className="ml-auto flex shrink-0 items-center gap-1">

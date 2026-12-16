@@ -76,6 +76,8 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
       ...openingCheck(design, phone, material),
     ];
     const assembly = build.assembly ? describeAssembly(build, input) : undefined;
+    // every part weighs what its own material weighs
+    if (assembly) stats.massGrams = assembly.components.reduce((s, c) => s + c.massGrams, 0);
     if (assembly) checks.push({
       id: 'assembly', group: 'geometry', basis: 'geometry', label: 'Separate parts',
       status: assembly.valid ? 'pass' : 'fail',

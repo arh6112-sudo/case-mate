@@ -140,7 +140,7 @@ function Exports() {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <Button size="sm" variant="primary" disabled={dis} onClick={() => run('zip', { kind: 'zip' })} className="col-span-2"><Download size={14} />{busy === 'zip' ? 'Preparing…' : `${geometry?.assembly?.components.length ?? ''} separate parts (ZIP)`}</Button>
+        <Button size="sm" variant="primary" disabled={dis} onClick={() => run('zip', { kind: 'zip' })} className="col-span-2"><Download size={14} />{busy === 'zip' ? 'Preparing…' : blockers.length ? 'Separate parts (ZIP)' : `${geometry?.assembly?.components.length ?? ''} separate parts (ZIP)`}</Button>
         <Button size="sm" disabled={dis} onClick={() => run('sep', { kind: '3mf', mode: 'separate' })}>Print plates (3MF)</Button>
         <Button size="sm" disabled={dis} onClick={() => run('asm', { kind: '3mf', mode: 'assembled' })}>Assembly reference</Button>
         {sel && <Button size="sm" disabled={dis} onClick={() => run('stl', { kind: 'stl', componentId: sel.id })} className="col-span-2">STL: {sel.name}</Button>}
@@ -170,7 +170,7 @@ export function ComponentsPanel() {
         <button onClick={() => setOpen(!open)} aria-expanded={open}
           className="glass mx-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium">
           <Boxes size={14} />
-          {enabled ? `${a?.components.length ?? '…'} parts` : 'One-piece case'}
+          {enabled ? `${a?.components.length ?? '…'} ${a?.components.length === 1 ? 'part' : 'parts'}` : 'One-piece case'}
           {enabled && a && !a.valid && <StatusDot status="fail" />}
           <ChevronDown size={14} className={cx('transition-transform', open && 'rotate-180')} />
         </button>
