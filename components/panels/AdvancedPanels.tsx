@@ -352,20 +352,20 @@ export function CalibrationPanel() {
 
   return (
     <div className="space-y-6">
-      <Note>Small coupons cut from your actual case at several clearances. Print them, test-fit them on the phone, record what you observed, then transfer the best offset to the full case.</Note>
-      <Section title="Coupon">
-        <Select label="Region" value={kind} onChange={setKind} options={CALIBRATION_KINDS.map((k) => ({ value: k, label: CALIBRATION_INFO[k].label }))} />
+      <Note>Small pieces cut from your own case, each with a slightly different clearance. Print them, try them on the phone, and use the best one for the whole case. This saves filament and failed prints.</Note>
+      <Section title="Test piece">
+        <Select label="What to test" value={kind} onChange={setKind} options={CALIBRATION_KINDS.map((k) => ({ value: k, label: CALIBRATION_INFO[k].label }))} />
         <p className="text-[11.5px] ink-3">{CALIBRATION_INFO[kind].tests}</p>
-        <Slider label="First offset (per side)" value={start} min={-0.3} max={0.4} step={0.05} onChange={setStart} />
-        <Slider label="Step" value={step} min={0.05} max={0.3} step={0.05} onChange={setStep} />
-        <Slider label="Variants" value={count} min={2} max={6} step={1} unit="" onChange={setCount} />
+        <Slider label="Smallest extra clearance (per side)" value={start} min={-0.3} max={0.4} step={0.05} onChange={setStart} />
+        <Slider label="Difference between pieces" value={step} min={0.05} max={0.3} step={0.05} onChange={setStep} />
+        <Slider label="Number of pieces" value={count} min={2} max={6} step={1} unit="" onChange={setCount} />
         <div className="flex flex-wrap gap-1 text-[11px]">
           {offsets.map((o, i) => <span key={i} className="field rounded-full px-2 py-0.5 tabular-nums">#{i + 1} {o >= 0 ? '+' : ''}{o.toFixed(2)}</span>)}
         </div>
-        <p className="text-[11px] ink-3">Variant # = number of engraved dots on the back of each coupon. Offsets are added to the current X/Y/Z precision fit.</p>
+        <p className="text-[11px] ink-3">The dots on the back of a piece are its number. 0.00 is the clearance your case has now.</p>
       </Section>
       <Section title="Preview and export">
-        {calibration?.status === 'working' && <p className="flex items-center gap-2 text-[12px] ink-2"><Loader2 size={13} className="animate-spin" />Building coupons</p>}
+        {calibration?.status === 'working' && <p className="flex items-center gap-2 text-[12px] ink-2"><Loader2 size={13} className="animate-spin" />Building the test pieces</p>}
         {calibration?.status === 'error' && <Note tone="warn">{calibration.error}</Note>}
         {pieces.length > 0 && (
           <ul className="space-y-1 text-[12px]">
@@ -382,10 +382,10 @@ export function CalibrationPanel() {
           <Button size="sm" disabled={!!busy} onClick={() => exportFile('stl')}>{busy === 'stl' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}STL</Button>
         </div>
         {error && <Note tone="warn">{error}</Note>}
-        <p className="flex items-center gap-1.5 text-[11px] ink-3"><Eye size={12} />The viewport shows the coupons while this panel is open.</p>
+        <p className="flex items-center gap-1.5 text-[11px] ink-3"><Eye size={12} />The 3D view shows the test pieces while this panel is open.</p>
       </Section>
       <Section title="Record test result">
-        <Select label="Best-fitting coupon" value={best === null ? '' : String(best)} onChange={(v) => setBest(v === '' ? null : Number(v))}
+        <Select label="Best-fitting piece" value={best === null ? '' : String(best)} onChange={(v) => setBest(v === '' ? null : Number(v))}
           options={[{ value: '', label: 'None fitted / not decided' }, ...offsets.map((o, i) => ({ value: String(i), label: `#${i + 1} (${o >= 0 ? '+' : ''}${o.toFixed(2)} mm)` }))]} />
         {(Object.keys(LEVELS) as (keyof typeof LEVELS)[]).map((k) => (
           <Select key={k} label={k[0].toUpperCase() + k.slice(1)} value={obs[k]} onChange={(v) => setObs({ ...obs, [k]: v })} options={LEVELS[k].map((v) => ({ value: v, label: v.replace('-', ' ') }))} />
@@ -408,7 +408,7 @@ export function CalibrationPanel() {
                 <p className="mt-0.5 ink-2">Best: {r.best === null ? 'none' : `${r.offsets[r.best] >= 0 ? '+' : ''}${r.offsets[r.best].toFixed(2)} mm`} · install {r.installation} · removal {r.removal} · retention {r.retention}{r.cracking ? ' · cracking' : ''}</p>
                 {r.notes && <p className="mt-0.5 ink-3">{r.notes}</p>}
                 <div className="mt-1.5 flex gap-2">
-                  {r.best !== null && !r.cracking && <button className="text-[11.5px] font-medium text-[var(--color-accent)]" onClick={() => apply(r)}>Apply offset to case</button>}
+                  {r.best !== null && !r.cracking && <button className="text-[11.5px] font-medium text-[var(--color-accent)]" onClick={() => apply(r)}>Use this clearance for my case</button>}
                   <button className="text-[11.5px] ink-3" onClick={() => { deleteRecord(r.id); setRecords(listRecords()); }}>Delete</button>
                 </div>
               </li>

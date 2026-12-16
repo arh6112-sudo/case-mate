@@ -43,13 +43,13 @@ export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone;
   { id: 'printer', label: 'Printer', icon: Printer, group: 'make' },
   { id: 'construction', label: 'Build', icon: Wrench, group: 'make' },
   { id: 'fit', label: 'Fit', icon: Crosshair, group: 'make' },
-  { id: 'calibration', label: 'Calibrate', icon: FlaskRound, group: 'make' },
+  { id: 'calibration', label: 'Fit test', icon: FlaskRound, group: 'make' },
   { id: 'engineering', label: 'Inspect', icon: Microscope, group: 'inspect' },
   { id: 'check', label: 'Checks', icon: ShieldCheck, group: 'inspect' },
   { id: 'export', label: 'Export', icon: Download, group: 'inspect' },
   { id: 'upcoming', label: 'Soon', icon: Clock, group: 'upcoming' },
 ];
-export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Calibration prints', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes', accessories: 'Accessories', upcoming: 'Coming soon' };
+export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction: 'Construction', fit: 'Precision Fit', calibration: 'Fit tests', engineering: 'Engineering inspection', shapes: 'Shapes, icons and QR codes', accessories: 'Accessories', upcoming: 'Coming soon' };
 
 // ---------------------------------------------------------------- Phone
 function PhonePanel() {

@@ -27,7 +27,7 @@ test('preview: the studio shows launch tools only, and they work', async ({ page
   const d = monitor(page);
   await studio(page);
   await expect(page.getByTestId('preview-badge').filter({ visible: true })).toBeVisible();
-  await expect(rail(page).getByRole('button')).toHaveText(['Phone', 'Style', 'Colours', 'Patterns', 'Material', 'Checks', 'Export', 'Soon']);
+  await expect(rail(page).getByRole('button')).toHaveText(['Phone', 'Style', 'Camera', 'Colours', 'Patterns', 'Material', 'Build', 'Fit', 'Fit test', 'Checks', 'Export', 'Soon']);
   for (const t of ['workspace-view-2d', 'workspace-view-split']) await expect(page.getByTestId(t)).toBeVisible(); // owner decision 2026-12-14
   for (const n of ['Engineering', 'Version history', 'Measure (click two points)']) await expect(page.getByRole('button', { name: n })).toHaveCount(0);
   await page.waitForTimeout(4000); // the first frame of the software renderer
@@ -36,18 +36,17 @@ test('preview: the studio shows launch tools only, and they work', async ({ page
   await openCategory(page, 'Style');
   const panel = page.locator('[data-panel="category"]');
   await expect(panel.getByText('Magnetic')).toHaveCount(0);
-  await expect(panel.getByText('Wall thickness')).toHaveCount(0);
+  await expect(panel.getByText('Wall thickness')).toBeVisible(); // open during development (owner decision 2026-12-16)
   await panel.getByRole('button', { name: /Rugged/ }).click();
   await waitGeometry(page);
   await shot(page, 'style');
-  await panel.getByTestId('locked-group').click();
+  await openCategory(page, 'Patterns');
+  await panel.getByTestId('locked-group').first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Goal 2 · $7,000');
+  await expect(dialog).toContainText('Goal ');
   await shot(page, 'coming-soon');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-
-  await openCategory(page, 'Patterns');
   await expect(panel.getByRole('radiogroup', { name: 'Back pattern' }).getByRole('radio')).toHaveCount(7);
   await panel.getByRole('radio', { name: /Voronoi/ }).click();
   await waitGeometry(page);
@@ -99,15 +98,18 @@ test('preview: the 2D viewer is public; corrections are edited in it, locked and
   await type('90');
   await expect(page.getByTestId('dim-error')).toBeVisible();
   await page.getByTestId('dim-input').press('Escape');
-  // a size that belongs to a later goal is locked in the drawing as everywhere else, and says so
-  await expect(page.getByTestId('dim-walls:side').first()).toHaveAttribute('data-role', 'reference');
-  await clickDimension(page.getByTestId('dim-walls:side').first());
-  await expect(page.getByTestId('dim-readonly')).toContainText('goal 2');
-  await expect(page.getByTestId('dim-input')).toHaveCount(0);
-  await shot(page, 'drawing-2d-locked');
+  expect(JSON.stringify(await design(page))).toBe(before);
+  // the wall can be typed here too while the website is in development
+  const wall = page.getByTestId('dim-walls:side').first();
+  await expect(wall).toHaveAttribute('data-role', 'driving');
+  await clickDimension(wall);
+  await page.getByTestId('dim-input').fill('2');
+  await page.getByTestId('dim-input').press('Enter');
+  await expect.poll(async () => (await design(page)).params.wall).toBe(2);
+  await settled();
+  await shot(page, 'drawing-2d-wall');
   await expect(page.getByTestId('paywall-auth')).toHaveCount(0);
   await expect(page.getByTestId('drawing-export-button')).toBeVisible(); // downloads: e2e/exports.spec.ts
-  expect(JSON.stringify(await design(page))).toBe(before);
   await page.getByTestId('workspace-view-split').click();
   await expect(page.getByTestId('drawing-workspace')).toBeVisible();
   await expect(page.locator('canvas').first()).toBeVisible();
@@ -137,8 +139,8 @@ test('preview: the export center offers every released format for free; other lo
 test('preview: scripts, storage and shortcuts cannot unlock a feature', async ({ page }) => {
   await studio(page, { 'casestudio.workspace': 'advanced', 'casestudio.release': '{"stage":10,"internal":true}', 'casestudio.customPhones': '[]' });
   const before = JSON.stringify(await design(page));
-  await store(page, `(s) => s.update((d) => ({ ...d, params: { ...d.params, edgeShape: 'flat' } }))`);
-  await expect(page.getByRole('dialog')).toContainText('Edge forms');
+  await store(page, `(s) => s.update((d) => ({ ...d, params: { ...d.params, pattern: 'kumiko' } }))`);
+  await expect(page.getByRole('dialog')).toContainText('More back patterns');
   await page.keyboard.press('Escape');
   await store(page, `(s) => { s.setWorkspace('advanced'); s.setCategory('engineering'); }`);
   await page.keyboard.press('Escape');
@@ -149,7 +151,7 @@ test('preview: scripts, storage and shortcuts cannot unlock a feature', async ({
 test('preview: a project with locked features opens read-only and stays intact', async ({ page }) => {
   await studio(page);
   const d = await design(page);
-  const old = JSON.stringify({ design: { ...d, name: 'Old project', params: { ...d.params, edgeShape: 'flat' } }, projectId: null });
+  const old = JSON.stringify({ design: { ...d, name: 'Old project', params: { ...d.params, pattern: 'kumiko' } }, projectId: null });
   await studio(page, { 'casestudio.autosave': old });
   await expect(page.getByTestId('release-review')).toContainText('edge form');
   await shot(page, 'read-only-project');
@@ -160,9 +162,9 @@ test('preview: a project with locked features opens read-only and stays intact',
   await page.getByTestId('readonly-banner').click();
   await page.getByRole('button', { name: 'Edit a copy' }).click();
   await waitGeometry(page);
-  expect((await design(page)).params.edgeShape).not.toBe('flat');
+  expect((await design(page)).params.pattern).not.toBe('kumiko');
   const stored = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('casestudio.project.')).map(([, v]) => JSON.parse(v)));
-  expect(stored.find((p) => p.name === 'Old project')?.params.edgeShape).toBe('flat');
+  expect(stored.find((p) => p.name === 'Old project')?.params.pattern).toBe('kumiko');
 });
 
 test('preview: designs autosave and survive a reload', async ({ page }) => {
@@ -219,15 +221,12 @@ test('preview: separate parts can be viewed, exploded, coloured and downloaded',
   await waitGeometry(page);
   const after = await parts();
   for (const c of after) expect(c.color.toLowerCase()).toBe(c.id === 'main-contour' ? '#3a6df0' : before.find((b) => b.id === c.id)!.color.toLowerCase());
-  await expect(panel.getByText('Protection height')).toHaveCount(0); // part dimensions: goal 2
+  await expect(panel.getByText('Protection height').first()).toBeVisible(); // part dimensions: open during development
   await expect(panel.getByRole('button', { name: /ZIP/ }).first()).toBeEnabled();
   await shot(page, 'parts-exploded');
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, 'parts-mobile');
   await page.setViewportSize({ width: 1440, height: 900 });
-  // a script cannot set a part dimension either
-  await store(page, "(s) => s.update((d) => ({ ...d, assembly: { ...d.assembly, components: { ...d.assembly.components, 'main-contour': { height: 4 } } } }))");
-  expect((await design(page)).assembly.components['main-contour'].height).toBeUndefined();
   await page.keyboard.press('Escape');
   await page.goto('/export');
   await expect(page.getByTestId('package-parts').locator('li')).toHaveCount(before.length);
