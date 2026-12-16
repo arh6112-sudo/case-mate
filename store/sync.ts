@@ -246,8 +246,9 @@ function show(design: Design, projectId: string | null, link: CloudLink | null, 
     // the measurements of its custom phone are lost: work goes on in a COPY, so the stored original is never overwritten
     if (!projectId && !link) void localStore.save(design, null).catch(() => {}); // it was only a draft: keep it as a project
     design = { ...whole, id: newDesignId(), name: `${design.name} (repaired)`.slice(0, 120) };
-    projectId = null; link = null; isSaved = false;
-    set({ notice: 'This design had lost the measurements of its custom phone. A repaired copy for a listed phone is open; the original is unchanged under My Designs.' });
+    // stored with the first change, like a template: looking at a damaged design again and again does not pile up copies
+    projectId = null; link = null; isSaved = true;
+    set({ notice: 'This design had lost the measurements of its custom phone. A repaired copy for a listed phone is open and is saved with your first change. The original stays unchanged under My Designs.' });
   }
   opening = { link, stored: isSaved };
   editor().load(design, projectId);

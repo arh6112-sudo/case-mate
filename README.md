@@ -23,8 +23,9 @@ The website is a **free public preview**. You can design cases, save them and do
 | **Patterns** | Honeycomb, Voronoi, waves, ripple, topographic, diamond, printed flush with the back |
 | **Textures** | Ribbed, dotted, knurled, or smooth |
 | **Colours** | Any colour for the case and its accents, with preview finishes |
+| **Material per part** | Each separate part in its own material and colour, with the gap, print settings, print jobs and warnings that follow from it. Calculated, not tested on prints |
 | **Separate parts** | The camera contours as their own parts, each in its own colour and material, assembled or exploded |
-| **2D drawing** | Seven views with dimensions, in 2D or side by side with 3D. Fit, camera, button and port openings can be edited in the drawing |
+| **2D drawing** | Seven views with dimensions, in 2D or side by side with 3D. Fit, camera, button and port openings can be edited in the drawing. On a custom phone, camera parts, buttons and openings can also be dragged |
 | **Checks** | Every change is checked for closed geometry, thin walls, camera clearance and how well the case holds the phone |
 | **Downloads** | STL, multicolour 3MF, a ZIP with every part and an assembly guide, OBJ, GLB, PNG, and drawings as PDF, SVG, DXF or PNG. Files for printing are open for the 10 iPhones |
 | **Saving** | Autosave and projects in your browser. With a free account, your designs save online and open on every device |

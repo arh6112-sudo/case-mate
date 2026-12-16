@@ -484,7 +484,10 @@ test('accounts: a damaged custom-phone project opens as a repaired copy; switchi
   const before = await sql<{ d: string }>(`select design::text d from public.projects where name = 'Damaged'`);
   await page.goto('/projects');
   await page.getByTestId('design-card').filter({ hasText: 'Damaged' }).getByRole('button').first().click();
-  await page.waitForURL(/studio/); await page.goto('/studio?debug'); await waitGeometry(page);
+  await page.waitForURL(/studio/);
+  await page.waitForTimeout(3000);
+  expect((await projects()).map((p) => p.name)).toEqual(['Damaged']); // looking at it stores nothing
+  await page.goto('/studio?debug'); await waitGeometry(page);
   await expect.poll(() => store(page, '(s) => [s.design.name, s.design.phoneId]')).toEqual(['Damaged (repaired)', 'apple-iphone-15']);
   await store(page, "(s) => s.update((d) => ({ ...d, params: { ...d.params, wall: 2.2 } }))"); await saved(page);
   expect(await sql<{ d: string }>(`select design::text d from public.projects where name = 'Damaged'`)).toEqual(before);
