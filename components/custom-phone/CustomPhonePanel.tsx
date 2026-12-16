@@ -18,6 +18,7 @@ import type { CaseParams, Shell } from '@/types/design';
 import { Mm, Pick } from './Field';
 import { MeasuringGuide } from './MeasuringGuide';
 import { SavePhoneButton } from './MyPhones';
+import { ReferencePhotos } from './ReferencePhotos';
 
 const BUTTONS = [['power', 'Power'], ['volume-up', 'Volume up'], ['volume-down', 'Volume down'], ['volume-rocker', 'Volume rocker'], ['action', 'Action button'], ['camera-control', 'Camera control'], ['alert-slider', 'Slider'], ['custom', 'Custom button']] as const;
 const PORTS = [['usb-c', 'USB-C'], ['lightning', 'Lightning'], ['headphone', 'Headphones'], ['speaker', 'Speaker'], ['microphone', 'Microphone'], ['sim-tray', 'SIM tray'], ['custom', 'Other opening']] as const;
@@ -61,6 +62,7 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
   const select = useEditor((s) => s.select);
   const [mode, setMode] = useState<'simple' | 'advanced'>(p.body.corners || design.shell ? 'advanced' : 'simple');
   const [guide, setGuide] = useState<number | null>(null);
+  const [photos, setPhotos] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const adv = mode === 'advanced';
   const b = p.body, cam = p.camera;
@@ -165,6 +167,7 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
         <div className="grid grid-cols-2 gap-2">{text('Manufacturer', 'brand', 40)}{text('Model', 'model', 60)}</div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={() => setGuide(0)} data-testid="open-guide"><Ruler size={14} />How to measure</Button>
+          <Button size="sm" data-testid="open-photos" onClick={() => setPhotos(true)}>Use photos</Button>
           <SavePhoneButton phone={p} onResult={setNotice} />
           <Button size="sm" variant="ghost" onClick={() => { openCustomPhone(copyPhone(p, `${p.model} copy`)); setNotice('You are now editing a copy.'); }}>Duplicate</Button>
           <Button size="sm" variant="ghost" data-testid="leave-custom" onClick={onLeave}>All phones</Button>
@@ -309,6 +312,7 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
       </Section>
       <Note tone="warn">You measured this phone yourself. CASEVO checks that the case can be printed, not that the measurements are right. The fit is not verified.</Note>
       <Button size="sm" data-testid="open-fit-tests" onClick={() => useEditor.getState().setCategory('calibration')}>Print a fit test first</Button>
+      {photos && <ReferencePhotos phone={p} onClose={() => setPhotos(false)} />}
       {guide !== null && <MeasuringGuide start={guide} onClose={() => setGuide(null)} />}
     </div>
   );
