@@ -307,7 +307,7 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[], cam: PhoneProfile['ca
     shape = o.shape === 'circle' ? 'circle' : o.shape === 'pill' ? 'pill' : 'rounded-rect';
   } else {
     raw = shapeAround(fitHw, cameraShape, o.cornerRadius ?? p.cameraCornerRadius, fitCorner);
-    shape = cameraShape === 'circle' ? 'circle' : cameraShape === 'pill' ? 'pill' : (cameraShape === 'match' && module) || cameraShape === 'rectangle' || cameraShape === 'square' ? 'rounded-rect' : 'polygon';
+    shape = module?.shape === 'ellipse' && cameraShape === 'match' ? 'polygon' : cameraShape === 'circle' ? 'circle' : cameraShape === 'pill' ? 'pill' : (cameraShape === 'match' && module) || cameraShape === 'rectangle' || cameraShape === 'square' ? 'rounded-rect' : 'polygon';
   }
   raw = transform(raw, off[0], off[1], 0);
   const fit = transform(fitHw, off[0], off[1], 0);

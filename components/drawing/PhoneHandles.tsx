@@ -22,6 +22,8 @@ interface Props {
 
 export function PhoneHandles({ phone, handles, rebuild, views, u, toPaper, color, paper, disabled, onEdit }: Props) {
   const start = useRef<[number, number] | null>(null);
+  /** the part reached with the keyboard or touched last: marked by its own outline instead of the browser's box */
+  const [focus, setFocus] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; mode: DragMode; by: [number, number] } | null>(null);
   const begin = (e: React.PointerEvent, h: PhoneHandle, mode: DragMode) => {
     if (e.button !== 0 || disabled) return;
@@ -72,7 +74,7 @@ export function PhoneHandles({ phone, handles, rebuild, views, u, toPaper, color
           <g key={`${v.id}:${h.id}`} style={{ cursor: disabled ? 'progress' : 'move' }}>
             <rect data-testid={`handle-${h.id}`} tabIndex={0} role="button" aria-label={`${h.label}: ${h.text(next)}. Drag, or use the arrow keys.`} x={cx - hx} y={-cy - hy} width={2 * hx} height={2 * hy} transform={turned}
               rx={g.ellipse ? hx : Math.min(g.round * k, hx, hy)} ry={g.ellipse ? hy : Math.min(g.round * k, hx, hy)}
-              fill={color} fillOpacity={on ? 0.22 : 0.07} stroke={color} strokeWidth={(on ? 1.6 : 0.9) * u} strokeDasharray={on ? undefined : `${3 * u} ${2 * u}`}
+              fill={color} fillOpacity={on ? 0.22 : 0.07} stroke={color} strokeWidth={(on || focus === h.id ? 1.8 : 0.9) * u} onFocus={() => setFocus(h.id)} onBlur={() => setFocus(null)} style={{ outline: 'none' }} strokeDasharray={on || focus === h.id ? undefined : `${3 * u} ${2 * u}`}
               onPointerDown={(e) => begin(e, h, 'move')} onKeyDown={(e) => key(e, h)} {...common}><title>{h.label}: {h.text(next)}. Drag to move.</title></rect>
             <circle data-testid={`resize-${h.id}`} cx={dot[0]} cy={dot[1]} r={4.5 * u} fill={paper} stroke={color} strokeWidth={1.4 * u} style={{ cursor: h.axes === 'h' ? 'ew-resize' : h.axes === 'v' ? 'ns-resize' : 'nwse-resize' }}
               onPointerDown={(e) => begin(e, h, 'resize')} {...common}><title>Pull to resize</title></circle>
