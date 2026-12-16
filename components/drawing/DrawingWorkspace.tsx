@@ -25,6 +25,9 @@ import { THEMES } from '@/engine/drawing/style';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import type { SectionProjection, ViewProjection } from '@/engine/drawing/projection';
 import { projectDrawing } from '@/services/drawingClient';
+import { phoneHandles, type DragMode, type PhoneHandle } from '@/engine/drawing/handles';
+import { editPhone } from '@/store/customPhone';
+import { PhoneHandles } from './PhoneHandles';
 import { DrawingCanvas, type CanvasHandle } from './DrawingCanvas';
 import { DrawingToolbar } from './DrawingToolbar';
 import { DimensionList } from './DimensionList';
@@ -148,6 +151,14 @@ export function DrawingWorkspace() {
     return applyDimensionEdit(plan.path, plan.value, `dim:${dim.id}`);
   }, [stale]);
 
+  // custom phones: camera parts, buttons and openings can be dragged while "My phone" is shown
+  const handles = useMemo(() => (shownCtx?.design.phone && shownCtx.design.phone.id === shownCtx.design.phoneId && d.showDims && d.dimCategories.includes('phone') && (d.mode.kind === 'all' || d.mode.kind === 'single')
+    ? phoneHandles(shownCtx.phone, resolveConstruction(shownCtx.design, shownCtx.phone, shownCtx.material).dims) : []), [shownCtx, d.showDims, d.dimCategories, d.mode.kind]);
+  const dragPhone = useCallback((h: PhoneHandle, right: number, up: number, mode: DragMode) => {
+    const why = editPhone((p) => h.edit(p, right, up, mode));
+    if (why) setToast(`Not changed. ${why}`);
+  }, []);
+
   const onDimClick = useCallback((pd: PlacedDim) => {
     if (pd.dim.featureId) select({ kind: 'feature', id: pd.dim.featureId });
     if (pd.dim.role !== 'driving') { setInfo(pd); setEditing(null); return; }
@@ -192,7 +203,8 @@ export function DrawingWorkspace() {
         <DrawingCanvas ref={canvas} doc={doc} theme={theme} grid={d.show.grid} stale={stale} fitKey={fitKey} selectedFeature={selectedFeature} highlightDims={highlight}
           editingDim={editing?.pd.dim.id ?? null} measure={d.measure} measurements={d.measurements}
           onPickFeature={(id) => { setEditing(null); setInfo(null); select(id ? { kind: 'feature', id } : null); }}
-          onDimClick={onDimClick} labelOffsets={d.labelOffsets} onLabelDrag={(k, o) => d.setLabelOffset(k, o)} onMeasure={d.addMeasurement} />
+          onDimClick={onDimClick} labelOffsets={d.labelOffsets} onLabelDrag={(k, o) => d.setLabelOffset(k, o)} onMeasure={d.addMeasurement}
+          overlay={handles.length && shownCtx ? (o) => <PhoneHandles {...o} phone={shownCtx.phone} handles={handles} views={doc.views} color={theme.accent} paper={theme.paper} disabled={stale} onEdit={dragPhone} /> : undefined} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center" style={{ background: theme.paper }}>
           <div className="flex items-center gap-2 text-[13px] ink-3"><Loader2 size={15} className="animate-spin" /> {projError ? `Drawing failed: ${projError}` : 'Projecting manufacturing geometry…'}</div>

@@ -147,3 +147,41 @@ test('fit tests: small pieces of a custom phone case can be downloaded', async (
   }
   await shot(page, 'fit-tests');
 });
+
+test('custom phone: camera parts and openings are dragged and resized in the 2D drawing', async ({ page }) => {
+  const d = monitor(page);
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await waitGeometry(page);
+  await page.getByTestId('workspace-view-2d').click();
+  const ws = page.getByTestId('drawing-workspace');
+  const settled = () => expect(ws).toHaveAttribute('data-stale', 'false', { timeout: 60_000 });
+  await settled();
+  const drag = async (id: string, dx: number, dy: number) => {
+    const b = (await page.getByTestId(id).first().boundingBox())!;
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await expect(page.getByTestId('handle-text')).toBeVisible();
+    await page.mouse.up();
+  };
+  const before = (await design(page)).phone;
+  await drag('handle-lens-0', 6, 0);
+  await expect.poll(async () => (await design(page)).phone.camera.lenses[0].u).toBeGreaterThan(before.camera.lenses[0].u);
+  await settled();
+  expect((await design(page)).phone.camera.lenses[0].v).toBeCloseTo(before.camera.lenses[0].v, 0);
+  await drag('resize-lens-0', -3, -3);
+  await expect.poll(async () => (await design(page)).phone.camera.lenses[0].d).toBeLessThan(before.camera.lenses[0].d);
+  await settled();
+  await shot(page, 'drag');
+  // off the island: goes back, and says why
+  const kept = JSON.stringify((await design(page)).phone);
+  await drag('handle-lens-1', 90, 60);
+  await expect(page.getByText('Not changed.', { exact: false }).first()).toBeVisible();
+  expect(JSON.stringify((await design(page)).phone)).toBe(kept);
+  // the keyboard works too
+  await page.getByTestId('handle-port-0').first().focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(async () => (await design(page)).phone.bottom[0].x).toBe(1);
+  await settled();
+  expect(d.pageErrors).toEqual([]);
+});

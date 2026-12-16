@@ -28,6 +28,8 @@ interface Props {
   onLabelDrag: (key: string, offset: [number, number]) => void;
   labelOffsets: Record<string, [number, number]>;
   onMeasure: (m: Omit<DrawingMeasurement, 'id'>) => void;
+  /** interactive layer on top of the drawing; gets the scale and the paper position of the pointer */
+  overlay?: (o: { u: number; toPaper: (x: number, y: number) => [number, number] }) => React.ReactNode;
 }
 
 type VB = { x: number; y: number; w: number; h: number };
@@ -270,6 +272,7 @@ export const DrawingCanvas = forwardRef<CanvasHandle, Props>(function DrawingCan
               </g>
             );
           })}
+          {!measure && props.overlay?.({ u, toPaper })}
           {pendingPt && <circle cx={pendingPt[0]} cy={-pendingPt[1]} r={3 * u} fill={theme.accent} pointerEvents="none" />}
         </g>
       </svg>
