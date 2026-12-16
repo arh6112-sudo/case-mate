@@ -12,6 +12,7 @@ import { QUALITY, box } from './geometry/shapes';
 import { resolveConstruction } from './geometry/construction';
 import { buildCase } from './geometry/case';
 import { toMeshData } from './geometry/mesh';
+import { manufacturingMesh } from './assembly/assemble';
 import { DEFAULT_FIT, type Design } from '@/types/design';
 import type { EngineInput, ExportMeshes, Part } from '@/types/engine';
 
@@ -155,8 +156,8 @@ export function exportCalibration(wasm: Wasm, input: EngineInput, req: Calibrati
   return scoped(() => {
     const pieces = buildPieces(wasm, input, req, 'final');
     return {
-      combined: toMeshData(wasm.Manifold.union(pieces.map((p) => p.m)), false),
-      groups: pieces.map((p) => ({ color: p.color, name: p.label, mesh: toMeshData(p.m, false) })),
+      combined: manufacturingMesh(wasm.Manifold.union(pieces.map((p) => p.m))),
+      groups: pieces.map((p) => ({ color: p.color, name: p.label, mesh: manufacturingMesh(p.m) })),
     };
   });
 }
