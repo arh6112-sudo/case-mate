@@ -476,6 +476,29 @@ test('accounts: my phones: saved privately, the same on another device, moved fr
   for (const c of [ctx, other, stranger]) await c.close();
 });
 
+test('accounts: a damaged custom-phone project opens as a repaired copy; switching phones keeps the own phone in the account', async ({ page }) => {
+  await startServer(); await account('ada@example.com');
+  await prepare(page); await signIn(page, 'ada@example.com'); await expect(page.getByTestId('dashboard')).toBeVisible();
+  await studio(page); await rename(page, 'Damaged'); await saved(page);
+  await sql(`update public.projects set design = jsonb_set(design, '{phoneId}', '"custom-phone-lost"') where name = 'Damaged'`);
+  const before = await sql<{ d: string }>(`select design::text d from public.projects where name = 'Damaged'`);
+  await page.goto('/projects');
+  await page.getByTestId('design-card').filter({ hasText: 'Damaged' }).getByRole('button').first().click();
+  await page.waitForURL(/studio/); await page.goto('/studio?debug'); await waitGeometry(page);
+  await expect.poll(() => store(page, '(s) => [s.design.name, s.design.phoneId]')).toEqual(['Damaged (repaired)', 'apple-iphone-15']);
+  await store(page, "(s) => s.update((d) => ({ ...d, params: { ...d.params, wall: 2.2 } }))"); await saved(page);
+  expect(await sql<{ d: string }>(`select design::text d from public.projects where name = 'Damaged'`)).toEqual(before);
+  expect((await projects()).map((p) => p.name).sort()).toEqual(['Damaged', 'Damaged (repaired)']);
+  // custom phone, then a listed one: the measurements are in the account, not in this browser
+  await page.getByTestId('create-custom-phone').filter({ visible: true }).click();
+  await page.getByTestId('custom-model').fill('Kept in the account'); await waitGeometry(page);
+  await page.getByRole('radio', { name: 'Listed phones' }).filter({ visible: true }).click();
+  await page.getByText('Apple iPhone 16 Pro', { exact: true }).click();
+  await expect.poll(() => store(page, '(s) => s.design.phoneId')).toBe('apple-iphone-16-pro');
+  expect(await sql(`select name from public.custom_phones`)).toEqual([{ name: 'Custom Kept in the account' }]);
+  expect(await page.evaluate(() => localStorage.getItem('casestudio.custom.phones'))).toBeNull();
+});
+
 test('accounts: the material and colour of every part are saved and open on another device', async ({ page }) => {
   await startServer(); await account('ada@example.com');
   await prepare(page); await signIn(page, 'ada@example.com'); await expect(page.getByTestId('dashboard')).toBeVisible();

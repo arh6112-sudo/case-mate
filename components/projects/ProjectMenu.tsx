@@ -8,6 +8,7 @@ import { cx } from '@/components/glass-ui';
 import { ask } from '@/components/glass-ui/ask';
 import { deleteOpen, newDesign, rename, saveAs, useSync, type SyncStatus } from '@/store/sync';
 import { useAuth } from '@/store/auth';
+import { confirmReplace } from './confirmReplace';
 import { useEditor } from '@/store/editor';
 
 const TEXT: Record<SyncStatus, string> = {
@@ -54,7 +55,7 @@ export function ProjectMenu({ onSave, onToast }: { onSave: () => void; onToast: 
   };
   const account = useAuth((s) => s.status);
   const items: { label: string; icon: typeof Save; run: () => void | Promise<void>; off?: boolean; danger?: boolean; hint?: string }[] = [
-    { label: 'New design', icon: FilePlus2, run: () => { newDesign(); onToast('New design started.'); } },
+    { label: 'New design', icon: FilePlus2, run: async () => { if (!(await confirmReplace())) return; newDesign(); onToast('New design started.'); } },
     { label: 'Open…', icon: FolderOpen, run: () => router.push('/projects') },
     { label: 'Save', icon: Save, run: onSave, off: readOnly, hint: 'Ctrl+S' },
     { label: 'Save as…', icon: SaveAll, run: () => copyAs('Save as', name), off: readOnly },

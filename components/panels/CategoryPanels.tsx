@@ -28,6 +28,7 @@ import { CustomPhonePanel } from '@/components/custom-phone/CustomPhonePanel';
 import { PartMaterials } from './PartMaterials';
 import { MyPhones, refreshMyPhones, useMyPhoneList } from '@/components/custom-phone/MyPhones';
 import { saveMyPhone } from '@/services/myPhones';
+import { ask } from '@/components/glass-ui/ask';
 import { blankPhone, copyPhone, openCustomPhone } from '@/store/customPhone';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' | 'upcoming' }[] = [
@@ -87,9 +88,14 @@ function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean
   const [q, setQ] = useState('');
   const mine = useMyPhoneList();
   /** a custom phone that was not saved yet is kept under My phones before a listed phone replaces it */
-  const pick = (id: string) => {
+  const pick = async (id: string) => {
     const own = useEditor.getState().design.phone;
-    if (custom && own && !mine.phones.some((x) => x.phone.id === own.id)) void saveMyPhone(own, mine.target, mine.userId).catch(() => {}).then(() => refreshMyPhones(mine.userId));
+    const kept = own && mine.phones.find((x) => x.phone.id === own.id);
+    if (custom && own && JSON.stringify(kept?.phone) !== JSON.stringify(own)) {
+      try { await saveMyPhone(own, kept?.place ?? mine.target, mine.userId); await refreshMyPhones(mine.userId); } catch {
+        if ((await ask({ title: 'Switch without keeping your phone?', body: `The measurements of “${own.model}” could not be saved under My phones. If you switch now, only Undo brings them back.`, confirm: 'Switch anyway', danger: true })) === null) return;
+      }
+    }
     update((d) => ({ ...d, phoneId: id }));
   };
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -126,7 +132,7 @@ function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean
       )}
       <div className="space-y-1.5">
         {list.map((p) => (
-          <Card key={p.id} selected={p.id === phoneId} onClick={() => pick(p.id)}>
+          <Card key={p.id} selected={p.id === phoneId} onClick={() => void pick(p.id)}>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="truncate text-[13.5px] font-medium">{p.brand} {p.model}</div>

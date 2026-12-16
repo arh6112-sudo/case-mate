@@ -174,10 +174,39 @@ test('custom phone: the listed phones are always one click away, and a new desig
 test('custom phone: a design without its measurements opens with a listed phone instead of wrong sizes', async ({ page }) => {
   await openStudio(page);
   const d = await design(page);
+  await page.goto('/icon.svg'); // away from the studio first: leaving it writes the draft
   await page.evaluate((x) => localStorage.setItem('casestudio.autosave', x), JSON.stringify({ design: { ...d, phoneId: 'custom-phone-lost', name: 'Broken' }, projectId: null }));
   await page.goto('/studio?debug');
   await waitGeometry(page);
   expect((await design(page)).phoneId).toBe('apple-iphone-15');
+  expect((await design(page)).name).toBe('Broken (repaired)');
+  // editing the copy never touches the original
+  await page.evaluate(() => (window as any).__casestudio.getState().update((x: any) => ({ ...x, params: { ...x.params, wall: 2.2 } })));
+  await page.waitForTimeout(2500);
+  const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('casestudio.project.')).map(([, v]) => JSON.parse(v)));
+  expect(kept.map((p) => [p.name, p.phoneId]).sort()).toEqual([['Broken (repaired)', 'apple-iphone-15'], ['Broken', 'custom-phone-lost']]);
+});
+
+test('custom phone: switching back and forth many times keeps every measurement and leaves nothing behind', async ({ page }) => {
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await set(page, 'phone-width', '69.4'); await set(page, 'phone-height', '151.2'); await set(page, 'case-wall', '2.3');
+  await page.getByTestId('custom-model').fill('Back and forth');
+  await waitGeometry(page);
+  const phone = JSON.stringify((await design(page)).phone);
+  for (const listed of ['Apple iPhone 16 Pro', 'Apple iPhone 14', 'Apple iPhone Air']) {
+    await page.getByRole('radio', { name: 'Listed phones' }).click();
+    await page.getByText(listed, { exact: true }).click();
+    await expect.poll(async () => (await design(page)).phone).toBeUndefined();
+    const d = await design(page);
+    expect([d.shell, d.fit.clearanceX]).toEqual([undefined, 0]);
+    await waitGeometry(page);
+    await page.getByTestId('my-phones').getByText('Back and forth').click();
+    await expect.poll(async () => JSON.stringify((await design(page)).phone)).toBe(phone);
+  }
+  await expect(page.getByTestId('my-phone')).toHaveCount(0); // the panel of the phone is open
+  await page.getByRole('radio', { name: 'Listed phones' }).click();
+  await expect(page.getByTestId('my-phone')).toHaveCount(1); // kept once, not once per switch
 });
 
 test('custom phone: camera parts and openings are dragged and resized in the 2D drawing', async ({ page }) => {
@@ -205,6 +234,13 @@ test('custom phone: camera parts and openings are dragged and resized in the 2D 
   await expect.poll(async () => (await design(page)).phone.camera.lenses[0].d).toBeLessThan(before.camera.lenses[0].d);
   await settled();
   await shot(page, 'drag');
+  // one drag is one step of undo and redo
+  const now = (await design(page)).phone.camera.lenses[0].d;
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await design(page)).phone.camera.lenses[0].d).toBe(before.camera.lenses[0].d);
+  await page.keyboard.press('Control+y');
+  await expect.poll(async () => (await design(page)).phone.camera.lenses[0].d).toBe(now);
+  await settled();
   // off the island: goes back, and says why
   const kept = JSON.stringify((await design(page)).phone);
   await drag('handle-lens-1', 90, 60);
@@ -223,9 +259,10 @@ test('custom phone: dragging works with a finger, survives a reload and is in th
   const page = await ctx.newPage();
   const errs: string[] = []; page.on('pageerror', (e) => errs.push(e.message));
   await openStudio(page);
-  await page.evaluate(() => (window as any).__casestudio.getState().setCategory('phone'));
+  await page.locator('nav[aria-label="Customisation categories"]').filter({ visible: true }).getByRole('button', { name: 'Phone', exact: true }).click(); // opens the sheet
   await page.getByTestId('create-custom-phone').filter({ visible: true }).first().click();
   await waitGeometry(page);
+  await page.getByRole('button', { name: 'Close panel' }).filter({ visible: true }).first().click();
   await page.evaluate(() => (window as any).__casestudio.getState().setWorkspaceView('2d'));
   await expect(page.getByTestId('drawing-workspace')).toHaveAttribute('data-stale', 'false', { timeout: 60_000 });
   // the USB opening: 2 mm to the right, measured on the screen
