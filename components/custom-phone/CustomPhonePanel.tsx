@@ -51,12 +51,12 @@ function Row({ title, onRemove, onCopy, children }: { title: string; onRemove?: 
   );
 }
 
-export function CustomPhonePanel({ onLeave }: { onLeave: () => void }) {
+export function CustomPhonePanel() {
   const p = useEditor((s) => s.design.phone);
-  return p ? <Editor p={p} onLeave={onLeave} /> : null;
+  return p ? <Editor p={p} /> : null;
 }
 
-function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
+function Editor({ p }: { p: PhoneProfile }) {
   const design = useEditor((s) => s.design);
   const update = useEditor((s) => s.update);
   const select = useEditor((s) => s.select);
@@ -170,7 +170,6 @@ function Editor({ p, onLeave }: { p: PhoneProfile; onLeave: () => void }) {
           <Button size="sm" data-testid="open-photos" onClick={() => setPhotos(true)}>Use photos</Button>
           <SavePhoneButton phone={p} onResult={setNotice} />
           <Button size="sm" variant="ghost" onClick={() => { openCustomPhone(copyPhone(p, `${p.model} copy`)); setNotice('You are now editing a copy.'); }}>Duplicate</Button>
-          <Button size="sm" variant="ghost" data-testid="leave-custom" onClick={onLeave}>All phones</Button>
         </div>
         <Segmented label="Detail" hideLabel value={mode} onChange={setMode} options={[{ value: 'simple', label: 'Simple' }, { value: 'advanced', label: 'Advanced' }]} />
         {notice && <Note>{notice}</Note>}

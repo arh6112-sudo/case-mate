@@ -55,6 +55,19 @@ export function getPrinters(): PrinterProfile[] {
   return [...builtinPrinters, ...readCustom(CUSTOM_KEYS.printers, printerProfileSchema)];
 }
 
+export const isCustomId = (id: string) => id.startsWith('custom') && !builtinPhones.some((p) => p.id === id);
+
+/**
+ * A design that names a custom phone without carrying its measurements ("New design" made such designs until 2026-12-16): the
+ * phone is taken from My phones of this browser, otherwise the design goes to a listed phone instead of showing wrong sizes.
+ */
+export function withPhone<T extends { phoneId: string; phone?: PhoneProfile }>(d: T): T {
+  if (d.phone || !isCustomId(d.phoneId)) return d;
+  const own = getPhones().find((p) => p.id === d.phoneId);
+  return own ? { ...d, phone: own } : { ...d, phoneId: DEFAULT_PHONE };
+}
+const DEFAULT_PHONE = 'apple-iphone-15';
+
 /** The phone a design is for: its own custom profile when it carries one, otherwise the library profile. */
 export function phoneOf(design: { phoneId: string; phone?: PhoneProfile }): PhoneProfile {
   return design.phone && design.phone.id === design.phoneId ? design.phone : findPhone(design.phoneId);

@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { DEFAULT_CAMERA_DESIGN, newDesignId, type Design, type Layer, type Selection } from '@/types/design';
-import {  findPhone , phoneOf } from '@/data/registry';
+import {  findPhone , phoneOf, withPhone } from '@/data/registry';
 import { reconcileCameraDesign } from '@/engine/camera/layout';
 import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
@@ -288,7 +288,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
 
   // designs from storage: camera adjustments without a hardware signature (or for other hardware) are dropped
-  load: (d, projectId = null) => {
+  load: (stored, projectId = null) => {
+    const d = withPhone(stored);
     const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, phoneOf(d), 'drop');
     const violations = designViolations(design, releaseState());
     set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, loadId: get().loadId + 1, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });

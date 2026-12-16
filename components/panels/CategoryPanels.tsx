@@ -25,7 +25,8 @@ import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary
 import { ACCEPTED, importImage } from './imageImport';
 import { MagnetGuideSection } from './MagnetGuide';
 import { CustomPhonePanel } from '@/components/custom-phone/CustomPhonePanel';
-import { MyPhones } from '@/components/custom-phone/MyPhones';
+import { MyPhones, refreshMyPhones, useMyPhoneList } from '@/components/custom-phone/MyPhones';
+import { saveMyPhone } from '@/services/myPhones';
 import { blankPhone, copyPhone, openCustomPhone } from '@/store/customPhone';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' | 'upcoming' }[] = [
@@ -55,7 +56,17 @@ export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction:
 function PhonePanel() {
   const custom = useEditor((s) => !!s.design.phone && s.design.phone.id === s.design.phoneId);
   const [browse, setBrowse] = useState(false);
-  return custom && !browse ? <CustomPhonePanel onLeave={() => setBrowse(true)} /> : <PhoneList custom={custom} onCustom={() => setBrowse(false)} />;
+  const available = useFeature('devices.custom');
+  const own = custom && !browse;
+  return (
+    <div className="space-y-4">
+      {available && (
+        <Segmented label="Which phone" hideLabel value={own ? 'own' : 'listed'} options={[{ value: 'listed', label: 'Listed phones' }, { value: 'own', label: 'My own phone' }]}
+          onChange={(v) => { if (v === 'own' && !custom) openCustomPhone(blankPhone()); setBrowse(v === 'listed'); }} />
+      )}
+      {own ? <CustomPhonePanel /> : <PhoneList custom={custom} onCustom={() => setBrowse(false)} />}
+    </div>
+  );
 }
 
 function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean }) {
@@ -73,6 +84,13 @@ function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean
   const [picked, setBrand] = useState<string | null>(null);
   const brand = picked && brands.includes(picked) ? picked : current?.brand ?? brands[0];
   const [q, setQ] = useState('');
+  const mine = useMyPhoneList();
+  /** a custom phone that was not saved yet is kept under My phones before a listed phone replaces it */
+  const pick = (id: string) => {
+    const own = useEditor.getState().design.phone;
+    if (custom && own && !mine.phones.some((x) => x.phone.id === own.id)) void saveMyPhone(own, mine.target, mine.userId).catch(() => {}).then(() => refreshMyPhones(mine.userId));
+    update((d) => ({ ...d, phoneId: id }));
+  };
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const list = phones
     .filter((p) => (words.length ? words.every((w) => `${p.brand} ${p.model} ${p.year}`.toLowerCase().includes(w)) : p.brand === brand))
@@ -80,16 +98,17 @@ function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean
   const count = (b: string) => phones.filter((p) => p.brand === b).length;
   return (
     <div className="space-y-4">
-      {customPhones && (
-        <button type="button" data-testid="create-custom-phone" onClick={() => { if (!custom) openCustomPhone(blankPhone()); onCustom(); }}
+      {customPhones && !custom && (
+        <button type="button" data-testid="create-custom-phone" onClick={() => { openCustomPhone(blankPhone()); onCustom(); }}
           className="field flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-[var(--field-hover)]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-accent)] text-white"><Ruler size={17} /></span>
           <span className="min-w-0">
-            <span className="block text-[13.5px] font-semibold">{custom ? 'Back to my custom phone' : 'Create custom phone'}</span>
+            <span className="block text-[13.5px] font-semibold">Create custom phone</span>
             <span className="block text-[11.5px] ink-3">Enter your own measurements</span>
           </span>
         </button>
       )}
+      {custom && <Note>Choose a phone below to leave your custom phone. It stays under My phones.</Note>}
       {customPhones && <MyPhones current={phoneId} onOpen={onCustom} />}
       <div className="field flex items-center gap-2 rounded-xl px-3">
         <Search size={14} className="ink-3" />
@@ -106,7 +125,7 @@ function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean
       )}
       <div className="space-y-1.5">
         {list.map((p) => (
-          <Card key={p.id} selected={p.id === phoneId} onClick={() => update((d) => ({ ...d, phoneId: p.id }))}>
+          <Card key={p.id} selected={p.id === phoneId} onClick={() => pick(p.id)}>
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="truncate text-[13.5px] font-medium">{p.brand} {p.model}</div>

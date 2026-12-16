@@ -436,8 +436,7 @@ test('accounts: my phones: saved privately, the same on another device, moved fr
   // the owner signs in and moves it to the account
   await signIn(page, 'anna@example.com'); await expect(page.getByTestId('dashboard')).toBeVisible();
   await studio(page);
-  const back = page.getByTestId('leave-custom');
-  if (await back.isVisible().catch(() => false)) await back.click();
+  await page.getByRole('radio', { name: 'Listed phones' }).filter({ visible: true }).click();
   await expect(list(page)).toHaveCount(1);
   await page.getByTestId('move-phones').click();
   await expect(list(page).first()).toHaveAttribute('data-place', 'account');
@@ -456,7 +455,7 @@ test('accounts: my phones: saved privately, the same on another device, moved fr
   await expect(list(p2)).toHaveCount(2);
   await list(p2).filter({ hasText: 'Work phone' }).getByRole('button').first().click();
   await expect(p2.getByTestId('custom-phone-panel')).toBeVisible();
-  await p2.getByTestId('leave-custom').click();
+  await p2.getByRole('radio', { name: 'Listed phones' }).filter({ visible: true }).click();
   await p2.getByRole('button', { name: 'Delete Guest phone copy' }).click();
   await p2.getByTestId('ask-dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(list(p2)).toHaveCount(1);
