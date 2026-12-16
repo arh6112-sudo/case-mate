@@ -167,8 +167,12 @@ describe('example manufacturing ZIPs', () => {
     for (const n of stl) { const r = validateBytes(zip[n], 'stl') as Rep; expect(r.ok, n).toBe(true); expect(r.objects[0].components, n).toBe(1); sum += r.objects[0].volume; }
     const mf = names.filter((n) => n.endsWith('.3mf'));
     expect(mf.length).toBeGreaterThan(0);
-    // the 3MF files hold the same parts, once each: same total volume as the STL files
-    for (const n of mf) { const r = validateBytes(zip[n], '3mf') as Rep; expect(r.ok, n).toBe(true); expect(r.objects.reduce((s, o) => s + o.volume, 0) / sum, n).toBeCloseTo(1, 2); }
+    // the print plates (one or more per material) together, and the assembled reference, hold the same parts once each: same total volume as the STL files
+    const volume = (n: string) => { const r = validateBytes(zip[n], '3mf') as Rep; expect(r.ok, n).toBe(true); return r.objects.reduce((s, o) => s + o.volume, 0); };
+    const plates = mf.filter((n) => n !== 'Assembled_Reference.3mf');
+    expect(plates.reduce((s, n) => s + volume(n), 0) / sum, 'all plates').toBeCloseTo(1, 2);
+    expect(volume('Assembled_Reference.3mf') / sum, 'assembled').toBeCloseTo(1, 2);
+    expect(plates.length).toBeGreaterThanOrEqual(new Set(m.assembly!.components.map((c) => c.materialId)).size);
     expect(names.some((n) => /\.pdf$/i.test(n))).toBe(true);
     expect(names.some((n) => /information/i.test(n))).toBe(true);
     if (WRITE) { mkdirSync(join(DIR, 'examples'), { recursive: true }); writeFileSync(join(DIR, 'examples', `CASEVO_Example_${e.name}.zip`), pkg.data); writeFileSync(join(DIR, 'examples', `CASEVO_Example_${e.name}.contents.txt`), names.join('\n') + '\n'); }

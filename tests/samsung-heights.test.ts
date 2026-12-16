@@ -59,7 +59,7 @@ describe.each([
     const part = r.parts.filter((p) => p.componentId === c.id);
     expect(-Math.min(...part.map((p) => lowest(p.mesh.positions)))).toBeCloseTo(rim, 2);
     const zip = unzipSync(packageFromMeshes(d, exportMeshes(w, i)).data);
-    const file = Object.entries(zip).find(([k]) => /02_Main_Camera_Contour\.stl$/.test(k))![1];
+    const file = Object.entries(zip).find(([k]) => /02_Main_Camera_Contour_\w+\.stl$/.test(k))![1];
     const z = Array.from(parseBinarySTL(file.slice().buffer as ArrayBuffer).positions).filter((_, k) => k % 3 === 2);
     expect(extent(z)).toBeCloseTo(c.size[2], 2);
   });
