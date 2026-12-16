@@ -70,7 +70,7 @@ export function notchPosition(design: Design, phone: PhoneProfile, k: Pick<Resol
   const candidates = [-H * 0.18, -H * 0.3, H * 0.05, -H * 0.05];
   const arms = (k.springArms ?? []).filter((a) => a.side === side).map((a) => [a.y0 - 4, a.y1 + 4]);
   if (!arms.length) return { side, y: candidates.find(free(busy)) ?? -H * 0.3 };
-  const limit = H / 2 - phone.body.cornerRadius - 4 - w / 2;
+  const limit = H / 2 - (phone.body.corners ? Math.max(...Object.values(phone.body.corners)) : phone.body.cornerRadius) - 4 - w / 2;
   const scan = Array.from({ length: 60 }, (_, i) => -limit + i * 2).filter((y) => y <= limit);
   const y = [...candidates, ...scan].find(free([...busy, ...arms]));
   return y === undefined ? null : { side, y };

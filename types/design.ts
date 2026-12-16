@@ -3,6 +3,7 @@
  * the undo/redo history, autosave, project files and the geometry worker all exchange.
  */
 import { z } from 'zod';
+import { phoneProfileSchema } from './profiles';
 
 export const CASE_STYLES = ['slim', 'rugged', 'bumper', 'lattice', 'magnetic', 'designer'] as const;
 export const caseStyleSchema = z.enum(CASE_STYLES);
@@ -311,6 +312,22 @@ export const DESIGN_VERSION = 3 as const;
  */
 export const openingRoomSchema = z.object({ length: z.number().min(0.6).max(8).optional(), height: z.number().min(0).max(8).optional() });
 
+/**
+ * Case dimensions that may differ per side (custom phones). Every field is optional; absent = the shared params
+ * (params.wall for all four walls, the corner radius that follows the phone). Phone dimensions are never changed here.
+ */
+export const shellSchema = z.object({
+  /** wall thickness per side, looking at the screen (mm) */
+  walls: z.object({ left: z.number().min(0.6).max(4), right: z.number().min(0.6).max(4), top: z.number().min(0.6).max(4), bottom: z.number().min(0.6).max(4) }).partial().optional(),
+  /** extra rounding of the cavity corners beyond the phone's own corner + clearance (mm) */
+  innerCornerExtra: z.number().min(0).max(6).optional(),
+  /** outer corner radius of the case (mm); absent = phone corner + clearance + wall */
+  outerCorner: z.number().min(1).max(30).optional(),
+  /** rounding of the case's outer back and front edges (mm); absent = the edge form's own value */
+  edgeRound: z.number().min(0).max(4).optional(),
+});
+export type Shell = z.infer<typeof shellSchema>;
+
 export const designSchema = z.object({
   /** stable id of this design (single-design purchases are tied to it); missing in designs saved before 2026-12-05 */
   id: z.string().optional(),
@@ -331,6 +348,13 @@ export const designSchema = z.object({
   /** button and port openings; optional so existing projects keep their exact geometry */
   openings: z.record(z.string(), openingRoomSchema).optional(),
   layers: z.array(layerSchema),
+  /**
+   * A custom phone travels WITH the design (one source for the studio, the 2D drawing, saved projects, other devices,
+   * undo and exports). Used when its id equals phoneId; database phones leave it out.
+   */
+  phone: phoneProfileSchema.optional(),
+  /** per-side case dimensions (custom phones) */
+  shell: shellSchema.optional(),
 });
 export type Design = z.infer<typeof designSchema>;
 

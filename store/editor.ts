@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { DEFAULT_CAMERA_DESIGN, newDesignId, type Design, type Layer, type Selection } from '@/types/design';
-import { findPhone } from '@/data/registry';
+import {  findPhone , phoneOf } from '@/data/registry';
 import { reconcileCameraDesign } from '@/engine/camera/layout';
 import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
@@ -189,7 +189,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     // per-opening camera adjustments belong to one phone's hardware: a new phone starts from the global camera settings,
     // and fresh adjustments are stamped with the hardware signature they were made for
     if (next.phoneId !== design.phoneId && next.camera === design.camera) next = { ...next, camera: { ...DEFAULT_CAMERA_DESIGN } };
-    next = reconcileCameraDesign(next, findPhone(next.phoneId), 'stamp');
+    next = reconcileCameraDesign(next, phoneOf(next), 'stamp');
     if (!next.id) next = { ...next, id: design.id ?? newDesignId() };
     const now = Date.now();
     // slider edits coalesce while they keep coming; a drag gesture is always one undo step, however slow
@@ -278,7 +278,7 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   // designs from storage: camera adjustments without a hardware signature (or for other hardware) are dropped
   load: (d, projectId = null) => {
-    const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, findPhone(d.phoneId), 'drop');
+    const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, phoneOf(d), 'drop');
     const violations = designViolations(design, releaseState());
     set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, loadId: get().loadId + 1, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });
   },

@@ -27,6 +27,39 @@ export function rrect(wasm: Wasm, w: number, h: number, r: number, q: Quality, c
     .translate([cx, cy]);
 }
 
+/** Plan-view radius per corner, looking at the screen (front frame: tl = -x/+y). */
+export interface Corners { tl: number; tr: number; bl: number; br: number }
+export const sameCorners = (r: number): Corners => ({ tl: r, tr: r, bl: r, br: r });
+export const mapCorners = (c: Corners, f: (r: number) => number): Corners => ({ tl: f(c.tl), tr: f(c.tr), bl: f(c.bl), br: f(c.br) });
+export const maxCorner = (c: Corners) => Math.max(c.tl, c.tr, c.bl, c.br);
+export const isUniform = (c: Corners) => c.tl === c.tr && c.tl === c.bl && c.tl === c.br;
+
+/**
+ * Counter-clockwise outline of a rectangle [x0, x1] × [y0, y1] with its own radius per corner (convex). Radii are clamped so
+ * that two neighbouring corners never overlap. Points are on the arcs, with the same angular density as a circle of `seg`.
+ */
+export function cornerOutline(x0: number, x1: number, y0: number, y1: number, c: Corners, seg: number): Vec2[] {
+  const w = x1 - x0, h = y1 - y0;
+  const lim = (r: number) => Math.max(0.05, Math.min(r, w / 2 - 0.01, h / 2 - 0.01));
+  const k = mapCorners(c, lim);
+  const pts: Vec2[] = [];
+  const arc = (cx: number, cy: number, r: number, a0: number) => {
+    const n = Math.max(2, Math.ceil(seg / 4));
+    for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI / 2) * (i / n); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  };
+  arc(x1 - k.br, y0 + k.br, k.br, -Math.PI / 2);
+  arc(x1 - k.tr, y1 - k.tr, k.tr, 0);
+  arc(x0 + k.tl, y1 - k.tl, k.tl, Math.PI / 2);
+  arc(x0 + k.bl, y0 + k.bl, k.bl, Math.PI);
+  return pts;
+}
+
+/** Rectangle with a radius per corner as a cross-section (exact same outline as the hull slices). */
+export function rrectCorners(wasm: Wasm, x0: number, x1: number, y0: number, y1: number, c: Corners, q: Quality): CS {
+  if (isUniform(c)) return rrect(wasm, x1 - x0, y1 - y0, c.tl, q, (x0 + x1) / 2, (y0 + y1) / 2);
+  return wasm.CrossSection.ofPolygons([cornerOutline(x0, x1, y0, y1, c, q.circle)] as unknown as Vec2[][], 'NonZero');
+}
+
 /** Polygon points of a rounded rectangle (for hulls). */
 function rrectPoints(wasm: Wasm, w: number, h: number, r: number, q: Quality): Vec2[] {
   const polys = rrect(wasm, w, h, r, q).toPolygons();
@@ -43,17 +76,36 @@ export type EdgeProfile = 'rounded' | 'chamfer' | 'flat';
 export function roundedSlab(
   wasm: Wasm,
   q: Quality,
-  o: { w: number; h: number; r: number; z0: number; z1: number; eb: number; et: number; profile?: EdgeProfile },
+  o: {
+    w: number; h: number; r: number; z0: number; z1: number; eb: number; et: number; profile?: EdgeProfile;
+    /** optional: radius per corner and an off-centre rectangle [x0, x1] × [y0, y1] (w / h / r are then ignored) */
+    corners?: Corners; box?: [number, number, number, number];
+    /** optional: the middle of the sides bulges out by this much (phones with a curved frame) */
+    bulge?: number;
+    /** optional: the top edge of the LONG sides curves down further by this much (curved screens) */
+    topLongExtra?: number;
+  },
 ): M {
   const profile = o.profile ?? 'rounded';
   const height = o.z1 - o.z0;
   const eb = Math.max(0, Math.min(o.eb, height / 2 - 0.01));
   const et = Math.max(0, Math.min(o.et, height / 2 - 0.01));
   const pts: Vec3[] = [];
+  const fine = o.corners || o.box || o.bulge || o.topLongExtra;
+  const [bx0, bx1, by0, by1] = o.box ?? [-o.w / 2, o.w / 2, -o.h / 2, o.h / 2];
+  const corners = o.corners ?? sameCorners(o.r);
+  const zMid = (o.z0 + o.z1) / 2;
   const addSlice = (inset: number, z: number) => {
-    for (const [x, y] of rrectPoints(wasm, o.w - 2 * inset, o.h - 2 * inset, o.r - inset, q)) pts.push([x, y, z]);
+    if (!fine) { for (const [x, y] of rrectPoints(wasm, o.w - 2 * inset, o.h - 2 * inset, o.r - inset, q)) pts.push([x, y, z]); return; }
+    // a bulging side is widest in the middle; a curved screen pulls the top of the long sides in
+    const bulgeIn = o.bulge ? o.bulge * Math.min(1, ((z - zMid) / (height / 2)) ** 2) : 0;
+    const top = o.topLongExtra && z > zMid ? o.topLongExtra * ((z - zMid) / (height / 2)) ** 2 : 0;
+    const ix = inset + bulgeIn + top, iy = inset + bulgeIn;
+    for (const p of cornerOutline(bx0 + ix, bx1 - ix, by0 + iy, by1 - iy, mapCorners(corners, (r) => r - Math.min(ix, iy)), q.circle)) pts.push([p[0], p[1], z]);
   };
   const steps = profile === 'flat' ? 1 : profile === 'chamfer' ? 1 : q.edgeSteps;
+  // a bulging side or a curved screen needs slices along the whole side, not only at the edges
+  if (fine && (o.bulge || o.topLongExtra)) for (let i = 1; i < 6; i++) { const z = o.z0 + eb + (height - eb - et) * (i / 6); addSlice(0, z); }
   const edge = (e: number, bottom: boolean) => {
     if (e <= 0.01) {
       addSlice(0, bottom ? o.z0 : o.z1);

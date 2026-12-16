@@ -10,7 +10,7 @@ import { PATTERNS, type CameraShape, type CaseParams, type Construction } from '
 import { PATTERN_INFO } from '@/engine/geometry/patterns';
 import { defaultParams } from '@/data/case-styles';
 import { Segmented, Slider, Toggle, Select, cx } from '@/components/glass-ui';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { cameraModeAvailability, cameraShapeAvailability } from '@/engine/camera/layout';
 import { guardEdit } from '@/engine/validation/editGuard';
 
@@ -190,10 +190,10 @@ export function CameraControls() {
   const design = useEditor((s) => s.design);
   // shapes that would collide with outside lenses / flash / sensors, run off the back or leave unprintable walls
   const availability = useMemo(() => {
-    try { return cameraShapeAvailability(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
+    try { return cameraShapeAvailability(design, phoneOf(design), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
   }, [design]);
   const modes = useMemo(() => {
-    try { return cameraModeAvailability(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
+    try { return cameraModeAvailability(design, phoneOf(design), findMaterial(design.materialId), findPrinter(design.printerId)); } catch { return null; }
   }, [design]);
   const modeOff = (m: 'single' | 'separate') => !!modes && !modes[m].available && opening !== m;
   const currentBlocked = availability && availability[shape] && !availability[shape].available ? availability[shape].reason ?? 'Not compatible with this phone.' : null;

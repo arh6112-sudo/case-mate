@@ -9,7 +9,7 @@
  */
 import { useMemo } from 'react';
 import { useEditor } from '@/store/editor';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { resolveCameraLayout } from '@/engine/camera/layout';
 import type { CameraLayoutResult, CameraOpening, CameraOpeningField, Vec2 } from '@/types/camera';
 
@@ -19,7 +19,7 @@ export function useCameraLayout(): CameraLayoutResult {
   const current = useEditor((s) => s.geometryRevision >= s.designRevision);
   return useMemo(() => {
     if (engine && current) return engine;
-    return resolveCameraLayout(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId));
+    return resolveCameraLayout(design, phoneOf(design), findMaterial(design.materialId), findPrinter(design.printerId));
   }, [design, engine, current]);
 }
 

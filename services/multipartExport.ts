@@ -14,7 +14,7 @@ import { zipSync } from 'fflate';
 import { exportStep, trackExport } from '@/store/exports';
 import { assertExportable, exportGeometry } from './geometryClient';
 import { fileBase, saveBlob } from './download';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { assertMultipart } from './multipartAccess';
 import { requestExportAccess, type ExportPermit } from '@/store/paywall';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
@@ -54,7 +54,7 @@ export interface PackagePlan {
 }
 
 function packageInfo(design: Design): PackageInfo {
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   return {
     project: design.name, brand: phone.brand, model: phone.model, phoneId: design.phoneId,
     materialName: (id) => findMaterial(id).name, bed: findPrinter(design.printerId)?.buildVolume ?? null,

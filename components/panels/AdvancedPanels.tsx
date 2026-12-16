@@ -9,7 +9,7 @@ import { Download, Loader2, Plus, Ruler, Trash2, CheckCircle2, Scissors, Eye } f
 import { useEditor } from '@/store/editor';
 import { DEFAULT_FIT, type Accessory, type Fit } from '@/types/design';
 import type { PrinterProfile } from '@/types/profiles';
-import { findMaterial, findPhone, findPrinter, getPrinters, writeCustom } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter, getPrinters, writeCustom , phoneOf } from '@/data/registry';
 import { CALIBRATION_INFO, CALIBRATION_KINDS, type CalibrationKind } from '@/engine/calibration';
 import { DEFAULT_COST, estimateCost, type CostAssumptions } from '@/engine/cost';
 import { exportCalibrationGeometry, generateCalibrationGeometry } from '@/services/geometryClient';
@@ -34,7 +34,7 @@ function useFit() {
 // ---------------------------------------------------------------- Camera
 export function CameraPanel() {
   const { fit, set } = useFit();
-  const phone = findPhone(useEditor((s) => s.design.phoneId));
+  const phone = phoneOf(useEditor((s) => s.design));
   return (
     <div className="space-y-6">
       <Section title="Global settings"><CameraControls /></Section>
@@ -132,7 +132,7 @@ export function FitPanel() {
   const design = useEditor((s) => s.design);
   const material = findMaterial(design.materialId);
   const printer = findPrinter(design.printerId);
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const base = material.fitClearance + design.params.clearanceAdjust;
   const cx_ = Math.max(0, base + fit.clearanceX + fit.printerCompensation);
   const cy_ = Math.max(0, base + fit.clearanceY + fit.printerCompensation);
@@ -303,7 +303,7 @@ export function CalibrationPanel() {
   const offsets = useMemo(() => Array.from({ length: count }, (_, i) => Math.round((start + i * step) * 1000) / 1000), [start, step, count]);
   const printer = findPrinter(design.printerId);
   const material = findMaterial(design.materialId);
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
 
   // regenerate the preview whenever the request or the design changes while the panel is open
   useEffect(() => {

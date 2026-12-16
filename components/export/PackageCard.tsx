@@ -9,7 +9,7 @@ import { cx } from '@/components/glass-ui';
 import { ComingSoonBadge } from '@/components/release';
 import { useEditor } from '@/store/editor';
 import { useFeature, useRelease } from '@/store/release';
-import { findPhone } from '@/data/registry';
+import {  findPhone , phoneOf } from '@/data/registry';
 import { deviceExportProblem } from '@/engine/release/eligibility';
 import { EXPORT_PACK, formatEuro, SINGLE_EXPORT_CENTS } from '@/data/commerce/plans';
 import { estimateBytes, formatBytes } from '@/engine/export/estimate';
@@ -31,7 +31,7 @@ export function PackageCard() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const plan = describePackage(design, g);
   const deviceProblem = deviceExportProblem(phone, release);
   const built = packageBuilderAvailable();

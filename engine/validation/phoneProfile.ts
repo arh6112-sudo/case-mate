@@ -26,6 +26,27 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   if (R >= Math.min(W, H) / 2) errors.push(`Corner radius ${R} mm must be smaller than half the width (${(W / 2).toFixed(1)} mm).`);
   if (R < 1) warnings.push('A corner radius under 1 mm is unusual; check the measurement.');
   if (e * 2 > T) errors.push(`Edge radius ${e} mm must be at most half the thickness (${(T / 2).toFixed(2)} mm).`);
+  const b0 = p.body;
+  if (b0.corners) {
+    const names = { tl: 'upper left', tr: 'upper right', bl: 'lower left', br: 'lower right' } as const;
+    for (const k of Object.keys(names) as (keyof typeof names)[]) if (b0.corners[k] >= Math.min(W, H) / 2) errors.push(`The ${names[k]} corner radius (${b0.corners[k]} mm) must be smaller than half the width (${(W / 2).toFixed(1)} mm).`);
+    if (b0.corners.tl + b0.corners.tr > W - 0.1 || b0.corners.bl + b0.corners.br > W - 0.1) errors.push('Two corner radii on the same end add up to more than the width.');
+    if (b0.corners.tl + b0.corners.bl > H - 0.1 || b0.corners.tr + b0.corners.br > H - 0.1) errors.push('Two corner radii on the same side add up to more than the height.');
+  }
+  const fe = b0.frontEdge ?? e, be = b0.backEdge ?? e;
+  if (fe + be > T - 0.2) errors.push(`Front edge (${fe} mm) and back edge (${be} mm) together must leave at least 0.2 mm of straight side on a ${T} mm thick phone.`);
+  if ((b0.sideCurve ?? 0) > (T - fe - be) / 2 + 1) warnings.push('The side curvature is large compared with the straight part of the side; check the measurement.');
+  if ((b0.screenCurve ?? 0) > 0) warnings.push('Curved screen: the retaining lip holds on the curved glass. Print a lip test piece before a whole case.');
+  for (const [i, x] of (p.extraIslands ?? []).entries()) {
+    if (Math.abs(x.u) + x.width / 2 > W / 2 + 0.01 || Math.abs(x.v) + x.height / 2 > H / 2 + 0.01) errors.push(`Camera island ${i + 2} extends beyond the phone body.`);
+    if (x.cornerRadius > Math.min(x.width, x.height) / 2) errors.push(`The corner radius of camera island ${i + 2} is larger than half its size.`);
+    const all = [p.camera, ...(p.extraIslands ?? [])];
+    for (const [j, y] of all.entries()) {
+      if (j >= i + 1) break;
+      const gx = Math.abs(x.u - y.u) - (x.width + y.width) / 2, gy = Math.abs(x.v - y.v) - (x.height + y.height) / 2;
+      if (gx < MIN_HARDWARE_GAP && gy < MIN_HARDWARE_GAP) errors.push(`Camera island ${i + 2} overlaps or touches camera island ${j + 1}; keep at least ${MIN_HARDWARE_GAP} mm between them or make them one island.`);
+    }
+  }
 
   const c = p.camera;
   // islands may run to the edge (contour-cut housings, full-width camera bars) but not past it
@@ -40,29 +61,42 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   }
   errors.push(...hardwareErrors(p));
 
+  const sideLen = (s: string) => (s === 'left' || s === 'right' ? H : W);
+  /** every opening in the frame as an interval along its side (measured from the top / from the left edge) */
+  const spans: { id: string; side: string; lo: number; hi: number; port: boolean }[] = [];
   for (const b of p.buttons) {
-    if (b.fromTop - b.length / 2 < R * 0.3 || b.fromTop + b.length / 2 > H - R * 0.3) errors.push(`Button "${b.id}" runs into the corner (distance from top ${b.fromTop} mm, length ${b.length} mm).`);
+    const L = sideLen(b.side);
+    if (b.fromTop - b.length / 2 < R * 0.3 || b.fromTop + b.length / 2 > L - R * 0.3) errors.push(`Button "${b.id}" runs into the corner (distance ${b.fromTop} mm, length ${b.length} mm, ${b.side} side).`);
     if (b.height > T - 0.5) errors.push(`Button "${b.id}" is taller (${b.height} mm) than the phone side.`);
-  }
-  const sides = ['left', 'right'] as const;
-  for (const s of sides) {
-    const bs = p.buttons.filter((b) => b.side === s).sort((a, b) => a.fromTop - b.fromTop);
-    for (let i = 1; i < bs.length; i++) {
-      if (bs[i].fromTop - bs[i].length / 2 < bs[i - 1].fromTop + bs[i - 1].length / 2 - 0.01) errors.push(`Buttons "${bs[i - 1].id}" and "${bs[i].id}" overlap on the ${s} side.`);
-    }
+    const zc = b.fromBack ?? T / 2;
+    if (zc - b.height / 2 < 0.2 || zc + b.height / 2 > T - 0.2) errors.push(`Button "${b.id}" reaches past the front or back of the phone (centre ${zc} mm from the back, height ${b.height} mm).`);
+    spans.push({ id: b.id, side: b.side, lo: b.fromTop - b.length / 2, hi: b.fromTop + b.length / 2, port: false });
   }
   for (const f of p.bottom) {
+    const side = f.side ?? 'bottom';
+    const along = side === 'left' || side === 'right';
+    const half = (along ? H : W) / 2;
+    const size = f.shape === 'circle' ? Math.max(f.width, f.height) : f.width;
+    const h = f.shape === 'circle' ? size : f.height;
     // the S Pen silo of the Ultra models sits in the corner arc on the real phone (1:1 Samsung sheets): it may reach
     // further, but must still leave the outermost part of the corner standing
     const reach = f.kind === 'sim-tray' ? R * 0.4 : R * 0.5;
-    if (Math.abs(f.x) + f.width / 2 > W / 2 - reach) errors.push(`Bottom opening "${f.id}" runs into the corner.`);
-    if (f.height > T - 0.4) errors.push(`Bottom opening "${f.id}" is taller than the phone side.`);
+    if (Math.abs(f.x) + size / 2 > half - reach) errors.push(`${side === 'bottom' ? 'Bottom' : `${side[0].toUpperCase()}${side.slice(1)}`} opening "${f.id}" runs into the corner.`);
+    if (h > T - 0.4) errors.push(`Opening "${f.id}" is taller than the phone side.`);
+    const zc = f.fromBack ?? T / 2;
+    if (zc - h / 2 < 0.1 || zc + h / 2 > T - 0.1) errors.push(`Opening "${f.id}" reaches past the front or back of the phone.`);
+    // ports on the left / right are positioned from the middle (up positive): convert to "from the top"
+    const c0 = along ? H / 2 - f.x : W / 2 + f.x;
+    spans.push({ id: f.id, side, lo: c0 - size / 2, hi: c0 + size / 2, port: true });
   }
-  const ports = [...p.bottom].sort((a, b) => a.x - b.x);
-  for (let i = 1; i < ports.length; i++) {
-    const gap = ports[i].x - ports[i].width / 2 - (ports[i - 1].x + ports[i - 1].width / 2);
-    // bottom entries are CASE opening sizes (hardware + allowance), so touching ones simply merge into one cutout
-    if (gap < 0.5) warnings.push(`Bottom openings "${ports[i - 1].id}" and "${ports[i].id}" ${gap < 0 ? 'overlap' : `are only ${gap.toFixed(2)} mm apart`}; the case cuts them as one opening.`);
+  for (const s of ['left', 'right', 'top', 'bottom']) {
+    const list = spans.filter((x) => x.side === s).sort((a, b) => a.lo - b.lo);
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i], gap = b.lo - a.hi;
+      // port entries are CASE opening sizes (hardware + allowance), so touching ports simply merge into one cutout
+      if (a.port && b.port) { if (gap < 0.5) warnings.push(`Openings "${a.id}" and "${b.id}" ${gap < 0 ? 'overlap' : `are only ${gap.toFixed(2)} mm apart`} on the ${s} side; the case cuts them as one opening.`); }
+      else if (gap < 0.01) errors.push(`"${a.id}" and "${b.id}" overlap on the ${s} side.`);
+    }
   }
   if (!p.buttons.length) warnings.push('No buttons defined. Rigid cases need button positions for the removal relief.');
   if (!p.bottom.some((f) => f.kind === 'usb-c')) warnings.push('No charging port defined; the bottom will stay closed.');

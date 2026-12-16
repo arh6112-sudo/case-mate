@@ -14,7 +14,7 @@ import type { Design } from '@/types/design';
 import type { DimensionDef, ViewId } from '@/types/drawing';
 import { useEditor } from '@/store/editor';
 import { sheetCategories, useDrawing } from '@/store/drawing';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { generateDimensions, dimsForFeature } from '@/engine/drawing/dimensions';
 import { composeDrawing, fmtScale, type PlacedDim } from '@/engine/drawing/compose';
 import { composeInput, modeSpec, type DrawingContext } from '@/engine/drawing/document';
@@ -82,7 +82,7 @@ export function DrawingWorkspace() {
   const geomDesign = designs.current.get(geometryRevision) ?? design;
 
   const ctx: DrawingContext | null = useMemo(() => geometry ? ({
-    design: geomDesign, phone: findPhone(geomDesign.phoneId), material: findMaterial(geomDesign.materialId), printer: findPrinter(geomDesign.printerId), result: geometry,
+    design: geomDesign, phone: phoneOf(geomDesign), material: findMaterial(geomDesign.materialId), printer: findPrinter(geomDesign.printerId), result: geometry,
   }) : null, [geometry, geomDesign]);
   const reliefSide = ctx ? resolveConstruction(ctx.design, ctx.phone, ctx.material).resolved.reliefSpans[0]?.side ?? null : null;
   const spec = useMemo(() => modeSpec(d.mode, d.section, d.detail.preset, reliefSide), [d.mode, d.section, d.detail.preset, reliefSide]);
@@ -171,7 +171,7 @@ export function DrawingWorkspace() {
       const result = await waitForCurrentGeometry();
       const st = useEditor.getState();
       const r = await exportDrawing(f, {
-        ctx: { design: st.design, phone: findPhone(st.design.phoneId), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
+        ctx: { design: st.design, phone: phoneOf(st.design), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
         settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
         sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
       });

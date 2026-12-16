@@ -55,6 +55,11 @@ export function getPrinters(): PrinterProfile[] {
   return [...builtinPrinters, ...readCustom(CUSTOM_KEYS.printers, printerProfileSchema)];
 }
 
+/** The phone a design is for: its own custom profile when it carries one, otherwise the library profile. */
+export function phoneOf(design: { phoneId: string; phone?: PhoneProfile }): PhoneProfile {
+  return design.phone && design.phone.id === design.phoneId ? design.phone : findPhone(design.phoneId);
+}
+
 export function findPhone(id: string) {
   return getPhones().find((p) => p.id === id) ?? builtinPhones[0];
 }
