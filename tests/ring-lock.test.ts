@@ -21,48 +21,69 @@ import { input, wasmP } from './helpers';
 const vol = (a: M, b: M) => a.intersect(b).volume();
 const log = process.env.LOCK_LOG === '1';
 
+/** turns `m` about a horizontal axis through `at`, so that the side in direction `u` goes up (deg > 0) or down */
+const turn = (m: M, at: [number, number], z: number, u: [number, number], deg: number) => {
+  const phi = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
+  return m.translate([-at[0], -at[1], -z]).rotate([0, 0, -phi]).rotate([0, -deg, 0]).rotate([0, 0, phi]).translate([at[0], at[1], z]);
+};
+const unit = (v: [number, number]): [number, number] => { const n = Math.hypot(...v); return [v[0] / n, v[1] / n]; };
+/** smallest overlap over a set of small shifts */
+const easiest = (f: (s: number, z: number) => number, ss: number[], zs: number[]) => { let best = Infinity; for (const s of ss) for (const z of zs) { best = Math.min(best, f(s, z)); if (best < 0.01) return best; } return best; };
+
 describe('ring lock', () => {
-  it.each([['apple-iphone-15', 'pla'], ['apple-iphone-15', 'petg'], ['apple-iphone-16-pro', 'pla'], ['apple-iphone-13', 'asa'], ['apple-iphone-air', 'petg'], ['apple-iphone-17-pro', 'pla']])('%s, %s', async (phoneId, materialId) => {
+  it.each([['apple-iphone-15', 'pla'], ['apple-iphone-15', 'petg'], ['apple-iphone-16-pro', 'pla'], ['apple-iphone-13', 'asa'], ['samsung-galaxy-s21', 'pla'], ['apple-iphone-air', 'petg'], ['apple-iphone-17-pro', 'pla'],
+    ['google-pixel-8', 'pla'], ['google-pixel-7-pro', 'petg'], ['apple-iphone-15', 'pla', 'tpu-95a'], ['apple-iphone-air', 'petg', 'tpu-85a']])('%s, case %s, soft ring: %s', async (phoneId, materialId, ringMaterial?: string) => {
     const wasm = await wasmP;
     scoped(() => {
-      const i = input(createDefaultDesign({ phoneId, materialId }), 'final');
+      const i = input(createDefaultDesign({ phoneId, materialId, ...(ringMaterial ? { assembly: { enabled: true, components: { 'main-contour': { materialId: ringMaterial } } } } : {}) }), 'final');
       const k = buildRingLock(wasm, i);
-      const B = i.design.params.back, tag = `${phoneId} ${materialId}`;
-      for (const [n, m] of Object.entries({ body: k.body, ring: k.ring, plate: k.plate })) expect(m.decompose().length, `${tag} ${n}`).toBe(1);
+      const tag = `${phoneId} ${materialId} ${ringMaterial ?? ''}`;
+      for (const [n, m] of Object.entries({ body: k.body, ring: k.ring, ...Object.fromEntries(k.plates.map((p, x) => ['plate' + x, p])) })) expect(m.decompose().length, `${tag} ${n}`).toBe(1);
+      const allPlates = wasm.Manifold.union(k.plates), smooth = k.body.subtract(k.stops);
       // in place: contact only
-      const seated = { ringBody: vol(k.ring, k.body), ringPlate: vol(k.ring, k.plate), plateBody: vol(k.plate, k.body), phone: vol(k.ring, k.phone) + vol(k.plate, k.phone) };
-      // the ring cannot leave outwards: the plate and the hook hold it
-      const pull = { plate: vol(k.ring.translate([0, 0, -0.3]), k.plate), hook: vol(k.ring.translate([0, 0, -0.45]), k.body), plateOnCase: vol(k.plate.translate([0, 0, -0.3]), k.body) };
-      // the plate slides in under the collar; only the low ridge is in its way
-      const [ax, ay] = k.info.slide;
-      const slide = [1, 0.8, 0.6, 0.4, 0.2].map((s) => vol(k.plate.translate([ax * s, ay * s, 0.0]), k.ring) + Math.max(0, vol(k.plate.translate([ax * s, ay * s, RING_LOCK.ridge + 0.01]), k.body)));
-      const dropIn = [0.5, 1, 2, 4].map((z) => vol(k.plate.translate([ax, ay, z]), k.body) + vol(k.plate.translate([ax, ay, z]), k.ring));
-      const back = vol(k.plate.translate([ax * 0.5, ay * 0.5, 0]), k.body); // the ridge stops it
-      // the ring goes in tilted, hook first: at every angle there is a position without overlap
-      const n = Math.hypot(ax, ay), ux = ax / n, uy = ay / n, phi = (Math.atan2(ux, -uy) * 180) / Math.PI;
-      const pose = (deg: number, s: number, z: number) => k.ring.translate([-k.info.tilt[0], -k.info.tilt[1], 0.35]).rotate([0, 0, -phi]).rotate([deg, 0, 0]).rotate([0, 0, phi]).translate([k.info.tilt[0] + ux * s, k.info.tilt[1] + uy * s, -0.35 + z]);
-      const far = (m: M) => { const bb = m.boundingBox(); return bb.min[2]; };
-      const sign = far(pose(5, 0, 0)) < far(pose(-5, 0, 0)) ? 1 : -1;
-      const path = [0, 0.5, 1, 2, 3, 5, 8].map((deg) => {
-        let best = Infinity, at = [0, 0];
-        for (const s of [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8]) for (const z of [0, -0.05, -0.1, 0.05, 0.1, -0.2]) { const v = vol(pose(sign * deg, s, z), k.body); if (v < best) { best = v; at = [s, z]; } if (v < 0.01) return { deg, v, at: [s, z] }; }
-        return { deg, v: best, at };
+      const seated = { ringBody: vol(k.ring, k.body), ringPlate: vol(k.ring, allPlates), plateBody: vol(allPlates, k.body), phone: vol(k.ring, k.phone) + vol(allPlates, k.phone) };
+      // the ring cannot leave outwards, and not sideways out of the plates
+      const pull = { plate: vol(k.ring.translate([0, 0, -0.3]), allPlates), plateOnCase: vol(allPlates.translate([0, 0, -0.3]), k.body), hook: k.info.tilt ? vol(k.ring.translate([0, 0, -0.45]), k.body) : null };
+      const perPlate = k.plates.map((p, x) => {
+        const back = k.info.slides[x], u = unit(back), bb = p.boundingBox();
+        const pts: [number, number][] = [[bb.min[0], bb.min[1]], [bb.max[0], bb.min[1]], [bb.min[0], bb.max[1]], [bb.max[0], bb.max[1]]];
+        const ear = pts.reduce((a, c) => (c[0] * u[0] + c[1] * u[1] > a[0] * u[0] + a[1] * u[1] ? c : a));
+        const top = bb.max[2];
+        return {
+          // highest point with all the play there is: the ear meets its roof before the plate reaches the inside face
+          highest: top + RING_LOCK.gap, roof: vol(p.translate([0, 0, RING_LOCK.gap + 0.05]), k.body),
+          // locked: cannot slide back, not even when it is lifted as far as the phone allows
+          locked: vol(p.translate([back[0] * 0.5, back[1] * 0.5, 0]), k.body), lockedLifted: vol(p.translate([back[0] * 0.5, back[1] * 0.5, RING_LOCK.plateTop]), k.stops),
+          // sliding in: free apart from the stops, which only the ends of the plate pass
+          slide: Math.max(...[1, 0.8, 0.6, 0.4, 0.2].map((t) => vol(p.translate([back[0] * t, back[1] * t, 0]), smooth) + vol(p.translate([back[0] * t, back[1] * t, 0]), k.ring))),
+          // putting it in: tilted, ear first
+          putIn: [0, 2, 5, 10, 15, 25].map((deg) => easiest((s, z) => { const m = turn(p.translate([back[0] - u[0] * s, back[1] - u[1] * s, z]), ear, -0.7, [-u[0], -u[1]], deg); return vol(m, smooth) + vol(m, k.ring); },
+            [0, -0.05, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.6], deg < 2 ? [0, 0.05, -0.05, 0.1] : [0, 0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 1])),
+        };
       });
+      // a hard ring goes in tilted, hook first: at every angle there is a position without overlap. A soft ring is bent in.
+      const u = k.info.tilt ? unit(k.info.slides[0]) : null;
+      const path = !u || k.info.softRing ? [] : [0, 0.5, 1, 2, 3, 5, 8].map((deg) => easiest((s, z) => vol(turn(k.ring, k.info.tilt!, -0.35, u, -deg).translate([u[0] * s, u[1] * s, z]), k.body), [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1], [0, -0.05, -0.1, 0.05, 0.1, -0.2, -0.3]));
       const layout = resolveCameraLayout(i.design, i.phone, i.material, i.printer);
-      const holes = wasm.CrossSection.union(layout.openings.map((o) => wasm.CrossSection.ofPolygons([o.outline.map(([u, v]) => [-u, v] as [number, number]).reverse()])));
-      const optics = vol(wasm.Manifold.union([k.ring, k.plate, k.body]), prism(holes, -60, 0));
-      if (log) console.log(tag, JSON.stringify({ B, info: k.info, seated, pull, slide, dropIn, back, path, optics, volumes: [k.ring.volume(), k.plate.volume()] }, (_k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
+      const holes = wasm.CrossSection.union(layout.openings.map((o) => wasm.CrossSection.ofPolygons([o.outline.map(([a, c]) => [-a, c] as [number, number]).reverse()])));
+      const optics = vol(wasm.Manifold.union([k.ring, allPlates, k.body]), prism(holes, -60, 0));
+      if (log) console.log(tag, JSON.stringify({ info: k.info, seated, pull, perPlate, path, optics, volumes: [k.ring.volume(), allPlates.volume()] }, (_k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
       for (const [w, v] of Object.entries(seated)) expect(v, `${tag} in place: ${w}`).toBeLessThan(0.3);
       expect(pull.plate, `${tag} plate holds the ring`).toBeGreaterThan(1);
-      expect(pull.hook, `${tag} hook holds the ring`).toBeGreaterThan(0.3);
-      expect(pull.plateOnCase, `${tag} case holds the plate`).toBeGreaterThan(5);
-      expect(Math.max(...slide), `${tag} plate slides in`).toBeLessThan(0.5);
-      expect(Math.max(...dropIn), `${tag} plate can be put into its recess`).toBeLessThan(0.5);
-      expect(back, `${tag} ridge behind the plate`).toBeGreaterThan(0.5);
-      for (const p of path) expect(p.v, `${tag} ring goes in, tilted ${p.deg} degrees`).toBeLessThan(0.5);
+      expect(pull.plateOnCase, `${tag} case holds the plate`).toBeGreaterThan(3);
+      if (pull.hook !== null) expect(pull.hook, `${tag} hook holds the ring`).toBeGreaterThan(0.3);
+      for (const p of perPlate) {
+        expect(p.highest, `${tag} plate never reaches the phone`).toBeLessThanOrEqual(-0.05);
+        expect(p.roof, `${tag} roof stops the ear`).toBeGreaterThan(0.02);
+        expect(p.locked, `${tag} stop`).toBeGreaterThan(0.3);
+        expect(p.lockedLifted, `${tag} stop with the phone in`).toBeGreaterThan(0.12);
+        expect(p.slide, `${tag} plate slides in`).toBeLessThan(0.3);
+        for (const v of p.putIn) expect(v, `${tag} plate goes in tilted`).toBeLessThan(0.3);
+      }
+      for (const v of path) expect(v, `${tag} ring goes in tilted`).toBeLessThan(0.5);
       expect(optics, `${tag} lenses and flash free`).toBeLessThan(0.05);
     });
-  }, 240000);
+  }, 400000);
 
   it('press fit for comparison: ribs reach past the pocket wall by the amount asked for', async () => {
     const wasm = await wasmP;
@@ -92,7 +113,7 @@ describe('ring lock', () => {
       const n = materialId === 'pla' ? 'J1' : 'J3', mat = materialId.toUpperCase();
       const m = ringLockMeshes(wasm, input(createDefaultDesign({ phoneId: id, materialId }), 'final'));
       const g = DENSITY[mat as 'PLA' | 'PETG'] ?? 1.24;
-      kit.push([`${n}-1_lock_case_${name}_${mat}.stl`, m.body, g], [`${n}-2_lock_ring_${name}_${mat}.stl`, m.ring, g], [`${n}-3_lock_plate_${name}_${mat}.stl`, m.plate, g]);
+      kit.push([`${n}-1_lock_case_${name}_${mat}.stl`, m.body, g], [`${n}-2_lock_ring_${name}_${mat}.stl`, m.ring, g], ...m.plates.map((p, x): [string, MeshData, number] => [`${n}-${3 + x}_lock_plate_${name}_${mat}.stl`, p, g]));
     }
     [0.05, 0.1, 0.15].forEach((crush, k) => {
       const m = pressRingMeshes(wasm, input(createDefaultDesign({ phoneId: 'apple-iphone-15', materialId: 'pla' }), 'final'), crush, k + 1);
