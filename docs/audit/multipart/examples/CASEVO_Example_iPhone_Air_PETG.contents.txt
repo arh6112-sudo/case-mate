@@ -1,0 +1,7 @@
+01_Main_Case_Body.stl
+02_Main_Camera_Contour.stl
+Complete_Print_Plate.3mf
+Assembled_Reference.3mf
+Component_Information.txt
+Assembly_Guide.pdf
+manifest.json

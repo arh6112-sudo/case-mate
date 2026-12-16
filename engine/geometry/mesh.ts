@@ -90,15 +90,20 @@ export function checkWatertight(mesh: MeshData): { ok: boolean; openEdges: numbe
 }
 
 /** Distance (mm) within which strict file readers treat two vertices as one; matches scripts/validate-mesh.mjs. */
-const READER_WELD = 1e-5;
+const WELD = 1e-5;
 /** A triangle below this area (mm²) is flat for a strict reader; matches scripts/validate-mesh.mjs. */
-const FLAT = 1e-9;
+const FLAT_AREA = 1e-9;
+/** safety margin for meshes that are still to be moved (see fileDefects) */
+export const MOVE_MARGIN = 20;
 
 /**
  * What a strict reader finds in a written file: vertices closer than 0.01 µm become one, the triangles that collapse are
  * dropped, and the rest must be closed. Stricter than checkWatertight, which only merges identical coordinates.
  */
-export function fileDefects(mesh: MeshData): { openEdges: number; degenerate: number } {
+export function fileDefects(mesh: MeshData, margin = 1): { openEdges: number; degenerate: number } {
+  // margin > 1: also count what would only just pass. Files are moved onto the print bed afterwards, and rounding the new
+  // coordinates can flatten a sliver that was still above the limit.
+  const READER_WELD = WELD * margin, FLAT = FLAT_AREA * margin;
   const p = mesh.positions, idx = mesh.indices;
   const weld = new Map<string, number>();
   const id = new Uint32Array(p.length / 3);
@@ -135,6 +140,7 @@ export function fileDefects(mesh: MeshData): { openEdges: number; degenerate: nu
  * Edits that would create another flat or turned-over triangle, or an edge that exists already, are skipped.
  */
 export function flipFlatTriangles(mesh: MeshData): MeshData {
+  const FLAT = FLAT_AREA;
   const p = mesh.positions, idx = new Uint32Array(mesh.indices), n = p.length / 3;
   const normal = (a: number, b: number, c: number): [number, number, number] => {
     const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
