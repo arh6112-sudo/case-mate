@@ -12,6 +12,7 @@ import { accountItems, applyFilters, deleteItem, duplicateItem, localItems, NO_F
 import { parseProject } from '@/engine/export/project';
 import { useAuth } from '@/store/auth';
 import { newDesign, openUnsaved, useSync } from '@/store/sync';
+import { confirmReplace } from '@/components/projects/confirmReplace';
 
 const VIEW_KEY = 'casestudio.libraryView';
 
@@ -56,7 +57,7 @@ export default function MyDesignsPage() {
       if (yes !== null) await act(i, () => deleteItem(i));
     },
   };
-  const create = () => { newDesign(); router.push('/studio'); };
+  const create = async () => { if (!(await confirmReplace())) return; newDesign(); router.push('/studio'); };
 
   const shown = useMemo(() => (items ? applyFilters(items, filters) : []), [items, filters]);
   const options = (key: 'brand' | 'phone' | 'material') => [...new Set((items ?? []).filter((i) => key !== 'phone' || !filters.brand || i.brand === filters.brand).map((i) => i[key]))].filter(Boolean).sort();

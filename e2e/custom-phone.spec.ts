@@ -178,4 +178,32 @@ test('custom phone: a design without its measurements opens with a listed phone 
   await page.goto('/studio?debug');
   await waitGeometry(page);
   expect((await design(page)).phoneId).toBe('apple-iphone-15');
+  expect((await design(page)).name).toBe('Broken (repaired)');
+  // editing the copy never touches the original
+  await page.evaluate(() => (window as any).__casestudio.getState().update((x: any) => ({ ...x, params: { ...x.params, wall: 2.2 } })));
+  await page.waitForTimeout(2500);
+  const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('casestudio.project.')).map(([, v]) => JSON.parse(v)));
+  expect(kept.map((p) => [p.name, p.phoneId]).sort()).toEqual([['Broken', 'custom-phone-lost'], ['Broken (repaired)', 'apple-iphone-15']]);
+});
+
+test('custom phone: switching back and forth many times keeps every measurement and leaves nothing behind', async ({ page }) => {
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await set(page, 'phone-width', '69.4'); await set(page, 'phone-height', '151.2'); await set(page, 'case-wall', '2.3');
+  await page.getByTestId('custom-model').fill('Back and forth');
+  await waitGeometry(page);
+  const phone = JSON.stringify((await design(page)).phone);
+  for (const listed of ['Apple iPhone 16 Pro', 'Apple iPhone 14', 'Apple iPhone Air']) {
+    await page.getByRole('radio', { name: 'Listed phones' }).click();
+    await page.getByText(listed, { exact: true }).click();
+    await expect.poll(async () => (await design(page)).phone).toBeUndefined();
+    const d = await design(page);
+    expect([d.shell, d.fit.clearanceX]).toEqual([undefined, 0]);
+    await waitGeometry(page);
+    await page.getByTestId('my-phones').getByText('Back and forth').click();
+    await expect.poll(async () => JSON.stringify((await design(page)).phone)).toBe(phone);
+  }
+  await expect(page.getByTestId('my-phone')).toHaveCount(0); // the panel of the phone is open
+  await page.getByRole('radio', { name: 'Listed phones' }).click();
+  await expect(page.getByTestId('my-phone')).toHaveCount(1); // kept once, not once per switch
 });

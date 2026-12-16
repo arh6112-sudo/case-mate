@@ -10,7 +10,7 @@
  */
 import { create } from 'zustand';
 import { newDesignId, type Design } from '@/types/design';
-import { isCustomId } from '@/data/registry';
+import { isCustomId, withPhone } from '@/data/registry';
 import { createDefaultDesign } from '@/data/defaults';
 import { clearDraft, heldKey, localStore, markTransferred, readDraft, transferred, writeDraft, type CloudLink } from '@/services/projects';
 import { CloudError, createProject, deleteProject, getProject, headProject, saveThumbnail, transferId, updateProject } from '@/services/cloudProjects';
@@ -241,6 +241,14 @@ async function picture() {
 // ---------------------------------------------------------------- opening designs
 /** Puts a design into the editor together with where it is stored. */
 function show(design: Design, projectId: string | null, link: CloudLink | null, isSaved: boolean) {
+  const whole = withPhone(design);
+  if (whole.phoneId !== design.phoneId) {
+    // the measurements of its custom phone are lost: work goes on in a COPY, so the stored original is never overwritten
+    if (!projectId && !link) void localStore.save(design, null).catch(() => {}); // it was only a draft: keep it as a project
+    design = { ...whole, id: newDesignId(), name: `${design.name} (repaired)`.slice(0, 120) };
+    projectId = null; link = null; isSaved = false;
+    set({ notice: 'This design had lost the measurements of its custom phone. A repaired copy for a listed phone is open; the original is unchanged under My Designs.' });
+  }
   opening = { link, stored: isSaved };
   editor().load(design, projectId);
 }
@@ -373,6 +381,16 @@ export async function openLocal(id: string): Promise<void> {
 export function openUnsaved(design: Design) {
   startSync();
   show(design, null, null, true);
+}
+
+/**
+ * Before the open design is replaced: stores its last changes. false = they could not be stored where they belong (offline, full
+ * storage, signed out, changed elsewhere); the interface then asks before it goes on.
+ */
+export async function readyToReplace(): Promise<boolean> {
+  startSync();
+  if (!unsaved()) return useSync.getState().status !== 'conflict';
+  return useSync.getState().status !== 'conflict' && flush();
 }
 
 /** An empty design with the same material and printer, and the same phone when it is a listed one. */
