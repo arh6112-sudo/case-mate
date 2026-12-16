@@ -8,7 +8,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { monitor, openStudio, patchDesign, store, waitGeometry } from './helpers';
+import { monitor, openCategory, openStudio, patchDesign, store, waitGeometry } from './helpers';
 
 const SHOTS = process.env.CONTOUR_SHOTS;
 test.skip(process.env.E2E_RELEASE !== 'preview' && !SHOTS, 'needs E2E_RELEASE=preview and a build without a release override');
@@ -46,6 +46,24 @@ test('public phones: closed camera contour in one piece and as separate parts, a
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(__dirname, '..', 'test-results', 'contour', 'iphone-15-2d.png') });
   expect(d.pageErrors).toEqual([]);
+});
+
+test('glue: said in the parts panel and in the export window, only when the case needs it', async ({ page }) => {
+  test.skip(!!SHOTS);
+  await openStudio(page, { advanced: false });
+  const note = page.getByTestId('adhesive-note').filter({ visible: true });
+  for (const [phoneId, materialId, needed] of [['apple-iphone-15', 'pla', true], ['apple-iphone-15', 'tpu-95a', false], ['samsung-galaxy-s26-ultra', 'pla', false]] as const) {
+    await patchDesign(page, { phoneId, materialId, assembly: PARTS });
+    await page.getByRole('button', { name: /^\d+ parts$/ }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Separate parts' })).toBeVisible();
+    await expect(note).toHaveCount(needed ? 1 : 0);
+    if (needed) { await expect(note).toContainText('You need glue for this case'); mkdirSync(join(__dirname, '..', 'test-results', 'contour'), { recursive: true }); await page.screenshot({ path: join(__dirname, '..', 'test-results', 'contour', 'glue-parts.png') }); }
+    await page.getByRole('button', { name: 'Close parts panel' }).click();
+    await openCategory(page, 'Export');
+    await expect(page.getByTestId('package-card').filter({ visible: true }).first()).toBeVisible();
+    await expect(note).toHaveCount(needed ? 1 : 0);
+    if (needed) await page.screenshot({ path: join(__dirname, '..', 'test-results', 'contour', 'glue-export.png') });
+  }
 });
 
 test('pictures of every public phone that had the fault', async ({ page }) => {

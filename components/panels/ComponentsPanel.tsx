@@ -19,6 +19,7 @@ import { useRelease } from '@/store/release';
 import { isAvailable, materialFeature } from '@/engine/release/eligibility';
 import { exportMultipart, multipartBlockers, type MultipartTarget } from '@/services/multipartExport';
 import { waitForCurrentGeometry } from './exportGuard';
+import { AdhesiveNote } from './AdhesiveNote';
 import type { AssemblyComponent, AttachmentMethod } from '@/types/assembly';
 import type { Part } from '@/types/engine';
 
@@ -194,6 +195,7 @@ export function ComponentsPanel() {
                     <Toggle label="Inspect joints" checked={view.inspect} onChange={(inspect) => view.set({ inspect })} />
                   </div>
                   {view.notice && <p className="flex gap-1.5 rounded-xl bg-[var(--color-warn)]/12 p-2 text-[12px]" role="alert"><AlertTriangle size={13} className="mt-0.5 shrink-0 text-[var(--color-warn)]" />{view.notice}</p>}
+                  <AdhesiveNote components={a?.components} />
                   {!a ? <p className="text-[12px] ink-3">{status === 'working' ? 'Generating parts…' : 'No parts yet.'}</p> : (
                     <div className="space-y-2">
                       {a.components.map((c) => <ComponentRow key={c.id} c={c} parts={partsOf(c.id)} open={view.selected === c.id} onOpen={() => view.set({ selected: view.selected === c.id ? null : c.id })} />)}

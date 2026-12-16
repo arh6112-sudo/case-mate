@@ -12,7 +12,7 @@
  * keeps the flange in place in every material.
  */
 import type { CS, M, Wasm } from '../geometry/manifold';
-import { prism, type Quality, type Vec2 } from '../geometry/shapes';
+import { prism, rrectCorners, type Quality, type Vec2 } from '../geometry/shapes';
 import type { Dimensions } from '../geometry/construction';
 import { layoutExtras, isFurtherIsland } from '../camera/layout';
 import { bounds, convexHull, offsetConvex, separation, signedDistConvex } from '../camera/geom2d';
@@ -104,6 +104,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   const union = (l: CS[]) => (l.length ? wasm.CrossSection.union(l) : none);
   // Boundaries are never redrawn: near-coincident walls (microns apart) become non-manifold slivers in the meshes. The
   // cleanups below therefore only cut away (or fill) the offending spots and leave every other wall exactly where it was.
+  /** real outline of the case, front frame */
+  const outerOutline = rrectCorners(wasm, -d.xL, d.xR, -d.yB, d.yT, d.outerCorners, q);
   /** removes everything narrower than two extrusion lines */
   const printable = (cs: CS, w = minW) => {
     if (cs.isEmpty()) return cs;
@@ -234,6 +236,11 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
     const height = Math.max(0, ...g.heights.map((h) => h.h));
     const raised = !tall.length ? none : g.main ? region : printable(union(tall).intersect(region));
 
+    /** true when the shorter collar still stops the part from sliding in x and y, and is at least 30 % of the whole one */
+    const locates = (part: CS, whole: CS) => {
+      const free = round(part, 0.02);
+      return part.area() >= 0.3 * whole.area() && ([[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as [number, number][]).every((v) => part.translate(v).subtract(free).subtract(holes).area() > 0.35);
+    };
     const build = (method: AttachmentMethod): Built => {
       const tol = resolveTolerance(design, x.material, material, size, method, own);
       const rc = tol.radial;
@@ -274,7 +281,16 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
         if (method === 'snap' && !bodyFlexible) return { ok: false, reason: `A snap bead needs a flexible case body; ${x.material.name} could crack.` };
         if (g.type === 'flash-contour' || g.type === 'sensor-contour') return { ok: false, reason: 'A contour inserted from outside would stand up next to the flash or sensor.' };
         const collarW = Math.max(0.9, g.width - 0.8);
-        const collar = pieces(printable(round(union(g.openings.map((o) => csOf(o.outline))), collarW).intersect(region), 0.8))[0];
+        const ring = round(union(g.openings.map((o) => csOf(o.outline))), collarW).intersect(region);
+        const whole = pieces(printable(ring, 0.8))[0];
+        let collar = whole;
+        if (method === 'bonded' && whole) {
+          // A glued part only has to be located, so the collar is left out where its pocket would push the case further out
+          // than the ring itself does. What stays must be enough to fix the part in every direction.
+          const solidAround = round(outerOutline.add(round(region.hull(), OFF_GRID).intersect(x.shoulderClip)), -(rc + OFF_GRID + SHOULDER_SKIN));
+          const inside = pieces(printable(ring.intersect(solidAround), 0.8))[0];
+          if (inside && locates(inside, whole)) collar = inside;
+        }
         if (!collar || collar.area() < 5) return { ok: false, reason: 'There is no room for a locating collar.' };
         if (region.subtract(round(collar, rc)).area() < 0.25 * region.area()) return { ok: false, reason: 'The contour is too narrow for an outer lip to rest on the case; make it at least 1.7 mm wide.' };
         const h = Math.max(MIN_LIP, height);
@@ -335,7 +351,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   // ---------------------------------------------------------------- individual lens rings on the plate (separate-lens mode)
   if (separate) {
     const host = plan.components.find((c) => c.id === 'main-contour');
-    const zOut = -B - (host?.height ?? lx.plate?.surround?.height ?? 0), zIn = -x.pocketDepth;
+    const zOut = -B - (host?.height ?? lx.plate?.surround?.height ?? 0), // an island stands in the pocket, so the collar stops above it; without one it fills its hole down to the phone's back
+      zIn = x.phone.camera.layout === 'rings' ? -AXIAL : -x.pocketDepth;
     const collarW = 0.9;
     for (const o of plateMembers.filter((k) => k.kind === 'lens')) {
       const id = `ring-${o.id.replace(/^cam:/, '')}`, name = `${label(o)} ring`, ov = overrides[id] ?? {};
@@ -355,7 +372,8 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
       const collar = round(hole, collarW).subtract(holes), ring = round(hole, lip).subtract(holes);
       const h = Math.max(MIN_LIP, ov.height ?? 0);
       const m = wasm.Manifold.union([prism(ring, zOut - h, zOut), prism(collar, zOut - h / 2, zIn)]);
-      const cut = prism(round(collar, tol.radial), zOut - 1, 0.5);
+      // only as deep as the collar: below it a wider cut would leave a notch in the wall of the camera pocket
+      const cut = prism(round(collar, tol.radial), zOut - 1, zIn > -d.B ? 0.5 : zIn + 0.05);
       if (host) host.m = host.m.subtract(cut);
       else cuts.push(cut);
       plan.components.push({ id, type: 'camera-ring', name, openingIds: [o.id], hardwareIds: o.componentIds, color: ov.color ?? base, material, tolerance: tol, width: lip, height: h, m,

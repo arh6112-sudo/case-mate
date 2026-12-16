@@ -85,6 +85,12 @@ tapering back into the side wall. Phone dimensions are never changed. Beside a f
 * Until main dbf85c7 contours were cut off where the back starts to round over, and left out beside a flash. 41 phones had an open ring.
   Every combination of 92 phones, 6 styles, 7 materials and both constructions is listed in `docs/compatibility/camera-contours.csv`.
 
+* A glued ring only needs its hidden collar to stay in place while the glue sets. Where the collar would push the case further out than the
+  ring itself, it is left out. With hard materials a separate ring therefore widens the case as little as a
+  one-piece rim: at most 0.65 mm with the standard walls and 0.85 mm with the thin Slim style.
+* Whether glue is needed is decided in one place, `engine/assembly/adhesive.ts`, and shown in the Parts panel, the export window, the parts list,
+  the assembly guide and the manifest. A joint without glue is being tested: [RING-JOINTS.md](RING-JOINTS.md).
+
 ### Tolerances (`engine/assembly/tolerance.ts`)
 
 Separate from the phone-to-case fit (`design.fit`), and never applied to phone hardware:

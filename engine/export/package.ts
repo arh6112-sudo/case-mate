@@ -15,6 +15,7 @@ import type { ExportMeshes, MeshData } from '@/types/engine';
 import { assertClosed, DEFAULT_BED, componentSTL, explodedScene, layoutPlates, multipart3MF, packPlates, stlTransform, type Plates } from './multipart';
 import { textWidth, winAnsi } from '@/engine/drawing/export/pdf';
 import { checkPair, PAIR_LABEL } from '@/engine/assembly/compatibility';
+import { adhesiveNotice } from '@/engine/assembly/adhesive';
 import type { MaterialProfile, PrinterProfile } from '@/types/profiles';
 import { materialCode, printerIssues, printJobs, printSettings } from './printPlan';
 
@@ -197,7 +198,8 @@ export function componentInformation(a: AssemblyExport, info: PackageInfo, files
   L.push('Warnings', '--------');
   for (const w of [...GENERAL_WARNINGS, ...a.notes]) L.push(`- ${w}`);
   if (a.components.some((c) => c.attachment)) L.push('- The attachment mechanisms are provisional. Print the smallest part first and test its fit before printing the case.');
-  if (a.components.some((c) => c.attachment?.needsAdhesive)) L.push('- Glued parts: choose an adhesive that suits both materials (TPU and PETG bond poorly with many glues); test on a scrap piece.');
+  const glue = adhesiveNotice(a.components);
+  if (glue) L.push(`- ${glue.title}. ${glue.text}`, '- Glued parts: choose an adhesive that suits both materials (TPU and PETG bond poorly with many glues); test on a scrap piece.');
   L.push('', 'Files', '-----');
   for (const f of files) L.push(`${f.name.padEnd(34)} ${f.detail}`);
   return L.join('\r\n') + '\r\n';
@@ -242,6 +244,8 @@ function guideBlocks(a: AssemblyExport, info: PackageInfo, plates: Plates, files
     ] },
   ];
   if (multi) {
+    const glue = adhesiveNotice(a.components);
+    if (glue) { B.push({ k: 'h2', text: glue.title }); B.push({ k: 'list', items: [glue.text, 'Choose a glue that suits both materials and test it on a scrap piece first.'] }); }
     B.push({ k: 'h2', text: 'Assembly order' });
     B.push({ k: 'list', ordered: true, items: [
       'Remove strings and elephant-foot edges from every part and from the openings in the case.',
@@ -434,14 +438,14 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
   z['Component_Information.txt'] = strToU8(componentInformation(a, info, files, sel.skipped));
   z['Assembly_Guide.pdf'] = [guidePDF(a, info, plates, files), { level: 0 }];
   z['manifest.json'] = strToU8(JSON.stringify({
-    format: 'casevo-package/1', units: 'mm', project: info.project, phone: `${info.brand} ${info.model}`, phoneId: info.phoneId, generated: info.generated ?? null, physicallyTested: false,
+    format: 'casevo-package/1', units: 'mm', project: info.project, phone: `${info.brand} ${info.model}`, phoneId: info.phoneId, generated: info.generated ?? null, physicallyTested: false, needsAdhesive: !!adhesiveNotice(a.components),
     printer: info.printer ? `${info.printer.brand} ${info.printer.model}` : null,
     // starting values from material data sheets, not slicer results
     printJobs: jobsOf(a, info),
     components: a.components.map((c) => ({ id: c.id, name: c.name, type: c.type, quantity: 1, materialName: info.materialName(c.materialId),
       ...(info.material ? { printSettings: printSettings(info.material(c.materialId), info.printer ?? null, c), printerNotes: printerIssues(info.material(c.materialId), info.printer ?? null).map((x) => x.text),
         ...(c.attachment ? { materialPair: checkPair(info.material(a.components[0].materialId), info.material(c.materialId), c.attachment.method), assembly: c.attachment.instructions } : {}) } : {}),
-      file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print, /** from the assembled position to the STL file (row-major 3x4, mm) */ stlTransform: stlTransform(c).map((v) => +v.toFixed(5)) })),
+      file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, needsAdhesive: !!c.attachment?.needsAdhesive, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print, /** from the assembled position to the STL file (row-major 3x4, mm) */ stlTransform: stlTransform(c).map((v) => +v.toFixed(5)) })),
     notSeparate: a.unavailable, leftOut: sel.skipped,
     files: files.map((f) => f.name),
   }, null, 2));

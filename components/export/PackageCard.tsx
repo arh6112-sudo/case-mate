@@ -17,6 +17,7 @@ import { useExports } from '@/store/exports';
 import { describePackage, downloadPackage, packageBuilderAvailable, registerPackageBuilder } from '@/services/packageExport';
 import { packageBuilder } from '@/services/multipartExport';
 import { waitForCurrentGeometry } from '@/components/panels/exportGuard';
+import { AdhesiveNote } from '@/components/panels/AdhesiveNote';
 
 registerPackageBuilder(packageBuilder({ current: () => waitForCurrentGeometry() }));
 
@@ -66,6 +67,8 @@ export function PackageCard() {
           </li>
         ))}
       </ul>
+
+      {design.assembly?.enabled && !stale && <AdhesiveNote components={g?.assembly?.components} />}
 
       <details className="group text-[12px]" data-testid="package-files">
         <summary className="cursor-pointer select-none font-medium ink-2">What the ZIP contains ({plan.files.length} files)</summary>
