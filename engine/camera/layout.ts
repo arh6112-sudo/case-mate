@@ -97,6 +97,8 @@ interface Ctx {
   holeClip: Vec2[];
   /** boundary raised surrounds are clipped to */
   lipClip: Vec2[];
+  /** boundary of the camera contour around the module / plate: the outer case outline, widened locally by up to CONTOUR_GROW */
+  contourClip: Vec2[];
   /** the phone's own outline: no camera opening may extend past it (it would cut the side wall) */
   bodyClip: Vec2[];
   B: number;
@@ -129,9 +131,19 @@ function ctxFromDims(design: Design, phone: PhoneProfile, d: Dimensions, minWall
   const lipClip = rrectPoly(0, 0, fw - 2 * 0.5371, fh - 2 * 0.5371, Math.max(0.05, fr - 0.5371), 0);
   return {
     design, phone, individual: design.camera?.adjust === 'individual', separate: p.cameraOpening === 'separate',
-    camProt: design.fit?.cameraProtector ?? 0, minWall, minWallBasis, holeClip, lipClip, bodyClip: rrectPoly(0, 0, d.W, d.H, d.R, 0), B: d.B,
+    camProt: design.fit?.cameraProtector ?? 0, minWall, minWallBasis, holeClip, lipClip, contourClip: contourClipPoly(d), bodyClip: rrectPoly(0, 0, d.W, d.H, d.R, 0), B: d.B,
   };
 }
+
+/**
+ * How far a camera contour may stand out past the case's outer outline (mm). A camera island that sits close to the edge of
+ * the phone leaves less room than the contour width between its opening and the outside of the case; the contour is then kept
+ * complete and the case grows locally by at most this much, on a shoulder that fills the rounded edge under it.
+ */
+export const CONTOUR_GROW = 1.2;
+/** outer case outline grown by `grow` (back frame; symmetric, so identical in the front frame) */
+export const caseOutlinePoly = (d: Pick<Dimensions, 'Wo' | 'Ho' | 'Ro'>, grow = 0) => rrectPoly(0, 0, d.Wo + 2 * grow, d.Ho + 2 * grow, d.Ro + grow, 0);
+const contourClipPoly = (d: Dimensions) => caseOutlinePoly(d, CONTOUR_GROW);
 
 const ovFor = (ctx: Ctx, key: string): Ov => (ctx.individual ? ctx.design.camera?.openings?.[key] ?? {} : {});
 const overriddenFields = (o: Ov) => Object.keys(o).filter((k) => (o as Record<string, unknown>)[k] !== undefined);
@@ -391,7 +403,9 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
   // surrounds
   for (const d of drafts) {
     if (!ctx.separate && d.lipHeight > 0.05 && d.ringWidth > 0.05) {
-      const outer = clipConvex(offsetConvex(d.raw, d.ringWidth), ctx.lipClip);
+      // a closed ring around the opening as it is cut (not the untrimmed shape); next to the edge of the case it stands on a
+      // shoulder that fills the rounded edge (engine/geometry/case.ts) instead of being cut off where the back starts to curve
+      const outer = clipConvex(offsetConvex(d.outline, d.ringWidth), ctx.contourClip);
       if (outer.length >= 3) d.surround = { width: d.ringWidth, height: d.lipHeight, outline: outer };
     }
     if (ctx.separate && plate && d.kind === 'lens') {
@@ -405,7 +419,7 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
     }
   }
   if (plate && plate.lipHeight > 0.05) {
-    const outer = clipConvex(offsetConvex(plate.raw, plate.ringWidth), ctx.lipClip);
+    const outer = clipConvex(offsetConvex(plate.raw, plate.ringWidth), ctx.contourClip);
     if (outer.length >= 3) plate.surround = { width: plate.ringWidth, height: plate.lipHeight, outline: outer };
   }
 

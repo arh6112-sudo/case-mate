@@ -6,9 +6,9 @@ import { ARM, notchPosition } from './springArms';
 import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
 import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
-import { layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
+import { CONTOUR_GROW, layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
 import { cameraTop, lensLayout } from './camera';
-import { circlePoly, insetConvex, offsetConvex, rrectPoly } from '@/engine/camera/geom2d';
+import { circlePoly, insetConvex, offsetConvex, rrectPoly, signedDistConvex } from '@/engine/camera/geom2d';
 import type { CameraLayoutResult } from '@/types/camera';
 import type { Dimensions } from './construction';
 import type { Design, ImageLayer, Layer, QRLayer, ShapeLayer, TextLayer } from '@/types/design';
@@ -72,8 +72,27 @@ export interface CaseBuild {
   camera: CameraLayoutResult;
   /** multipart construction plan (only when enabled) */
   assembly?: AssemblyPlan;
+  /** every raised camera contour, measured on the finished solids (see measureContours) */
+  cameraContours: ContourReport[];
   warnings: string[];
 }
+
+/** A raised camera contour as it came out of the solids: how much of a two-line-wide ring next to its openings is material. */
+export interface ContourReport {
+  id: string;
+  label: string;
+  /** share of the ring band (0.05–0.8 mm from the openings) that is material at the base of the contour, 0..1 */
+  coverage: number;
+  /** same at the top of the contour; lower where it is bevelled for a flash */
+  topCoverage: number;
+  /** the band is complete around the opening(s): coverage ≥ CONTOUR_COMPLETE */
+  closed: boolean;
+  /** how far the case outline grows locally to carry the contour next to the edge (mm), 0 when it fits */
+  growth: number;
+  height: number;
+}
+/** share of the ring band that must be material for a contour to count as closed */
+export const CONTOUR_COMPLETE = 0.98;
 
 interface Ctx {
   wasm: Wasm;
@@ -85,6 +104,8 @@ interface Ctx {
 }
 
 const MIN_FLOOR = 0.6;
+/** how far the shoulder under a separate camera part may stand out past the case outline (mm); see CONTOUR_GROW */
+const SHOULDER_GROW = 1.8;
 
 function csFromPolys(wasm: Wasm, polys: Poly[], fill: 'NonZero' | 'EvenOdd' = 'NonZero'): CS {
   if (!polys.length) return emptyCS(wasm);
@@ -229,6 +250,8 @@ export function buildCase(
   const moduleLike = [...layout.openings.filter((o) => o.kind === 'module' || (o.kind === 'combined' && o.surround)), ...(lx.plate ? [lx.plate] : [])];
   let surroundOutline = unionCS(moduleLike.map((o) => csOf(o.surround?.outline ?? offsetConvex(lx.raw?.[o.id] ?? o.outline, p.cameraRingWidth))));
   let islandPocket: CS | null = null;
+  /** outlines of the inner pocket(s), for the contour check */
+  let pocketOutlines: Vec2[][] = [];
   if (separateLenses) {
     // island phones: the whole plate sits in one pocket; ring phones: one round pocket per lens (same polygon
     // generator as the holes, so a pocket equal to its hole is the identical polygon, never a near-coincident one)
@@ -237,6 +260,7 @@ export function buildCase(
       ? layout.components.filter((m) => m.kind === 'lens' && !(phone.backFeatures ?? []).some((f) => f.kind === 'lens' && f.u === m.center[0] && f.v === m.center[1]))
         .map((l) => circlePoly(l.center[0], l.center[1], l.width / 2 + g + camProt))
       : [rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
+    pocketOutlines = pocketPolys;
     const pocket = unionCS(pocketPolys.map(csOf));
     islandPocket = pocket;
     pocketDepth = cameraTop(cam) + camProt + 0.2;
@@ -251,6 +275,10 @@ export function buildCase(
     assembly = planAssembly({
       wasm, q, design, phone, d, ...profiles, layout, holes: camHoleCS, csOf,
       lipClip: flatBack(c, ebOuter).offset(-0.5371, 'Round'),
+      contourClip: rrect(wasm, Wo + 2 * CONTOUR_GROW, Ho + 2 * CONTOUR_GROW, Ro + CONTOUR_GROW, q),
+      shoulderClip: rrect(wasm, Wo + 2 * SHOULDER_GROW, Ho + 2 * SHOULDER_GROW, Ro + SHOULDER_GROW, q),
+      cavity: rrect(wasm, Math.min(Wc - 0.1, W - 2 * ov), Math.min(Hc - 0.1, H - 2 * ov), Math.max(1, Math.min(R + clr - 0.05, R - ov * 0.6)), q),
+      cavityFillet: Math.min(e + clr, 3),
       floor: rrect(wasm, Wc - 2 * cavityEdge, Hc - 2 * cavityEdge, Math.max(1, R + clr - cavityEdge) + 0.613, q),
       islandPocket, pocketDepth,
     });
@@ -263,6 +291,8 @@ export function buildCase(
       cameraLipHeight = assembly.lipHeight ?? cameraLipHeight;
     }
   }
+  /** raised contours that stay in the body (the others are separate parts) */
+  const integrated = moduleLike.filter((o) => o.surround && o.surround.height > 0.05 && !assembly?.replaced.has(o === lx.plate ? 'plate' : o.id));
   const edgeBreaks: M[] = [];
   // optional per-opening edge break (individual mode): a 45° chamfer around round openings at the outer surface
   for (const o of layout.openings) {
@@ -274,12 +304,35 @@ export function buildCase(
     edgeBreaks.push(wasm.Manifold.cylinder(er + 0.05, r + er + 0.05, r - 0.013, q.circle).translate([-o.center[0], o.center[1], zs - 0.05]));
   }
   cuts.push(...edgeBreaks);
-  // The raised rim is bevelled where it would stand in the 45° cone of light of a flash beside it (separate contours keep
-  // that distance by themselves, see assembly/plan.ts). Above the back only, so the flash opening keeps its size.
-  if (!assembly?.components.length) for (const f of layout.components.filter((x) => x.kind === 'flash')) {
+  // The raised rim is bevelled where it would stand in the 45° cone of light of a flash beside it (separate parts get the same
+  // bevel in assembly/plan.ts). Above the back only, so the flash opening keeps its size.
+  if (integrated.length) for (const f of layout.components.filter((x) => x.kind === 'flash')) {
     const far = cameraLipHeight + B + 3, k = Math.tan((45.5 * Math.PI) / 180);
     const cone = wasm.Manifold.cylinder(far, far * k, 0.01, q.circle).translate([-f.center[0], f.center[1], -f.protrusion - far]);
     cuts.push(cone.intersect(box(wasm, [-200, -200, -60], [200, 200, -B - 0.05])));
+  }
+
+  // ---------- Shoulder under camera contours next to the edge of the case ----------
+  // A camera island close to the edge of the phone leaves its contour standing over the rounded edge of the back. Under the
+  // contour the rounding is filled up to a full-thickness shoulder, so the ring stays closed and stands on solid case all
+  // round; where the contour is wider than the space to the outside of the case, the shoulder grows past the outline by at
+  // most CONTOUR_GROW (contour) / SHOULDER_GROW (pocket of a separate part), tapering back into the side wall. Contours that
+  // stand on the flat back get no shoulder, so those cases are unchanged.
+  // Both kinds can occur together: a contour that stays in the body, and separate parts beside it.
+  const shoulderAreas: CS[] = [
+    ...(assembly?.components.length && !assembly.shoulder.isEmpty() ? assembly.shoulder.decompose() : []),
+    ...integrated.map((o) => csOf(o.surround!.outline).offset(0.0173, 'Round', 2, q.circle)),
+  ];
+  const flatInner = flatBack(c, ebOuter).offset(-0.3137, 'Round');
+  let shoulderGrowth = 0;
+  for (const area of shoulderAreas) {
+    const S = area.hull();
+    if (S.subtract(flatInner).isEmpty()) continue;
+    const inside = S.intersect(rrect(wasm, Wo - 0.0274, Ho - 0.0274, Ro - 0.0137, q));
+    const zTopS = -B + Math.max(ebOuter, 0.6) + 0.25;
+    adds.push(wasm.Manifold.hull([prism(S, -B + 0.0137, -B + 0.6), prism(inside.isEmpty() ? S : inside, zTopS - 0.02, zTopS)]));
+    // how far it stands out past the case outline (0.05 mm steps)
+    for (let g = shoulderGrowth; g < SHOULDER_GROW + 0.05 && S.subtract(rrect(wasm, Wo + 2 * g, Ho + 2 * g, Ro + g, q)).area() > 0.01; g += 0.05) shoulderGrowth = g + 0.05;
   }
 
   // ---------- Back openings (bumper / lattice) ----------
@@ -459,29 +512,30 @@ export function buildCase(
   // cutter trims it, so no faces coincide). Separate lenses: a full plate over the pocket (the holes are cut through
   // it), plus optional per-lens rings standing higher. Surround outlines are already clipped to the flat back.
   const camColor = a.accentTargets.camera ? a.accent : a.primary;
-  // Beside the edge of the case the rim is cut off and would end in fins thinner than a printed line. Keep only what is at
-  // least two lines wide; rims that are wide enough everywhere stay exactly as they are.
-  const printableRim = (ring: CS, hole: CS) => {
-    const w = 2 * Math.max(0.4, profiles?.printer?.nozzle ?? 0.4);
-    const real = ring.subtract(hole);
-    const thin = real.subtract(real.offset(-w / 2, 'Round', 2, 64).offset(w / 2 + 0.02, 'Round', 2, 64));
-    return thin.area() < 0.1 ? ring : ring.subtract(thin.offset(0.03, 'Round', 2, 32)).simplify(0.01);
-  };
+  /** raised camera contours as designed, checked against the finished solids at the end (measureContours) */
+  const intended: Intended[] = [];
+  /** one hole per lens: the plate closes the pocket, so material around the holes starts above it; around the pocket stands a wall */
+  const plateBase = () => -Math.max(B, pocketDepth);
+  const intendPocketWall = () => { if (pocketDepth > B + 0.1) intended.push({ id: 'camera-pocket', label: 'Camera pocket wall', openings: pocketOutlines.map((outline, i) => ({ ...layout.openings[0], id: `pocket-${i}`, outline })), top: -pocketDepth, base: -B, alone: true }); };
   if (separateLenses && !assembly?.replaced.has('plate') && lx.plate?.surround && cameraLipHeight > 0.05) {
     const plateCS = csOf(lx.plate.surround.outline).simplify(0.01);
     positives.push({ id: 'camera-ring', role: 'accent', region: 'camera', label: 'Camera surround', color: camColor,
       exact: prism(plateCS, -B - cameraLipHeight, -B), overlap: prism(plateCS, -B - cameraLipHeight, -B + 0.4) });
+    intended.push({ id: 'camera-ring', label: 'Camera surround', openings: layout.openings.filter((o) => signedDistConvex(o.center, lx.plate!.outline) < 0), top: -B - cameraLipHeight, base: plateBase() });
+    intendPocketWall();
   }
   for (const o of layout.openings) {
     if (!o.surround || o.surround.height <= 0.05 || assembly?.replaced.has(o.id)) continue;
-    const inner = csOf(insetConvex(lx.raw?.[o.id] ?? o.outline, 0.5));
-    const ringCS = printableRim(csOf(o.surround.outline).subtract(inner).simplify(0.01), csOf(o.outline));
+    // the ring is a constant width around the opening as it is cut (layout.ts); it reaches 0.5 mm into the hole, whose cutter trims it
+    const inner = csOf(insetConvex(o.outline, 0.5));
+    const ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
     if (ringCS.isEmpty()) continue;
     const z0 = separateLenses ? -B - cameraLipHeight - o.surround.height : -B - o.surround.height;
     const zt = separateLenses ? -B - cameraLipHeight : -B;
     const solo = o.kind !== 'module' && o.kind !== 'combined';
     positives.push({ id: o.kind === 'module' ? 'camera-ring' : `camera-ring-${o.id.replace(/^cam:/, '')}`, role: 'accent', region: 'camera',
       label: solo ? 'Lens ring' : 'Camera lip', color: camColor, exact: prism(ringCS, z0, zt), overlap: prism(ringCS, z0, zt + 0.4) });
+    intended.push({ id: o.id, label: solo ? `${lx.labels?.[o.id] ?? o.id} ring` : 'Camera lip', openings: [o], top: z0, base: zt });
   }
   if (nubs.length) {
     const raw = wasm.Manifold.union(nubs);
@@ -681,7 +735,19 @@ export function buildCase(
   const solid = (m: M) => { const all = m.decompose(); const keep = all.filter((x) => x.volume() >= MIN_BODY); return keep.length === all.length ? m : wasm.Manifold.compose(keep); };
   for (const part of parts) if (part.printable) part.m = solid(part.m.simplify(EPS));
   for (const ac of assembly?.components ?? []) ac.m = parts.find((x) => x.componentId === ac.id)?.m ?? ac.m;
-  return { parts, assembly, combined: solid(combined.simplify(EPS)), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, warnings };
+  for (const ac of assembly?.components ?? []) {
+    if (ac.height <= 0.05) continue;
+    const ids = new Set(ac.openingIds);
+    // a secondary contour stands up around its lenses only; next to a flash or sensor in the same part it stays flush
+    const own = layout.openings.filter((o) => ids.has(o.id) && (ac.type !== 'secondary-contour' || o.kind === 'lens' || o.kind === 'combined'));
+    const bb = ac.m.boundingBox();
+    const plate = separateLenses && ac.type !== 'secondary-contour';
+    if (own.length) intended.push({ id: ac.id, label: ac.name, openings: own, top: bb.min[2], base: plate ? plateBase() : -B });
+    if (plate && ac.type === 'main-contour') intendPocketWall();
+  }
+  const finished = [combined, ...(assembly?.components.map((x) => x.m) ?? [])];
+  const cameraContours = measureContours(wasm, finished.length > 1 ? wasm.Manifold.union(finished) : finished[0], intended, layout.openings, csOf, shoulderGrowth, layout.components.filter((x) => x.kind === 'flash'));
+  return { parts, assembly, combined: solid(combined.simplify(EPS)), layerReports, backOpenings, maxFloorRecess, cameraLipHeight, cameraClippedArea, cameraSeparate: separateLenses, cameraPocketDepth: pocketDepth, camera: layout, cameraContours, warnings };
 }
 
 interface Positive {
@@ -694,4 +760,31 @@ interface Positive {
   exact: M;
   overlap: M;
   inlay?: boolean;
+}
+
+export interface Intended { id: string; label: string; openings: CameraLayoutResult['openings']; top: number; base: number;
+  /** the openings are not part of the layout: count the whole band, whatever layout opening lies next to it */
+  alone?: boolean }
+
+/**
+ * Checks that every raised camera contour exists in the finished solids as designed: a band two printed lines wide (0.05 to
+ * 0.8 mm from the openings it surrounds) must be material all round, at the base of the contour and at its top. Space a
+ * neighbouring opening needs (up to 1.1 mm around it) is not counted. A watertight mesh alone does not show a missing piece.
+ */
+export function measureContours(wasm: Wasm, solid: M, list: Intended[], all: CameraLayoutResult['openings'], csOf: (o: Vec2[]) => CS, growth: number, flashes: CameraLayoutResult['components'] = []): ContourReport[] {
+  return list.map((c) => {
+    const own = wasm.CrossSection.union(c.openings.map((o) => csOf(o.outline)));
+    const ids = new Set(c.openings.map((o) => o.id));
+    const others = all.filter((o) => !ids.has(o.id) && o.kind !== 'microphone').map((o) => csOf(o.outline).offset(1.1, 'Round', 2, 48));
+    let band = own.offset(0.8, 'Round', 2, 72).subtract(own.offset(0.05, 'Round', 2, 72));
+    if (others.length && !c.alone) band = band.subtract(wasm.CrossSection.union(others));
+    const h = c.base - c.top;
+    const at = (z: number, ring = band) => { const total = ring.area(); return total > 0.01 ? solid.slice(z).intersect(ring).area() / total : 1; };
+    // a plate with one hole per lens can have the flash hole in it: the 45° bevel for its light is cut on purpose. Beside a
+    // single opening the cone is still inside the flash hole at this height, so it hides nothing there.
+    const zb = c.base - Math.min(0.3, h / 2);
+    const lit = flashes.map((f) => wasm.CrossSection.circle(Math.max(0.01, (-zb - f.protrusion) * 1.03), 48).translate([-f.center[0], f.center[1]]));
+    const coverage = at(zb, lit.length ? band.subtract(wasm.CrossSection.union(lit)) : band), topCoverage = at(c.top + Math.min(0.1, h / 4));
+    return { id: c.id, label: c.label, coverage, topCoverage, closed: coverage >= CONTOUR_COMPLETE, growth, height: h };
+  });
 }
