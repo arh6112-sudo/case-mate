@@ -130,23 +130,33 @@ and that every final mesh is closed. The permit is completed after the file was 
 
 ## Export package (ZIP)
 
-A complete case is always exported as one ZIP, `CASEVO_<Brand>_<Model>_<Project>.zip`. The list of files comes from the
-parts that exist on that design; nothing empty is written. A one-piece case gives one STL.
+The construction is chosen with **One-piece case / Separate parts** in the export center, the Material tab and the parts panel. It is one
+setting (`design.assembly.enabled`), from which the 3D view, the drawing and every file are made. The ZIP says which one it is:
 
-| File | Content |
-|---|---|
-| `01_Main_Case_Body.stl` | body with the pockets, without the separate contours |
-| `02_…stl`, `03_…stl` | one file per separate part, in print orientation, on z = 0, mm |
-| `Complete_Print_Plate.3mf` (`_1`, `_2` … when one bed is not enough) | all parts as named objects with material, display colour and filament number, 6 mm apart, inside the bed (printer bed, or 220 × 220 mm) |
-| `Assembled_Reference.3mf` | two or more parts only: the parts in place |
-| `Component_Information.txt` | phone, project, and per part: name, colour, material, size, mass, attachment, warnings |
-| `Assembly_Guide.pdf` | exploded view, parts table, print advice, assembly order, what is untested |
-| `manifest.json` | format `casevo-package/1`, ids, sizes, tolerances, `physicallyTested: false` |
+```
+CASEVO_..._One_Piece.zip              CASEVO_..._Separate_Parts.zip
+  One_Piece_Case_TPU95A.stl             Printable_Parts_STL/01_Main_Case_Body_TPU95A.stl, 02_Main_Camera_Contour_PETG.stl ...
+  One_Piece_Case_TPU95A.3mf             Printable_Parts_3MF/  the same parts, one 3MF each, with colour and material
+  Component_Information.txt             Print_Plates/         extra: the parts laid out, never two materials on one plate
+  Assembly_Guide.pdf                    Assembly_Reference/   all parts in place, to look at only
+  manifest.json                         Component_Information.txt, Assembly_Guide.pdf, manifest.json
+```
 
-The export stops if the body fails its checks or a part is larger than the bed. A part that fails its own checks is left
-out and listed in `leftOut`. Right before writing, every part is checked the way a strict file reader sees it; if a
-surface is not closed, nothing is saved and the export permit is cancelled. The files are built from newly generated final-quality meshes of the current design.
-3MF colours do not assign extruders; that is done in the slicer.
+* Every part has its own file, also when all parts use one material.
+* A package is complete or it is not written. If one part fails a check or does not fit the printer, the reason is shown.
+* If a phone has no part that can be printed separately, "Separate parts" is refused with the reason. It never falls back to the whole case.
+* Right before writing: the parts in final quality must be the parts of the 3D view, and every surface must be closed.
+* `manifest.json` (`casevo-package/2`): construction and, per part, files, material, colour, quantity, print settings, assembly instructions and
+  the transform from the file back to its place in the case.
+* New kinds of parts (a backplate, an accessory) need a component in `planAssembly()`. Files, plates, documents and checks follow from the list.
+
+**Why this changed (16 December 2026).** The owner received a ZIP with the whole case as one model and expected separate parts. The design was
+still one-piece: the only switch was in a floating panel labelled "Separate parts" even when it was off, the export center did not show the
+setting, and both constructions used the same title and the file name `01_Main_Case_Body.stl`. The toolbar button "Exploded view" also worked on a
+one-piece case. It now pulls apart the exported parts; on a one-piece case it is called "Lift the phone out".
+
+`tests/separate-parts-export.test.ts` reads the ZIP back: each part once, nothing of it in the body as well, and together the one-piece case.
+`e2e/separate-parts.spec.ts` repeats the owner's path with clicks and also runs on the live site.
 
 ## Editing in the 2D drawing
 

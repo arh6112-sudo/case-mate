@@ -14,7 +14,7 @@ import { CostSection, PrintPrepSection } from '@/components/panels/AdvancedPanel
 import { criticalIssues, waitForCurrentGeometry } from '@/components/panels/exportGuard';
 import { currentDrawingArgs, exportDrawing, type DrawingFormat } from '@/components/drawing/exportDrawing';
 import { EXPORT_GROUPS, MULTIPART, ONE_PIECE, OTHER, type ExportInfo } from '@/data/exports';
-import {  findPhone, findPrinter , phoneOf } from '@/data/registry';
+import { findMaterial, findPrinter, phoneOf } from '@/data/registry';
 import { estimateBytes, formatBytes } from '@/engine/export/estimate';
 import { parseProject } from '@/engine/export/project';
 import { deviceExportProblem, isAvailable, measuredProfile } from '@/engine/release/eligibility';
@@ -30,6 +30,7 @@ const current = () => waitForCurrentGeometry();
 async function start(id: string): Promise<number> {
   const result = await current();
   const { design, geometryRevision } = useEditor.getState();
+  if (id.startsWith('part3mf:')) return exportMultipart(design, { kind: 'part-3mf', componentId: id.slice(8) }, { current });
   if (id.startsWith('part:')) return exportMultipart(design, { kind: 'stl', componentId: id.slice(5) }, { current });
   if (id === '3mf-separate' || id === '3mf-assembled') return exportMultipart(design, { kind: '3mf', mode: id === '3mf-assembled' ? 'assembled' : 'separate' }, { current });
   if (id.startsWith('drawing-')) {
@@ -150,11 +151,11 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
             {rows.map(info)}
             {group.id === 'print' && parts.length > 0 && (
               <details data-testid="export-parts" className="pt-1">
-                <summary className="cursor-pointer select-none text-[12.5px] font-medium ink-2">Single parts as STL ({parts.length})</summary>
+                <summary className="cursor-pointer select-none text-[12.5px] font-medium ink-2">Download single parts ({parts.length})</summary>
                 <div className="mt-2 space-y-1.5">
-                  {parts.map((c) => row(`part:${c.id}`, c.name, c.size.map((v) => v.toFixed(1)).join(' × ') + ' mm, turned for printing', true, {
-                    swatch: c.color, testId: `export-part-${c.id}`, reason: c.exportable ? null : c.checks.find((k) => k.status === 'fail')?.detail ?? 'This part cannot be printed as it is.',
-                  }))}
+                  {parts.flatMap((c) => (['stl', '3mf'] as const).map((k) => row(`${k === 'stl' ? 'part' : 'part3mf'}:${c.id}`, `${c.name} (${k.toUpperCase()})`, `${findMaterial(c.materialId).name}, ${c.size.map((v) => v.toFixed(1)).join(' × ')} mm, turned for printing`, true, {
+                    swatch: c.color, testId: `export-part-${k === 'stl' ? '' : '3mf-'}${c.id}`, reason: c.exportable ? null : c.checks.find((k) => k.status === 'fail')?.detail ?? 'This part cannot be printed as it is.',
+                  })))}
                 </div>
               </details>
             )}

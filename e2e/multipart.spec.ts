@@ -26,8 +26,8 @@ test.describe('multipart', () => {
   test('Galaxy S26 Ultra, PLA: parts, views, selection, export', async ({ page }) => {
     await openStudio(page);
     await patchDesign(page, { phoneId: 'samsung-galaxy-s26-ultra', materialId: 'pla' });
-    await page.getByRole('button', { name: /Separate parts/ }).first().click();
-    await page.getByRole('switch', { name: /Print as separate parts/ }).or(page.locator('label:has-text("Print as separate parts") [role=switch]')).first().click();
+    await page.getByRole('button', { name: 'One-piece case' }).first().click();
+    await page.getByRole('dialog').getByTestId('construction-separate').click();
     await waitGeometry(page);
     const ids = await store<string[]>(page, `(s) => s.geometry.assembly.components.map((c) => c.id)`);
     expect(ids[0]).toBe('main-body');
@@ -79,17 +79,17 @@ test.describe('multipart', () => {
 
     {
       const dl = page.waitForEvent('download');
-      await page.getByRole('button', { name: /Complete case \(ZIP\)/ }).click();
+      await page.getByRole('button', { name: /separate parts \(ZIP\)/ }).click();
       const d = await dl;
       expect(d.suggestedFilename()).toMatch(/^CASEVO_Samsung_Galaxy_S26_Ultra.*\.zip$/);
       const files = unzipSync(await downloadBytes(d));
       const stls = Object.keys(files).filter((f) => f.endsWith('.stl'));
       expect(stls.length).toBe(ids.length);
-      expect(stls.sort()[0]).toMatch(/^01_Main_Case_Body_[A-Za-z0-9]+\.stl$/);
+      expect(stls.sort()[0]).toMatch(/^Printable_Parts_STL\/01_Main_Case_Body_[A-Za-z0-9]+\.stl$/);
       for (const n of ['Component_Information.txt', 'Assembly_Guide.pdf', 'manifest.json']) expect(Object.keys(files)).toContain(n);
       mkdirSync(join(__dirname, '..', 'test-results', 'e2e', 'multipart'), { recursive: true });
       for (const f of [...stls, ...Object.keys(files).filter((k) => k.endsWith('.3mf'))]) {
-        const p = join(__dirname, '..', 'test-results', 'e2e', 'multipart', f.split('/').pop()!);
+        const p = join(__dirname, '..', 'test-results', 'e2e', 'multipart', f.replace(/\//g, '__'));
         writeFileSync(p, files[f]);
         const r = validateFile(p);
         expect(r.ok, `${f}: ${r.objects?.flatMap((o) => o.problems).join(', ')}`).toBe(true);

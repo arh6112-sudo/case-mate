@@ -1,7 +1,7 @@
 /** Material per separate part on the public build (E2E_RELEASE=preview): choose, see the consequences, reload, download. */
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { downloadBytes, monitor, openCategory, openStudio, waitGeometry } from './helpers';
 
@@ -15,7 +15,7 @@ for (const kind of ['listed', 'custom'] as const) test(`materials: a ${kind} pho
   if (kind === 'custom') { await page.getByTestId('create-custom-phone').click(); await waitGeometry(page); }
   await openCategory(page, 'Material');
   const panel = page.locator('[data-panel="category"]').first();
-  await panel.getByRole('radio', { name: 'Material per part' }).click();
+  await panel.getByTestId('construction-separate').click();
   await waitGeometry(page);
   const ring = panel.getByTestId('material-main-contour');
   await expect(ring).toBeVisible();
@@ -45,12 +45,16 @@ for (const kind of ['listed', 'custom'] as const) test(`materials: a ${kind} pho
   const [f] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), b.click()]);
   const zip = unzipSync(await downloadBytes(f));
   const out = join(__dirname, '..', 'test-results', 'materials', kind); mkdirSync(out, { recursive: true });
-  for (const [n, x] of Object.entries(zip)) writeFileSync(join(out, n), x);
+  for (const [n, x] of Object.entries(zip)) { mkdirSync(dirname(join(out, n)), { recursive: true }); writeFileSync(join(out, n), x); }
   const m = JSON.parse(strFromU8(zip['manifest.json']));
   expect(m.components.map((c: { id: string; material: string }) => [c.id, c.material])).toEqual(expect.arrayContaining([['main-body', 'pla'], ['main-contour', 'tpu-95a']]));
-  expect(Object.keys(zip)).toEqual(expect.arrayContaining(['01_Main_Case_Body_PLA.stl', 'Print_Plate_PLA.3mf', 'Print_Plate_TPU95A.3mf']));
+  expect(Object.keys(zip)).toEqual(expect.arrayContaining(['Printable_Parts_STL/01_Main_Case_Body_PLA.stl', 'Printable_Parts_STL/02_Main_Camera_Contour_TPU95A.stl', 'Print_Plates/Print_Plate_PLA.3mf', 'Print_Plates/Print_Plate_TPU95A.3mf']));
   await openCategory(page, 'Material');
-  await panel.getByRole('radio', { name: 'Single material' }).click();
-  await expect.poll(async () => Object.values((await design(page)).assembly.components as Record<string, { materialId?: string }>).some((o) => o.materialId)).toBe(false);
+  // one piece and back: the chosen materials are still there
+  await panel.getByTestId('construction-one-piece').click();
+  await expect.poll(async () => (await design(page)).assembly.enabled).toBe(false);
+  await panel.getByTestId('construction-separate').click();
+  await waitGeometry(page);
+  expect((await design(page)).assembly.components['main-contour'].materialId).toBe('tpu-95a');
   expect(d.pageErrors).toEqual([]);
 });

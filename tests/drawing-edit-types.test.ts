@@ -70,7 +70,7 @@ describe('each editable dimension type drives geometry, drawing and ZIP', () => 
     const body = (d: Design) => { const p = packageFromMeshes(d, exportMeshes(w, input(d, 'final'))); return { files: p.files.length, zip: unzipSync(p.data) }; };
     const za = body(d0), zb = body(c.design!);
     expect(zb.files).toBe(za.files);
-    const bodyFile = (z: Record<string, Uint8Array>) => z[Object.keys(z).find((n) => n.startsWith('01_Main_Case_Body'))!];
+    const bodyFile = (z: Record<string, Uint8Array>) => z[Object.keys(z).find((n) => /(^One_Piece_Case|\/01_Main_Case_Body).*\.stl$/.test(n))!];
     const stl = bodyFile(zb.zip);
     expect(Buffer.from(stl).equals(Buffer.from(bodyFile(za.zip)))).toBe(false);
     expect((validateBytes(stl, 'stl') as { ok: boolean }).ok).toBe(true);

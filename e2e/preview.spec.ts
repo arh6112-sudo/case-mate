@@ -123,8 +123,8 @@ test('preview: the export center offers every released format for free; other lo
   for (const f of ['stl', '3mf', 'obj', 'glb', 'png', 'project', 'drawing-pdf', 'drawing-svg', 'drawing-dxf', 'drawing-png']) await expect(page.getByTestId(`export-${f}`).first(), f).toBeEnabled();
   await page.keyboard.press('Escape');
   await page.goto('/export');
-  await expect(page.getByTestId('package-card')).toContainText('Complete case package');
-  await expect(page.getByTestId('package-files')).toContainText('Complete_Print_Plate.3mf');
+  await expect(page.getByTestId('package-card')).toContainText('the complete case as one model');
+  await expect(page.getByTestId('package-files')).toContainText(/One_Piece_Case_\w+\.stl/);
   await expect(page.getByTestId('package-download')).toBeEnabled({ timeout: 120_000 });
   await expect(page.locator('main')).not.toContainText(/€|credit|subscription|Subscribe/i);
   await shot(page, 'export-center');
@@ -208,9 +208,9 @@ test('preview: public pages, light, dark and mobile', async ({ page }) => {
 test('preview: separate parts can be viewed, exploded, coloured and downloaded', async ({ page }) => {
   const d = monitor(page);
   await studio(page);
-  await page.getByRole('button', { name: 'Separate parts' }).first().click();
-  const panel = page.getByRole('dialog', { name: 'Separate parts' });
-  await panel.locator('label:has-text("Print as separate parts") [role=switch]').click();
+  await page.getByRole('button', { name: 'One-piece case' }).first().click();
+  const panel = page.getByRole('dialog', { name: 'Parts of the case' });
+  await panel.getByTestId('construction-separate').click();
   await waitGeometry(page);
   const parts = () => store<{ id: string; color: string }[]>(page, '(s) => s.geometry.assembly.components.map((c) => ({ id: c.id, color: c.color }))');
   const before = await parts();

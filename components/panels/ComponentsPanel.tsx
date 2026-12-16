@@ -12,12 +12,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Boxes, ChevronDown, Download, Eye, EyeOff, Focus, Lock, X } from 'lucide-react';
 import { Badge, Button, ColorField, FILAMENT_SWATCHES, IconButton, Segmented, Select, Slider, StatusDot, Toggle, cx, spring } from '@/components/glass-ui';
 import { useEditor } from '@/store/editor';
-import { editComponent, setMultipartEnabled, useAssemblyView } from '@/store/assembly';
+import { editComponent, useAssemblyView } from '@/store/assembly';
 import { getMaterials } from '@/data/registry';
 import { multipartAllowed } from '@/services/multipartAccess';
 import { useRelease } from '@/store/release';
 import { isAvailable, materialFeature } from '@/engine/release/eligibility';
 import { exportMultipart, multipartBlockers, type MultipartTarget } from '@/services/multipartExport';
+import { ConstructionChoice } from '@/components/export/ConstructionChoice';
 import { waitForCurrentGeometry } from './exportGuard';
 import { AdhesiveNote } from './AdhesiveNote';
 import type { AssemblyComponent, AttachmentMethod } from '@/types/assembly';
@@ -139,14 +140,14 @@ function Exports() {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <Button size="sm" variant="primary" disabled={dis} onClick={() => run('zip', { kind: 'zip' })} className="col-span-2"><Download size={14} />{busy === 'zip' ? 'Preparing…' : 'Complete case (ZIP)'}</Button>
-        <Button size="sm" disabled={dis} onClick={() => run('sep', { kind: '3mf', mode: 'separate' })}>3MF, laid out</Button>
-        <Button size="sm" disabled={dis} onClick={() => run('asm', { kind: '3mf', mode: 'assembled' })}>3MF, assembled</Button>
+        <Button size="sm" variant="primary" disabled={dis} onClick={() => run('zip', { kind: 'zip' })} className="col-span-2"><Download size={14} />{busy === 'zip' ? 'Preparing…' : `${geometry?.assembly?.components.length ?? ''} separate parts (ZIP)`}</Button>
+        <Button size="sm" disabled={dis} onClick={() => run('sep', { kind: '3mf', mode: 'separate' })}>Print plates (3MF)</Button>
+        <Button size="sm" disabled={dis} onClick={() => run('asm', { kind: '3mf', mode: 'assembled' })}>Assembly reference</Button>
         {sel && <Button size="sm" disabled={dis} onClick={() => run('stl', { kind: 'stl', componentId: sel.id })} className="col-span-2">STL: {sel.name}</Button>}
       </div>
       {blockers.length > 0 && <p className="text-[12px] text-[var(--color-bad)]">{blockers[0]}</p>}
       {msg && <p className="text-[12px] ink-2" role="status">{msg}</p>}
-      <p className="text-[11px] ink-3">The ZIP holds one STL per part (already turned for printing), the 3MF print plate (also packed for PrusaSlicer), component information and the assembly guide (PDF). Every colour is a named part with its own filament number.</p>
+      <p className="text-[11px] ink-3">The ZIP holds every part as its own STL and 3MF, already turned for printing. Print plates, an assembly reference, the parts list and the guide are in folders of their own.</p>
     </div>
   );
 }
@@ -169,7 +170,7 @@ export function ComponentsPanel() {
         <button onClick={() => setOpen(!open)} aria-expanded={open}
           className="glass mx-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium">
           <Boxes size={14} />
-          {enabled ? `${a?.components.length ?? '…'} parts` : 'Separate parts'}
+          {enabled ? `${a?.components.length ?? '…'} parts` : 'One-piece case'}
           {enabled && a && !a.valid && <StatusDot status="fail" />}
           <ChevronDown size={14} className={cx('transition-transform', open && 'rotate-180')} />
         </button>
@@ -177,15 +178,15 @@ export function ComponentsPanel() {
         {typeof document !== 'undefined' && createPortal(<AnimatePresence>
           {open && (
             <motion.div initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 8, opacity: 0 }} transition={spring}
-              className="scroll-thin fixed inset-x-3 bottom-3 z-40 max-h-[46dvh] space-y-3 overflow-y-auto rounded-[var(--radius-glass)] border border-[var(--glass-border)] bg-[var(--bg-1)] p-4 shadow-xl lg:bottom-[64px] lg:left-auto lg:right-3 lg:top-[76px] lg:max-h-none lg:w-[310px]" role="dialog" aria-label="Separate parts">
+              className="scroll-thin fixed inset-x-3 bottom-3 z-40 max-h-[46dvh] space-y-3 overflow-y-auto rounded-[var(--radius-glass)] border border-[var(--glass-border)] bg-[var(--bg-1)] p-4 shadow-xl lg:bottom-[64px] lg:left-auto lg:right-3 lg:top-[76px] lg:max-h-none lg:w-[310px]" role="dialog" aria-label="Parts of the case">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] font-semibold">Separate parts</h2>
-                  <p className="text-[12px] ink-3">Print the camera contours as their own parts, in their own colour or material.</p>
+                  <h2 className="text-[15px] font-semibold">Parts of the case</h2>
+                  <p className="text-[12px] ink-3">Choose whether the case is one model or several parts with their own colour and material.</p>
                 </div>
                 <IconButton label="Close parts panel" onClick={() => setOpen(false)}><X size={16} /></IconButton>
               </div>
-              <Toggle label="Print as separate parts" checked={enabled} onChange={setMultipartEnabled} hint="Off: the case is one piece, as before." />
+              <ConstructionChoice />
               {enabled && (
                 <>
                   <Segmented value={view.exploded ? 'exploded' : 'assembled'} onChange={(v) => view.set({ exploded: v === 'exploded' })} options={[{ value: 'assembled', label: 'Assembled' }, { value: 'exploded', label: 'Exploded' }]} />

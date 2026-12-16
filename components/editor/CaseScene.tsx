@@ -530,7 +530,7 @@ function SceneContent(props: Props) {
   const asmView = useAssemblyView();
   const assembly = partsOverride ? undefined : result?.assembly;
   const multiExploded = !!assembly && asmView.exploded;
-  const explodeZ = multiExploded ? phone.body.thickness + 48 : view.exploded ? phone.body.thickness + 26 : 0;
+  const explodeZ = multiExploded ? phone.body.thickness + 48 : view.exploded && !assembly ? phone.body.thickness + 26 : 0;
   const parts = partsOverride ?? result?.parts ?? [];
   const compOf = (p: Part) => (!assembly || !p.printable ? null : p.componentId ?? 'main-body');
   const asmOf = (p: Part): PartAssembly | undefined => {

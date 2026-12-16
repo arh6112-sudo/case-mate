@@ -77,7 +77,10 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
     describe(build.combined, { id: 'main-body', type: 'main-body', name: 'Main case body', openingIds: [], hardwareIds: [], color: input.design.appearance.primary, attachment: null, tolerance: null, materialId: input.material.id }, input.material.family, []),
     ...plan.components.map((c) => describe(c.m, { id: c.id, type: c.type, name: c.name, openingIds: c.openingIds, hardwareIds: c.hardwareIds, color: c.color, attachment: c.attachment, tolerance: c.tolerance, width: c.width, height: c.height, materialId: c.material.id }, c.material.family, others(c.m))),
   ];
-  return { components, unavailable: plan.unavailable, notes: plan.notes, valid: components.every((c) => c.exportable) };
+  // a flash on the camera island is protected by the main contour; say so, because people look for a part of its own
+  const inMain = build.camera.components.some((h) => h.kind === 'flash' && plan.components.some((c) => c.type === 'main-contour' && c.hardwareIds.includes(h.id)));
+  const notes = inMain ? [...plan.notes, 'The flash sits inside the main camera contour, which goes around both. There is no separate flash contour on this phone.'] : plan.notes;
+  return { components, unavailable: plan.unavailable, notes, valid: components.every((c) => c.exportable) };
 }
 
 /**

@@ -107,8 +107,9 @@ test('launch: a multi-part case leaves as one ZIP and counts once', async ({ pag
   const dir = join(__dirname, '..', 'test-results', 'package');
   mkdirSync(dir, { recursive: true });
   for (const f of Object.keys(files).filter((k) => /\.(stl|3mf)$/.test(k))) {
-    writeFileSync(join(dir, f), files[f]);
-    const r = validateFile(join(dir, f));
+    const p = join(dir, f.replace(/\//g, '__'));
+    writeFileSync(p, files[f]);
+    const r = validateFile(p);
     expect(r.ok, `${f}: ${r.objects?.flatMap((o) => o.problems).join(', ')}`).toBe(true);
   }
   await expect.poll(() => m.calls.filter((c) => c.fn === 'complete_export').length).toBe(1);

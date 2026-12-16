@@ -98,7 +98,7 @@ test('exports: one-piece case, every format, without an account', async ({ page 
   const zip = await get(page, 'package-download', 'one-piece');
   const files = unzipSync(zip.bytes);
   expect(Object.keys(files).every((n) => !n.includes('..') && !n.startsWith('/'))).toBe(true);
-  expect(Object.keys(files)).toEqual(expect.arrayContaining(['Complete_Print_Plate.3mf', 'Component_Information.txt', 'Assembly_Guide.pdf']));
+  expect(Object.keys(files)).toEqual(expect.arrayContaining([expect.stringMatching(/^One_Piece_Case_\w+\.3mf$/), 'Component_Information.txt', 'Assembly_Guide.pdf']));
 
   // the project file restores the same design in a fresh browser
   const project = await get(page, 'export-project', 'one-piece');
@@ -130,7 +130,7 @@ test('exports: separate parts as ZIP, 3MF, STL per part, OBJ and GLB', async ({ 
   const files = unzipSync(zip.bytes);
   expect(Object.keys(files).sort()).toEqual([...announced].sort());
   expect(Object.keys(files).filter((n) => n.endsWith('.stl'))).toHaveLength(parts.length);
-  for (const n of Object.keys(files).filter((x) => /\.(stl|3mf)$/.test(x))) { const p = join(OUT, 'multipart', n); writeFileSync(p, files[n]); solid(p); }
+  for (const n of Object.keys(files).filter((x) => /\.(stl|3mf)$/.test(x))) { const p = join(OUT, 'multipart', n.replace(/\//g, '__')); writeFileSync(p, files[n]); solid(p); }
   expect(strFromU8(files['Component_Information.txt']).toLowerCase()).toContain('#ff3300');
 
   expect(solid((await get(page, 'export-3mf-assembled', 'multipart')).path).objects.length).toBeGreaterThanOrEqual(parts.length);
@@ -139,7 +139,7 @@ test('exports: separate parts as ZIP, 3MF, STL per part, OBJ and GLB', async ({ 
   else expect(Object.keys(unzipSync(plates.bytes)).every((n) => n.endsWith('.3mf'))).toBe(true);
 
   await page.getByTestId('export-parts').filter({ visible: true }).first().locator('summary').click();
-  for (const p of parts) solid((await get(page, `export-part-${p.id}`, 'multipart')).path);
+  for (const p of parts) for (const k of ['', '3mf-']) expect(solid((await get(page, `export-part-${k}${p.id}`, 'multipart')).path).objects.length).toBeGreaterThan(0);
   const obj = unzipSync((await get(page, 'export-obj', 'multipart')).bytes);
   expect(Object.keys(obj).filter((n) => n.endsWith('.obj'))).toHaveLength(parts.length + 1); // the whole case and every part
   expect(checkGLB((await get(page, 'export-glb', 'multipart')).bytes).nodes.length).toBeGreaterThanOrEqual(parts.length);
