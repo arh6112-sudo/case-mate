@@ -11,7 +11,9 @@ import { join } from 'node:path';
 import { monitor, openCategory, openStudio, patchDesign, store, waitGeometry } from './helpers';
 
 const SHOTS = process.env.CONTOUR_SHOTS;
-test.skip(process.env.E2E_RELEASE !== 'preview' && !SHOTS, 'needs E2E_RELEASE=preview and a build without a release override');
+/** every phone and material unlocked: NEXT_PUBLIC_RELEASE_STAGE=internal build, E2E_RELEASE=internal, -g glue */
+const INTERNAL = process.env.E2E_RELEASE === 'internal';
+test.skip(process.env.E2E_RELEASE !== 'preview' && !INTERNAL && !SHOTS, 'needs E2E_RELEASE=preview and a build without a release override');
 test.setTimeout(45 * 60_000);
 
 const PUBLIC = ['apple-iphone-17-pro-max', 'apple-iphone-17-pro', 'apple-iphone-17', 'apple-iphone-air', 'apple-iphone-16-pro-max', 'apple-iphone-16-pro',
@@ -52,10 +54,12 @@ test('glue: said in the parts panel and in the export window, only when the case
   test.skip(!!SHOTS);
   await openStudio(page, { advanced: false });
   const note = page.getByTestId('adhesive-note').filter({ visible: true });
-  for (const [phoneId, materialId, needed] of [['apple-iphone-15', 'pla', true], ['apple-iphone-15', 'tpu-95a', false], ['samsung-galaxy-s26-ultra', 'pla', false]] as const) {
+  for (const [phoneId, materialId, needed] of [['apple-iphone-15', 'pla', true], ['apple-iphone-15', 'tpu-95a', false], ['samsung-galaxy-s26-ultra', 'pla', false],
+    // known limit, docs/RING-JOINTS.md; neither phone is in the public list yet
+    ...(INTERNAL ? [['samsung-galaxy-s26-plus', 'petg', false], ['samsung-galaxy-s26-plus', 'pa', true], ['apple-iphone-12', 'pa', true]] as const : [])] as const) {
     await patchDesign(page, { phoneId, materialId, assembly: PARTS });
     await page.getByRole('button', { name: /^\d+ parts$/ }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Separate parts' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Parts of the case' })).toBeVisible();
     await expect(note).toHaveCount(needed ? 1 : 0);
     if (needed) { await expect(note).toContainText('You need glue for this case'); mkdirSync(join(__dirname, '..', 'test-results', 'contour'), { recursive: true }); await page.screenshot({ path: join(__dirname, '..', 'test-results', 'contour', 'glue-parts.png') }); }
     await page.getByRole('button', { name: 'Close parts panel' }).click();

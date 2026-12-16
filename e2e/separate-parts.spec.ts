@@ -85,3 +85,42 @@ for (const kind of ['listed', 'custom', 'three'] as const) test(`separate parts:
   await expect(page.getByRole('button', { name: 'Lift the phone out' })).toBeVisible();
   expect(diag.pageErrors).toEqual([]);
 });
+
+test('separate parts: own phone with a second, oval, turned island; every contour in its own material', async ({ page }) => {
+  const diag = monitor(page);
+  await open(page);
+  await visible(page, 'create-custom-phone').click();
+  await page.getByTestId('add-island').click();
+  await page.getByTestId('island-2-shape').selectOption({ label: 'Ellipse' });
+  for (const [id, v] of [['island-2-height', '16'], ['island-2-turn', '25'], ['island-turn', '-8']]) { await page.getByTestId(id).fill(v); await page.getByTestId(id).press('Enter'); }
+  await openCategory(page, 'Export');
+  const one = await download(page, 'islands-one-piece');
+  expect(one.manifest.construction).toBe('one-piece');
+  await visible(page, 'construction-separate').click();
+  await expect(visible(page, 'package-card')).toContainText(/[3-9] parts, each as its own file/, { timeout: 120_000 });
+  await openCategory(page, 'Material');
+  for (const [id, m] of [['material-main-contour', 'PETG'], ['material-contour-module-2', 'PLA']]) await visible(page, id).getByRole('combobox', { name: 'Material' }).selectOption({ label: m });
+  await openCategory(page, 'Export');
+  await expect(visible(page, 'package-parts')).toContainText('PLA', { timeout: 120_000 });
+  const sep = await download(page, 'islands-separate');
+  const part = (id: string) => sep.manifest.components.find((c: { id: string }) => c.id === id);
+  expect([part('body')?.material ?? sep.manifest.components[0].material, part('main-contour').material, part('contour-module-2').material]).toEqual(['tpu-95a', 'petg', 'pla']);
+  for (const id of ['main-contour', 'contour-module-2']) for (const n of [part(id).file, part(id).file3mf]) expect(sep.files[n], n).toBeTruthy();
+  // the turned oval ring: 25 degrees make its box higher than the 16 mm island with its rim
+  expect(part('contour-module-2').size[1]).toBeGreaterThan(18);
+  await page.screenshot({ path: join(OUT, 'islands-export-center.png') });
+  expect(diag.pageErrors).toEqual([]);
+});
+
+test('own phone without an island: a lens can be put anywhere on the back', async ({ page }) => {
+  const diag = monitor(page);
+  await open(page);
+  await visible(page, 'create-custom-phone').click();
+  await page.getByRole('radio', { name: 'Single lenses' }).click();
+  await page.getByTestId('part-0-x').fill('58'); await page.getByTestId('part-0-x').press('Enter');
+  await expect(page.getByTestId('custom-phone-panel').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('part-0-x')).toHaveValue(/^58/);
+  await openCategory(page, 'Export');
+  expect((await download(page, 'lenses-one-piece')).manifest.construction).toBe('one-piece');
+  expect(diag.pageErrors).toEqual([]);
+});

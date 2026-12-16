@@ -13,6 +13,6 @@ export function adhesiveNotice(components: readonly Pick<AssemblyComponent, 'nam
   return {
     parts,
     title: 'You need glue for this case',
-    text: `${list(parts)} ${one ? 'has' : 'have'} to be glued in; without glue ${one ? 'it falls' : 'they fall'} out. Glue is not part of the download. To avoid it, switch off separate parts: the camera contour is then printed as part of the case.`,
+    text: `${list(parts)} ${one ? 'has' : 'have'} to be glued in; without glue ${one ? 'it falls' : 'they fall'} out. Glue is not part of the download. To avoid it, choose One-piece case: the camera contour is then printed as part of the case.`,
   };
 }
