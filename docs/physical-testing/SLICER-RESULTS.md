@@ -45,3 +45,16 @@ Seven example packages were generated again with the corrected contours; iPhone 
 
 Run by command line; the toolpaths were checked by a script, not by eye. Not repeated in Bambu Studio. Nothing was printed. On the three new packages the contour
 goes in from outside: glued in PLA and PETG, snapped in TPU.
+
+## Bambu Studio by command line, and the ring joint kit
+
+2026-12-16, Bambu Studio 2.9.2, X1 Carbon profile. Earlier runs failed with error −100; with one filament profile the command line works.
+
+| Files | Result |
+|---|---|
+| 10 pieces of the [ring joint kit](../RING-JOINTS.md) | 10 of 10 sliced |
+| Parts of three packages (iPhone 15, iPhone 16 Pro, Galaxy S26 Ultra) as STL | 6 of 6 sliced |
+| Print plate 3MF of the iPhone 15 package | opens and slices with one filament profile. With two or three profiles the command line crashes; in the program's window several filaments work, see [SLICERS.md](../SLICERS.md) |
+| Cura | not installed on this computer, not tested |
+
+PrusaSlicer 2.8.1 sliced the hook and plate sets (J1 and J3) at 0.1 and 0.2 mm layers and the press fit set (J2) at 0.1 mm, all without a warning. Nothing was printed.
