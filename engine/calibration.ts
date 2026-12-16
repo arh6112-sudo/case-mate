@@ -39,10 +39,12 @@ export function variantLabel(kind: CalibrationKind, offset: number, i: number) {
   return `${CALIBRATION_INFO[kind].label} #${i + 1} (${offset >= 0 ? '+' : ''}${offset.toFixed(2)} mm)`;
 }
 
-function withOffset(design: Design, off: number): Design {
+function withOffset(design: Design, off: number, kind: CalibrationKind): Design {
   const f = design.fit ?? DEFAULT_FIT;
   // an open back would cut the pieces apart; it has no influence on the fit
   if (design.style === 'bumper' || design.style === 'lattice') design = { ...design, style: 'slim' };
+  // the slice across the phone needs both walls whole: the removal slot and the finger notch do not change the clearance
+  if (kind === 'width') design = { ...design, construction: { ...design.construction, retention: undefined, relief: { ...design.construction.relief, position: 'none', notch: false } } };
   // coupons test fit only: decorative layers, patterns and textures are left out (faster to print, nothing to confuse the fit)
   return { ...design, layers: [], params: { ...design.params, pattern: 'none', texture: 'none' }, fit: { ...f, clearanceX: f.clearanceX + off, clearanceY: f.clearanceY + off, clearanceZ: f.clearanceZ + off } };
 }
@@ -103,7 +105,7 @@ function buildPieces(wasm: Wasm, input: EngineInput, req: CalibrationRequest, qu
   const q = QUALITY[quality];
   const offsets = req.offsets.slice(0, 7);
   const built = offsets.map((off) => {
-    const design = withOffset(input.design, off);
+    const design = withOffset(input.design, off, req.kind);
     const { resolved, dims } = resolveConstruction(design, input.phone, input.material);
     const b = buildCase(wasm, q, design, input.phone, dims, resolved, input.fonts, quality);
     return { off, dims, m: b.combined };

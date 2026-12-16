@@ -29,6 +29,10 @@ export function PartMaterials() {
   const printer = findPrinter(design.printerId);
   const body = findMaterial(design.materialId);
   const offered = getMaterials().filter((m) => isAvailable(materialFeature(m.id), release));
+  /** one material for everything; the parts stay separate and keep their colours */
+  const applyToAll = (materialId: string) => update((d) => ({
+    ...d, materialId, ...(d.assembly ? { assembly: { ...d.assembly, components: Object.fromEntries(Object.entries(d.assembly.components).map(([id, { materialId: _m, ...o }]) => [id, o])) } } : {}),
+  }));
   const setMode = (v: 'single' | 'parts') => {
     if (v === 'parts') { setMultipartEnabled(true); return; }
     // one material again: the parts and their colours stay
@@ -43,6 +47,9 @@ export function PartMaterials() {
       {enabled && !parts.length && <p className="text-[12px] ink-3">{working ? 'Generating the parts…' : 'This case has no separate parts.'}</p>}
       {enabled && parts.length > 0 && (
         <div className="space-y-2" data-testid="part-materials">
+          <Select label="Use one material for all parts" value={parts.every((c) => c.materialId === design.materialId) ? design.materialId : ''} onChange={(id) => id && applyToAll(id)}
+            options={[...(parts.every((c) => c.materialId === design.materialId) ? [] : [{ value: '', label: 'Different materials' }]), ...offered.map((x) => ({ value: x.id, label: x.name }))]} />
+          <p className="text-[11.5px] ink-3">The colours of the parts do not change.</p>
           {parts.map((c) => {
             const m = findMaterial(c.materialId), main = c.type === 'main-body', t = printSettings(m, printer, c);
             const pair = c.attachment ? checkPair(body, m, c.attachment.method) : null;
