@@ -97,3 +97,53 @@ test('custom phone: create, edit, refuse impossible values, undo, save, reload a
   expect([s.phone, s.shell]).toEqual([undefined, undefined]);
   expect(d.pageErrors).toEqual([]);
 });
+
+test('custom phone: a photo measures nothing before it is calibrated, then gives an estimate that can be taken over', async ({ page }) => {
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await page.getByTestId('open-photos').click();
+  // a drawn "photo": 1000 px wide, the phone is 740 px (74 mm) wide
+  const png = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 1000; c.height = 1700; const g = c.getContext('2d')!;
+    g.fillStyle = '#ddd'; g.fillRect(0, 0, 1000, 1700); g.fillStyle = '#222'; g.fillRect(130, 75, 740, 1550); g.fillStyle = '#777'; g.fillRect(170, 115, 360, 300);
+    const b = new Uint8Array(await (await new Promise<Blob>((ok) => c.toBlob((x) => ok(x!), 'image/png'))).arrayBuffer());
+    return Array.from(b);
+  });
+  await page.getByTestId('photo-file').setInputFiles({ name: 'rear.png', mimeType: 'image/png', buffer: Buffer.from(png) });
+  const box = page.getByTestId('photo-canvas');
+  await expect(box).toBeVisible();
+  await expect(page.getByRole('radio', { name: '2. Measure' })).toBeDisabled();
+  const at = async (x: number, y: number) => {
+    const p = await box.evaluate((e, [px, py]) => { const q = new DOMPoint(px, py).matrixTransform((e as unknown as SVGSVGElement).getScreenCTM()!); return [q.x, q.y]; }, [x, y]);
+    await page.mouse.click(p[0], p[1]);
+  };
+  await at(130, 800); await at(870, 800);
+  await page.getByTestId('photo-known').fill('74');
+  await page.getByTestId('photo-calibrate').click();
+  await at(170, 265); await at(530, 265);
+  await expect(page.getByTestId('photo-result')).toContainText(/About 3[56]\.\d mm/);
+  const before = (await design(page)).phone.camera.width;
+  expect(before).toBe(32); // measuring alone changes nothing
+  await page.getByTestId('photo-target').selectOption({ label: 'Camera island width' });
+  await page.getByTestId('photo-apply').click();
+  await expect(page.getByTestId('photo-message')).toContainText('Check it with callipers');
+  expect((await design(page)).phone.camera.width).toBeGreaterThan(35);
+  await shot(page, 'photos');
+});
+
+test('fit tests: small pieces of a custom phone case can be downloaded', async ({ page }) => {
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await page.getByTestId('open-fit-tests').click();
+  const panel = page.locator('[data-panel="category"]').first();
+  for (const what of ['corner', 'width', 'lip', 'camera', 'buttons', 'port']) {
+    await panel.getByRole('combobox', { name: 'What to test' }).selectOption(what);
+    const b = panel.getByRole('button', { name: /^STL/ });
+    const [f] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), b.click()]);
+    mkdirSync(OUT, { recursive: true });
+    const path = join(OUT, f.suggestedFilename());
+    writeFileSync(path, await downloadBytes(f));
+    expect(validateFile(path).ok, what).toBe(true);
+  }
+  await shot(page, 'fit-tests');
+});

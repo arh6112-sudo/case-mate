@@ -419,3 +419,61 @@ test('accounts: the way to the sign-in page, from the website, the studio and a 
   await expect(page.getByTestId('auth-form')).toBeVisible();
   expect(d.pageErrors).toEqual([]);
 });
+
+test('accounts: my phones: saved privately, the same on another device, moved from a guest browser, gone after signing out', async ({ browser }) => {
+  await startServer();
+  await account('anna@example.com'); await account('ben@example.com');
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await prepare(page);
+  const studio = async (p: Page) => { await p.goto('/studio?debug'); await waitGeometry(p); };
+  const list = (p: Page) => p.getByTestId('my-phone').filter({ visible: true });
+  // a guest keeps a phone in this browser
+  await studio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await page.getByTestId('custom-model').fill('Guest phone');
+  await page.getByTestId('keep-phone').click();
+  await expect(page.getByText('in this browser')).toBeVisible();
+  // the owner signs in and moves it to the account
+  await signIn(page, 'anna@example.com');
+  await studio(page);
+  const back = page.getByTestId('leave-custom');
+  if (await back.isVisible().catch(() => false)) await back.click();
+  await expect(list(page)).toHaveCount(1);
+  await page.getByTestId('move-phones').click();
+  await expect(list(page).first()).toHaveAttribute('data-place', 'account');
+  expect(await page.evaluate(() => localStorage.getItem('casestudio.custom.phones'))).toBe('[]');
+  await page.getByRole('button', { name: 'Duplicate Guest phone' }).click();
+  await expect(list(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Rename Guest phone', exact: true }).click();
+  await page.getByTestId('ask-dialog').getByRole('textbox').fill('Work phone');
+  await page.getByTestId('ask-dialog').getByRole('button', { name: 'Rename' }).click();
+  await expect(list(page).filter({ hasText: 'Work phone' })).toHaveCount(1);
+  expect(await sql(`select count(*)::int n, count(distinct user_id)::int u from public.custom_phones`)).toEqual([{ n: 2, u: 1 }]);
+  // another device of the same person
+  const other = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const p2 = await other.newPage();
+  await prepare(p2); await signIn(p2, 'anna@example.com'); await studio(p2);
+  await expect(list(p2)).toHaveCount(2);
+  await list(p2).filter({ hasText: 'Work phone' }).getByRole('button').first().click();
+  await expect(p2.getByTestId('custom-phone-panel')).toBeVisible();
+  await p2.getByTestId('leave-custom').click();
+  await p2.getByRole('button', { name: 'Delete Guest phone copy' }).click();
+  await p2.getByTestId('ask-dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(list(p2)).toHaveCount(1);
+  // somebody else sees nothing of it
+  const stranger = await browser.newContext();
+  const p3 = await stranger.newPage();
+  await prepare(p3); await signIn(p3, 'ben@example.com'); await studio(p3);
+  await expect(p3.getByTestId('create-custom-phone').filter({ visible: true }).first()).toBeVisible();
+  await p3.waitForTimeout(1500);
+  await expect(p3.getByTestId('my-phone')).toHaveCount(0);
+  // nothing private stays in the browser after signing out
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Sign out' }).first().click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await studio(page);
+  await expect(page.getByTestId('my-phone')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Work phone');
+  for (const c of [ctx, other, stranger]) await c.close();
+});
