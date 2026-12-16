@@ -21,7 +21,7 @@ import { requestExportAccess, type ExportPermit } from '@/store/paywall';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { DENSITY } from '@/engine/cost';
 import { assertClosed, component3MF, componentFile, componentSTL, layoutPlates, multipart3MF } from '@/engine/export/multipart';
-import { buildPackage, onePieceAssembly, packageName, planFromComponents, type Construction, type PackageFile, type PackageInfo } from '@/engine/export/package';
+import { buildPackage, onePieceAssembly, packageName, packageProblem, planFromComponents, type Construction, type PackageFile, type PackageInfo } from '@/engine/export/package';
 
 export type MultipartTarget = { kind: 'stl' | 'part-3mf'; componentId: string } | { kind: '3mf'; mode: 'assembled' | 'separate' } | { kind: 'zip' };
 
@@ -156,6 +156,8 @@ export function multipartBlockers(design: Design, geometry: EngineResult | null)
   if (!geometry?.assembly) return ['The parts have not been generated yet.'];
   const out = exportBlockers(geometry);
   for (const c of geometry.assembly.components) if (!c.exportable) out.push(`${c.name}: ${c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') || 'not exportable'}`);
+  // only a body is left: that file would be the whole case under the wrong name
+  if (!out.length) { const p = packageProblem(geometry.assembly.components, 'separate-parts', geometry.assembly.unavailable); if (p) out.push(p); }
   return out;
 }
 
@@ -220,7 +222,8 @@ export function buildMultipartFiles(design: Design, a: AssemblyExport, target: E
       : [{ name: `${stem}.3mf`, type: 'model/3mf', data: component3MF(a, c, { title: `${c.name}, ${title}`, bed: bed ?? undefined, materialName }) }];
   }
   const parts = a;
-  if (!a.components.every((c) => c.exportable)) throw new MultipartExportError('Not exported: one of the parts does not pass its checks.');
+  const problem = packageProblem(a.components, 'separate-parts', a.unavailable);
+  if (problem) throw new MultipartExportError(problem);
   closed(parts.components);
   if (target.mode === 'assembled') return [{ name: `${base}__assembly-reference.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'assembled', bed: bed ?? undefined, materialName }) }];
   const plates = layoutPlates(parts, bed ?? undefined);

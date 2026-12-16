@@ -7,7 +7,7 @@ import { to3MF } from '@/engine/export/threemf';
 import { toOBJ } from '@/engine/export/obj';
 import { toGLB } from '@/engine/export/glb';
 import { fileProblem } from '@/engine/export/verify';
-import { FOLDER, partFileNames } from '@/engine/export/package';
+import { FOLDER, packageProblem, partFileNames } from '@/engine/export/package';
 import { findMaterial } from '@/data/registry';
 import { assertClosed, assertMeshClosed } from '@/engine/export/multipart';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
@@ -65,7 +65,8 @@ export function buildOBJ(design: Design, meshes: Awaited<ReturnType<typeof expor
   const parts = design.assembly?.enabled ? meshes.assembly?.components : null;
   if (design.assembly?.enabled && !parts?.length) throw new Error('The parts could not be generated.');
   if (parts) {
-    if (!parts.every((c) => c.exportable)) throw new Error('Not exported: one of the parts does not pass its checks.');
+    const problem = packageProblem(parts, 'separate-parts', meshes.assembly?.unavailable);
+    if (problem) throw new Error(problem);
     assertClosed(parts);
     const groupsOf = (c: (typeof parts)[number]) => c.volumes.map((v, i) => ({ color: v.color, name: c.volumes.length > 1 ? `${c.name} ${i + 1}` : c.name, mesh: v.mesh }));
     const names = partFileNames(parts, (id) => findMaterial(id).name);

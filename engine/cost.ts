@@ -48,8 +48,9 @@ export interface CostBreakdown {
   timeUnknown: boolean;
 }
 
-export function estimateCost(volumeMm3: number, family: string, a: CostAssumptions): CostBreakdown {
-  const density = DENSITY[family] ?? DENSITY.CUSTOM; // g/cm³
+/** `partsGrams`: solid mass of a case of several parts, each in its own material; without it the whole volume is `family`. */
+export function estimateCost(volumeMm3: number, family: string, a: CostAssumptions, partsGrams?: number): CostBreakdown {
+  const density = partsGrams && volumeMm3 > 0 ? partsGrams / (volumeMm3 / 1000) : DENSITY[family] ?? DENSITY.CUSTOM; // g/cm³
   const solidGrams = (volumeMm3 / 1000) * density;
   const grams = a.slicerGrams && a.slicerGrams > 0 ? a.slicerGrams : solidGrams;
   const area = Math.PI * (a.filamentDiameter / 2) ** 2; // mm²

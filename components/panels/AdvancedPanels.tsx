@@ -515,7 +515,7 @@ export function CostSection() {
   useEffect(() => setA(readCost()), []);
   const set = (v: Partial<CostAssumptions>) => { const next = { ...a, ...v }; setA(next); try { localStorage.setItem(COST_KEY, JSON.stringify(next)); } catch { /* ignore */ } };
   if (!g) return null;
-  const c = estimateCost(g.stats.volume, material.family, a);
+  const c = estimateCost(g.stats.volume, material.family, a, g.assembly ? g.stats.massGrams : undefined);
   const money = (v: number | null) => (v === null ? '—' : `${v.toFixed(2)} ${a.currency}`);
   const num = (label: string, value: number | null, key: keyof CostAssumptions, stepv = 0.01, placeholder = '') => (
     <label className="flex items-center justify-between gap-2 text-[12px] ink-2">{label}
