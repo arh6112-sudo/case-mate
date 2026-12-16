@@ -102,8 +102,8 @@ describe('multipart exports', () => {
     const m = exportMeshes(wasm, input(d, 'final'));
     expect(m.assembly).toBeUndefined();
     const files = checkPackage(d, m, generate(wasm, input(d)), null);
-    expect(files.filter((f) => f.endsWith('.stl'))).toEqual(['01_Main_Case_Body.stl']);
-    expect(files).not.toContain('Assembled_Reference.3mf');
+    expect(files.filter((f) => f.endsWith('.stl'))).toEqual(['One_Piece_Case_TPU95A.stl']);
+    expect(files).toEqual(['Assembly_Guide.pdf', 'Component_Information.txt', 'One_Piece_Case_TPU95A.3mf', 'One_Piece_Case_TPU95A.stl', 'manifest.json']);
   }, 180000);
 });
 
@@ -118,11 +118,11 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
   const names = Object.keys(zip).sort();
   expect(names).toEqual(plan.files.map((f) => f.name).sort());
   const stls = names.filter((n) => n.endsWith('.stl'));
-  const parts = a ? a.components.filter((c) => c.exportable) : [{ id: 'main-body', name: 'Main case body', size: meshBounds(m.combined).size, volume: 0 }];
+  const parts = a ? a.components.filter((c) => c.exportable) : [{ id: 'main-body', name: 'One-piece case', size: meshBounds(m.combined).size, volume: 0 }];
   expect(stls.length).toBe(parts.length);
   expect(new Set(stls).size).toBe(stls.length);
-  stls.forEach((n, i) => expect(n.startsWith(String(i + 1).padStart(2, '0') + '_')).toBe(true));
-  expect(stls[0]).toMatch(/^01_Main_Case_Body(_[A-Za-z0-9]+)?\.stl$/); // several parts: with the material
+  if (a) stls.forEach((n, i) => expect(n.startsWith(`Printable_Parts_STL/${String(i + 1).padStart(2, '0')}_`)).toBe(true));
+  if (a) expect(stls[0]).toMatch(/^Printable_Parts_STL\/01_Main_Case_Body_[A-Za-z0-9]+\.stl$/);
   const manifest = JSON.parse(strFromU8(zip['manifest.json']));
   expect(manifest.units).toBe('mm');
   expect(manifest.physicallyTested).toBe(false);
@@ -135,7 +135,7 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
     expect(r.objects[0].components, `${file} has disconnected fragments`).toBe(1);
     r.objects[0].bbox.size.forEach((v, k) => expect(Math.abs(v - c.size[k]), `${file} size ${k}`).toBeLessThan(0.05));
   }
-  const plates = names.filter((n) => n.startsWith('Complete_Print_Plate'));
+  const plates = names.filter((n) => n.startsWith(a ? 'Print_Plates/' : 'One_Piece_Case') && n.endsWith('.3mf'));
   expect(plates.length).toBeGreaterThan(0);
   const objs = plates.flatMap((n) => (validateBytes(zip[n], '3mf') as FileReport).objects);
   // every part is on a plate under its own name (a multi-colour body is several volumes of one object)

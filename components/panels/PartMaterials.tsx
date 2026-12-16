@@ -4,15 +4,16 @@
  * built for this phone. Writes the same overrides as the parts panel (design.assembly.components), so there is one system.
  */
 import { AlertTriangle, Printer } from 'lucide-react';
-import { Badge, Button, ColorField, FILAMENT_SWATCHES, Section, Segmented, Select, cx } from '@/components/glass-ui';
+import { Badge, Button, ColorField, FILAMENT_SWATCHES, Section, Select, cx } from '@/components/glass-ui';
 import { useEditor } from '@/store/editor';
-import { editComponent, setMultipartEnabled, useAssemblyView } from '@/store/assembly';
+import { editComponent, useAssemblyView } from '@/store/assembly';
 import { findMaterial, findPrinter, getMaterials } from '@/data/registry';
 import { isAvailable, materialFeature } from '@/engine/release/eligibility';
 import { useRelease } from '@/store/release';
 import { multipartAllowed } from '@/services/multipartAccess';
 import { checkPair, PAIR_LABEL, type PairLevel } from '@/engine/assembly/compatibility';
 import { printerIssues, printJobs, printSettings } from '@/engine/export/printPlan';
+import { ConstructionChoice } from '@/components/export/ConstructionChoice';
 import { Note } from './controls';
 
 const TONE: Record<PairLevel, 'ok' | 'neutral' | 'warn' | 'bad'> = { tested: 'ok', computed: 'neutral', experimental: 'warn', unsupported: 'bad' };
@@ -33,23 +34,17 @@ export function PartMaterials() {
   const applyToAll = (materialId: string) => update((d) => ({
     ...d, materialId, ...(d.assembly ? { assembly: { ...d.assembly, components: Object.fromEntries(Object.entries(d.assembly.components).map(([id, { materialId: _m, ...o }]) => [id, o])) } } : {}),
   }));
-  const setMode = (v: 'single' | 'parts') => {
-    if (v === 'parts') { setMultipartEnabled(true); return; }
-    // one material again: the parts and their colours stay
-    update((d) => (d.assembly ? { ...d, assembly: { ...d.assembly, components: Object.fromEntries(Object.entries(d.assembly.components).map(([id, { materialId: _m, ...o }]) => [id, o])) } } : d));
-    if (!Object.values(design.assembly?.components ?? {}).some((o) => o.materialId)) setMultipartEnabled(false);
-  };
   const parts = enabled ? assembly?.components ?? [] : [];
   const jobs = parts.length > 1 ? printJobs(parts.map((c) => ({ id: c.id, name: c.name, color: c.color, materialId: c.materialId })), findMaterial, printer) : null;
   return (
     <Section title="Parts and materials">
-      <Segmented label="Material mode" hideLabel value={enabled ? 'parts' : 'single'} onChange={setMode} options={[{ value: 'single', label: 'Single material' }, { value: 'parts', label: 'Material per part' }]} />
+      <ConstructionChoice />
       {enabled && !parts.length && <p className="text-[12px] ink-3">{working ? 'Generating the parts…' : 'This case has no separate parts.'}</p>}
       {enabled && parts.length > 0 && (
         <div className="space-y-2" data-testid="part-materials">
           <Select label="Use one material for all parts" value={parts.every((c) => c.materialId === design.materialId) ? design.materialId : ''} onChange={(id) => id && applyToAll(id)}
             options={[...(parts.every((c) => c.materialId === design.materialId) ? [] : [{ value: '', label: 'Different materials' }]), ...offered.map((x) => ({ value: x.id, label: x.name }))]} />
-          <p className="text-[11.5px] ink-3">The colours of the parts do not change.</p>
+          <p className="text-[11.5px] ink-3">The colours do not change, and every part keeps its own file.</p>
           {parts.map((c) => {
             const m = findMaterial(c.materialId), main = c.type === 'main-body', t = printSettings(m, printer, c);
             const pair = c.attachment ? checkPair(body, m, c.attachment.method) : null;

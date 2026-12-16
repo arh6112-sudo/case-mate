@@ -44,7 +44,25 @@ The command lines of these programs read files differently from their windows, s
 | Sliced without an error | 25 of 25 | 20 of 20 printable files | 20 of 20, "Success" |
 
 - Every plate holds the parts of one material only. Orca and Bambu were run with one PLA profile for all files: **the material is in the file name and the parts list; choose the filament yourself in the slicer.**
-- `Assembled_Reference.3mf` is for looking at, not for printing. PrusaSlicer reports "print stability" for it.
+- `Assembly_Reference/Assembled_Reference.3mf` is for looking at, not for printing. PrusaSlicer reports "print stability" for it.
 - `tests/exported-fit.test.ts` puts the exported STL files of six cases back together: no part overlaps the case or another part, each has room within the stated gap, and each is held beyond it.
 
 This is computed. **Nothing was printed or assembled**, so hold, real tolerances and glue are not confirmed.
+
+## Separate parts and one-piece case, files as downloaded
+
+16 December 2026, by command line, with the ZIP files a browser downloaded: iPhone 16 Pro, a custom phone, and a custom phone with three
+parts (TPU 95A body, PETG camera contour, PLA flash contour). In Bambu Studio and OrcaSlicer each file was sliced with the preset of its own
+material (X1 Carbon, Generic TPU / PETG / PLA).
+
+| Files | PrusaSlicer 2.8.1 | OrcaSlicer 2.5.4 | Bambu Studio |
+| --- | --- | --- | --- |
+| Single parts of the three-part case (3 STL, 3 3MF) | 6 of 6 | 6 of 6 | 6 of 6 |
+| Single parts of the two other cases (4 STL, 4 3MF) | 8 of 8 | not run | not run |
+| Print plates (7) | 7 of 7, before centring | 7 of 7 | 7 of 7 |
+| One-piece 3MF (3) | 3 of 3 | 3 of 3 | 3 of 3 |
+
+PrusaSlicer reads every file as closed. Print plates used to start in the front left corner of the bed, which Bambu Lab printers keep free, and Bambu
+Studio refused them when no printer was selected. The parts now stand together in the middle.
+
+Nothing was printed.

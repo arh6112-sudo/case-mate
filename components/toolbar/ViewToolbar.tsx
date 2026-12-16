@@ -1,6 +1,7 @@
 'use client';
 import { Box, Eye, EyeOff, Layers2, Maximize, Minimize, RotateCcw, Rotate3D, Smartphone, Grid3x3, Printer, Scissors, Ruler, Ghost, Square } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useAssemblyView } from '@/store/assembly';
 import { useFeature } from '@/store/release';
 import { IconButton, cx } from '@/components/glass-ui';
 
@@ -20,6 +21,11 @@ export function ViewToolbar({ fullscreen, onFullscreen, className }: { fullscree
   const presetCamera = useEditor((s) => s.presetCamera);
   const workspace = useEditor((s) => s.workspace);
   const inspection = useFeature('engineering.inspection');
+  // with separate parts the exploded view pulls apart exactly the parts that are exported; a one-piece case stays in one piece
+  const separate = useEditor((s) => !!s.design.assembly?.enabled);
+  const partsExploded = useAssemblyView((s) => s.exploded);
+  const setParts = useAssemblyView((s) => s.set);
+  const exploded = separate ? partsExploded : view.exploded;
   const ic = { size: 17, strokeWidth: 1.7 };
   return (
     <div className={cx('glass flex max-w-[calc(100vw-24px)] items-center gap-0.5 overflow-x-auto rounded-full p-1 scroll-thin', className)} role="toolbar" aria-label="View controls">
@@ -41,7 +47,7 @@ export function ViewToolbar({ fullscreen, onFullscreen, className }: { fullscree
         {view.showPhone ? <Smartphone {...ic} /> : <Box {...ic} />}
       </IconButton>
       <IconButton label="Transparent phone" active={view.ghostPhone} onClick={() => setView({ ghostPhone: !view.ghostPhone, showPhone: true })}><Ghost {...ic} /></IconButton>
-      <IconButton label="Exploded view" active={view.exploded} onClick={() => setView({ exploded: !view.exploded })}><Layers2 {...ic} /></IconButton>
+      <IconButton label={separate ? 'Exploded view' : 'Lift the phone out'} active={exploded} onClick={() => (separate ? setParts({ exploded: !exploded }) : setView({ exploded: !exploded }))}><Layers2 {...ic} /></IconButton>
       <IconButton label="Wireframe" active={view.wireframe} onClick={() => setView({ wireframe: !view.wireframe })}><Grid3x3 {...ic} /></IconButton>
       <IconButton label="Print preview: printable geometry only, simulated layer lines" active={view.printPreview} onClick={() => setView({ printPreview: !view.printPreview })}><Printer {...ic} /></IconButton>
       {workspace === 'advanced' && inspection && <>
