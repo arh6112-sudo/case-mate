@@ -10,6 +10,7 @@
  */
 import { create } from 'zustand';
 import { newDesignId, type Design } from '@/types/design';
+import { isCustomId } from '@/data/registry';
 import { createDefaultDesign } from '@/data/defaults';
 import { clearDraft, heldKey, localStore, markTransferred, readDraft, transferred, writeDraft, type CloudLink } from '@/services/projects';
 import { CloudError, createProject, deleteProject, getProject, headProject, saveThumbnail, transferId, updateProject } from '@/services/cloudProjects';
@@ -374,10 +375,12 @@ export function openUnsaved(design: Design) {
   show(design, null, null, true);
 }
 
+/** An empty design with the same material and printer, and the same phone when it is a listed one. */
+const freshLike = (d: Design) => createDefaultDesign({ ...(d.phone || isCustomId(d.phoneId) ? {} : { phoneId: d.phoneId }), materialId: d.materialId, printerId: d.printerId });
+
 export function newDesign() {
   startSync();
-  const d = editor().design;
-  openUnsaved(createDefaultDesign({ phoneId: d.phoneId, materialId: d.materialId, printerId: d.printerId }));
+  openUnsaved(freshLike(editor().design));
 }
 
 /** The Save button: stores the design even if nothing was changed, and refreshes its picture. */
@@ -414,7 +417,7 @@ export async function deleteOpen(): Promise<void> {
   if (link?.created) await deleteProject(link.id);
   else if (!link && projectId) await localStore.remove(projectId);
   stored = editor().design; // nothing to put away: it was deleted on purpose
-  show(createDefaultDesign({ phoneId: design.phoneId, materialId: design.materialId, printerId: design.printerId }), null, null, true);
+  show(freshLike(design), null, null, true);
 }
 
 /** Is this project open in the editor? Then the library changes it through the functions above. */

@@ -16,8 +16,10 @@ The website is a **free public preview**. You can design cases, save them and do
 | --- | --- |
 | **Phones** | 12: iPhone 17 Pro Max, 17 Pro, 17, Air, 16 Pro Max, 16 Pro, 16, 15 Pro, 15 and 14; Galaxy S26 Ultra and S25 Ultra |
 | **Custom phones** | Any other phone, from your own measurements: body, corners, camera, buttons and ports on every side, with a measuring guide. The fit is not verified |
+| **Dimensions** | Wall and back thickness, edges, camera protection, clearances and part sizes, open while the website is in development |
+| **Fit tests** | Small test pieces cut from your own case (corner, wall clearance, lip, camera, buttons, port) in several clearances |
 | **Styles** | Slim, Rugged, Bumper, Lattice, Designer |
-| **Materials** | PLA, PETG, TPU |
+| **Materials** | PLA, PETG, TPU, ABS, ASA, nylon |
 | **Patterns** | Honeycomb, Voronoi, waves, ripple, topographic, diamond, printed flush with the back |
 | **Textures** | Ribbed, dotted, knurled, or smooth |
 | **Colours** | Any colour for the case and its accents, with preview finishes |

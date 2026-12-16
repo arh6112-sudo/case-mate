@@ -89,7 +89,7 @@ test('custom phone: create, edit, refuse impossible values, undo, save, reload a
 
   // back to a listed phone: nothing of the custom case dimensions stays behind
   await page.getByRole('button', { name: 'Phone', exact: true }).first().click();
-  await page.getByTestId('leave-custom').click();
+  await page.getByRole('radio', { name: 'Listed phones' }).filter({ visible: true }).click();
   await expect(page.getByTestId('my-phones')).toContainText('Workshop phone');
   await page.getByText('Apple iPhone 16 Pro', { exact: true }).click();
   await expect.poll(async () => (await design(page)).phoneId).toBe('apple-iphone-16-pro');
@@ -146,6 +146,38 @@ test('fit tests: small pieces of a custom phone case can be downloaded', async (
     expect(validateFile(path).ok, what).toBe(true);
   }
   await shot(page, 'fit-tests');
+});
+
+test('custom phone: the listed phones are always one click away, and a new design starts with one', async ({ page }) => {
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await page.getByTestId('custom-model').fill('Never saved');
+  await waitGeometry(page);
+  // a new design: a listed phone, not half a custom one
+  await page.getByTestId('project-menu').click();
+  await page.getByRole('menuitem', { name: 'New design' }).click();
+  await expect.poll(async () => (await design(page)).phoneId).toBe('apple-iphone-15');
+  expect((await design(page)).phone).toBeUndefined();
+  await expect(page.getByRole('button', { name: /Apple iPhone 16 Pro / }).first()).toBeVisible();
+  // custom phone, then straight to a listed one: what was entered is kept
+  await page.getByRole('radio', { name: 'My own phone' }).click();
+  await page.getByTestId('custom-model').fill('Keep me');
+  await page.getByRole('radio', { name: 'Listed phones' }).click();
+  await shot(page, 'switch');
+  await page.getByText('Apple iPhone 16 Pro', { exact: true }).click();
+  await expect.poll(async () => (await design(page)).phoneId).toBe('apple-iphone-16-pro');
+  await expect(page.getByTestId('my-phones')).toContainText('Keep me');
+  await page.getByTestId('my-phones').getByText('Keep me').click();
+  await expect(page.getByTestId('custom-model')).toHaveValue('Keep me');
+});
+
+test('custom phone: a design without its measurements opens with a listed phone instead of wrong sizes', async ({ page }) => {
+  await openStudio(page);
+  const d = await design(page);
+  await page.evaluate((x) => localStorage.setItem('casestudio.autosave', x), JSON.stringify({ design: { ...d, phoneId: 'custom-phone-lost', name: 'Broken' }, projectId: null }));
+  await page.goto('/studio?debug');
+  await waitGeometry(page);
+  expect((await design(page)).phoneId).toBe('apple-iphone-15');
 });
 
 test('custom phone: camera parts and openings are dragged and resized in the 2D drawing', async ({ page }) => {
