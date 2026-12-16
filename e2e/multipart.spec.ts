@@ -85,7 +85,7 @@ test.describe('multipart', () => {
       const files = unzipSync(await downloadBytes(d));
       const stls = Object.keys(files).filter((f) => f.endsWith('.stl'));
       expect(stls.length).toBe(ids.length);
-      expect(stls.sort()[0]).toBe('01_Main_Case_Body.stl');
+      expect(stls.sort()[0]).toMatch(/^01_Main_Case_Body_[A-Za-z0-9]+\.stl$/);
       for (const n of ['Component_Information.txt', 'Assembly_Guide.pdf', 'manifest.json']) expect(Object.keys(files)).toContain(n);
       mkdirSync(join(__dirname, '..', 'test-results', 'e2e', 'multipart'), { recursive: true });
       for (const f of [...stls, ...Object.keys(files).filter((k) => k.endsWith('.3mf'))]) {

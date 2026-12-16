@@ -8,6 +8,7 @@ import { toOBJ } from '@/engine/export/obj';
 import { toGLB } from '@/engine/export/glb';
 import { fileProblem } from '@/engine/export/verify';
 import { partFileNames } from '@/engine/export/package';
+import { findMaterial } from '@/data/registry';
 import { assertClosed, assertMeshClosed } from '@/engine/export/multipart';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { FINISH_PARAMS } from '@/engine/rendering/finishes';
@@ -67,7 +68,7 @@ export function buildOBJ(design: Design, meshes: Awaited<ReturnType<typeof expor
     assertClosed(parts);
     const groupsOf = (c: (typeof parts)[number]) => c.volumes.map((v, i) => ({ color: v.color, name: c.volumes.length > 1 ? `${c.name} ${i + 1}` : c.name, mesh: v.mesh }));
     add(name, parts.flatMap(groupsOf));
-    const names = partFileNames(parts);
+    const names = partFileNames(parts, (id) => findMaterial(id).name);
     parts.forEach((c, i) => add(names[i].replace(/\.stl$/, ''), groupsOf(c)));
   } else add(name, meshes.groups);
   return { name: `${name}-obj.zip`, type: 'application/zip', data: zipSync(files) };

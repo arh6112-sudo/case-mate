@@ -122,7 +122,7 @@ function checkPackage(d: Design, m: ReturnType<typeof exportMeshes>, preview: Re
   expect(stls.length).toBe(parts.length);
   expect(new Set(stls).size).toBe(stls.length);
   stls.forEach((n, i) => expect(n.startsWith(String(i + 1).padStart(2, '0') + '_')).toBe(true));
-  expect(stls[0]).toBe('01_Main_Case_Body.stl');
+  expect(stls[0]).toMatch(/^01_Main_Case_Body(_[A-Za-z0-9]+)?\.stl$/); // several parts: with the material
   const manifest = JSON.parse(strFromU8(zip['manifest.json']));
   expect(manifest.units).toBe('mm');
   expect(manifest.physicallyTested).toBe(false);

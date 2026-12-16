@@ -25,6 +25,7 @@ import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary
 import { ACCEPTED, importImage } from './imageImport';
 import { MagnetGuideSection } from './MagnetGuide';
 import { CustomPhonePanel } from '@/components/custom-phone/CustomPhonePanel';
+import { PartMaterials } from './PartMaterials';
 import { MyPhones } from '@/components/custom-phone/MyPhones';
 import { blankPhone, copyPhone, openCustomPhone } from '@/store/customPhone';
 
@@ -243,6 +244,7 @@ function MaterialPanel() {
         </div>
       </Section>
       <LockedGroup ids={['materials.additional']} />
+      <PartMaterials />
       <Section title="Construction from material"><ConstructionSummary /></Section>
       <Section title="3D printer">
         <p className="text-[12px] ink-2">{printer ? `${printer.brand} ${printer.model} · ${printer.nozzle} mm nozzle` : 'No printer selected. Material rules still apply.'}</p>

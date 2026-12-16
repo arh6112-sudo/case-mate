@@ -64,25 +64,27 @@ export interface Plates { plates: PlateItem[][]; oversize: string[]; bed: [numbe
  * Shelf packing of the print-oriented components; a component that does not fit next to the others starts a new plate.
  * Packing decisions use the component size only (print orientation is the case frame or a half turn about x, so the
  * footprint is size x × size y): the package plan (preview geometry, no meshes) and the download give the same plates.
+ * Parts of different materials never share a plate: each plate is one print job (engine/export/printPlan.ts).
  */
-export function packPlates(items: { id: string; size: [number, number, number] }[], bed: [number, number, number] = DEFAULT_BED): { plates: { id: string; turn: boolean; rect: [number, number, number, number] }[][]; oversize: string[] } {
+export function packPlates(items: { id: string; size: [number, number, number]; materialId?: string }[], bed: [number, number, number] = DEFAULT_BED): { plates: { id: string; turn: boolean; rect: [number, number, number, number] }[][]; oversize: string[] } {
   const margin = 4;
   const oversize: string[] = [];
   const sorted = items.map((c) => {
     const turn = c.size[0] > bed[0] - 2 * margin || c.size[1] > bed[1] - 2 * margin;
     return { c, turn, w: turn ? c.size[1] : c.size[0], h: turn ? c.size[0] : c.size[1] };
   }).sort((p, q) => q.h * q.w - p.h * p.w || p.c.id.localeCompare(q.c.id));
-  const plates: { items: { id: string; turn: boolean; rect: [number, number, number, number] }[]; x: number; y: number; row: number }[] = [];
+  const plates: { material: string | undefined; items: { id: string; turn: boolean; rect: [number, number, number, number] }[]; x: number; y: number; row: number }[] = [];
   for (const it of sorted) {
     if (it.w > bed[0] || it.h > bed[1] || it.c.size[2] > bed[2]) { oversize.push(it.c.id); continue; }
     const m = Math.min(margin, (bed[0] - it.w) / 2, (bed[1] - it.h) / 2);
     let spot: { p: (typeof plates)[number]; x: number; y: number } | null = null;
     for (const p of plates) {
+      if (p.material !== it.c.materialId) continue;
       if (p.x + it.w <= bed[0] - m && p.y + it.h <= bed[1] - m) { spot = { p, x: p.x, y: p.y }; break; }
       const y2 = p.y + p.row + SPACING;
       if (y2 + it.h <= bed[1] - m && m + it.w <= bed[0] - m + 1e-9) { p.y = y2; p.row = 0; spot = { p, x: m, y: y2 }; break; }
     }
-    if (!spot) { const p = { items: [], x: m, y: m, row: 0 }; plates.push(p); spot = { p, x: m, y: m }; }
+    if (!spot) { const p = { material: it.c.materialId, items: [], x: m, y: m, row: 0 }; plates.push(p); spot = { p, x: m, y: m }; }
     spot.p.items.push({ id: it.c.id, turn: it.turn, rect: [spot.x, spot.y, spot.x + it.w, spot.y + it.h] });
     spot.p.x = spot.x + it.w + SPACING;
     spot.p.row = Math.max(spot.p.row, it.h);

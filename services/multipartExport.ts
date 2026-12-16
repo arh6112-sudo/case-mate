@@ -13,7 +13,8 @@ import type { EngineResult } from '@/types/engine';
 import { zipSync } from 'fflate';
 import { exportStep, trackExport } from '@/store/exports';
 import { assertExportable, exportGeometry } from './geometryClient';
-import { fileBase, saveBlob } from './download';
+import { fileBase, phoneSlug, saveBlob } from './download';
+import { materialCode } from '@/engine/export/printPlan';
 import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { assertMultipart } from './multipartAccess';
 import { requestExportAccess, type ExportPermit } from '@/store/paywall';
@@ -57,7 +58,7 @@ function packageInfo(design: Design): PackageInfo {
   const phone = phoneOf(design);
   return {
     project: design.name, brand: phone.brand, model: phone.model, phoneId: design.phoneId,
-    materialName: (id) => findMaterial(id).name, bed: findPrinter(design.printerId)?.buildVolume ?? null,
+    materialName: (id) => findMaterial(id).name, bed: findPrinter(design.printerId)?.buildVolume ?? null, material: findMaterial, printer: findPrinter(design.printerId),
   };
 }
 
@@ -81,7 +82,7 @@ export function planPackage(design: Design, geometry: EngineResult | null): Pack
   const archive = packageName(info);
   const parts = previewParts(design, geometry);
   if (!parts) return { parts: [], files: [], massGrams: null, ready: false, problems: ['The parts have not been generated yet.'], archive };
-  const p = planFromComponents(parts, info.bed);
+  const p = planFromComponents(parts, info.bed, info.materialName);
   const problems = [...(geometry ? exportBlockers(geometry) : []), ...(p.error ? [p.error] : [])];
   return {
     parts: parts.map((c) => ({ id: c.id, name: c.name, materialId: c.materialId, materialName: info.materialName(c.materialId), color: c.color, massGrams: c.massGrams ?? null, size: c.size, ok: c.exportable, ...(c.exportable ? {} : { problem: p.skipped.find((s) => s.id === c.id)?.reason ?? c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') }) })),
@@ -200,7 +201,7 @@ export function buildMultipartFiles(design: Design, a: AssemblyExport, target: E
     if (!c) throw new MultipartExportError(`There is no part "${target.componentId}" in this design.`);
     if (!c.exportable) throw new MultipartExportError(`${c.name} cannot be printed: ${c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ')}`);
     closed([c]);
-    return [{ name: `${base}__${componentFile(design.phoneId, c.id)}`, type: 'model/stl', data: new Uint8Array(componentSTL(c)) }];
+    return [{ name: `${base}__${componentFile(phoneSlug(design), c.id).replace(/\.stl$/, `_${materialCode(findMaterial(c.materialId))}.stl`)}`, type: 'model/stl', data: new Uint8Array(componentSTL(c)) }];
   }
   const parts: AssemblyExport = { ...a, components: a.components.filter((c) => c.exportable) };
   closed(parts.components);
