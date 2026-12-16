@@ -1,8 +1,11 @@
 /** Server side of release management (tables and functions: supabase/migrations/004_release.sql). */
-import { BASELINE, releaseStateSchema, type ReleaseConfig, type ReleaseState } from '@/data/release/state';
+import { BASELINE, DEVELOPMENT_ACCESS, releaseStateSchema, type ReleaseConfig, type ReleaseState } from '@/data/release/state';
 import { getSupabase } from './supabase';
 
 const TIMEOUT_MS = 3000;
+
+/** A server state that does not mention the features open for testing: they stay open during the preview (stage 0) and follow their goals from the launch on. */
+export const withDevelopmentAccess = (config: Record<string, unknown>) => ('developmentAccess' in config || Number(config.stage ?? 0) > 0 ? config : { ...config, developmentAccess: [...DEVELOPMENT_ACCESS] });
 
 /** The authorized release state, or null when there is no server, no answer in time, or an invalid answer. */
 export async function fetchReleaseState(): Promise<ReleaseState | null> {
@@ -12,7 +15,7 @@ export async function fetchReleaseState(): Promise<ReleaseState | null> {
     const query = sb.from('release_state').select('revision, config').eq('id', 1).maybeSingle();
     const res = await Promise.race([query, new Promise<null>((r) => setTimeout(() => r(null), TIMEOUT_MS))]);
     if (!res || res.error || !res.data) return null;
-    const parsed = releaseStateSchema.safeParse({ ...BASELINE, ...(res.data.config as object), revision: res.data.revision });
+    const parsed = releaseStateSchema.safeParse({ ...BASELINE, ...withDevelopmentAccess(res.data.config as Record<string, unknown>), revision: res.data.revision });
     return parsed.success ? { ...parsed.data, internal: false } : null;
   } catch {
     return null;

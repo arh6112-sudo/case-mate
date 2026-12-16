@@ -174,6 +174,7 @@ test('custom phone: the listed phones are always one click away, and a new desig
 test('custom phone: a design without its measurements opens with a listed phone instead of wrong sizes', async ({ page }) => {
   await openStudio(page);
   const d = await design(page);
+  await page.goto('/icon.svg'); // away from the studio first: leaving it writes the draft
   await page.evaluate((x) => localStorage.setItem('casestudio.autosave', x), JSON.stringify({ design: { ...d, phoneId: 'custom-phone-lost', name: 'Broken' }, projectId: null }));
   await page.goto('/studio?debug');
   await waitGeometry(page);
@@ -183,7 +184,7 @@ test('custom phone: a design without its measurements opens with a listed phone 
   await page.evaluate(() => (window as any).__casestudio.getState().update((x: any) => ({ ...x, params: { ...x.params, wall: 2.2 } })));
   await page.waitForTimeout(2500);
   const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('casestudio.project.')).map(([, v]) => JSON.parse(v)));
-  expect(kept.map((p) => [p.name, p.phoneId]).sort()).toEqual([['Broken', 'custom-phone-lost'], ['Broken (repaired)', 'apple-iphone-15']]);
+  expect(kept.map((p) => [p.name, p.phoneId]).sort()).toEqual([['Broken (repaired)', 'apple-iphone-15'], ['Broken', 'custom-phone-lost']]);
 });
 
 test('custom phone: switching back and forth many times keeps every measurement and leaves nothing behind', async ({ page }) => {

@@ -10,6 +10,7 @@ import { CALIBRATION_KINDS, exportCalibration, generateCalibration } from '@/eng
 import { fileDefects } from '@/engine/geometry/mesh';
 import { blankPhone } from '@/store/customPhone';
 import { getWasm } from '@/engine/pipeline';
+import { withDevelopmentAccess } from '@/services/release';
 import type { Design } from '@/types/design';
 import type { Wasm } from '@/engine/geometry/manifold';
 
@@ -36,6 +37,14 @@ describe('development access', () => {
     for (const id of DEVELOPMENT_ACCESS) expect(feature(id).readiness).not.toBe('not-implemented');
     expect(isAvailable('export.stl', { ...DEVELOPMENT, disabledFeatures: ['shell.thickness'] })).toBe(true);
     expect(isAvailable('shell.thickness', { ...DEVELOPMENT, disabledFeatures: ['shell.thickness'] })).toBe(false);
+  });
+});
+
+describe('release table in the database', () => {
+  it('keeps the testing features open in the preview, closes them at the launch, and can decide itself', () => {
+    expect(withDevelopmentAccess({ stage: 0 }).developmentAccess).toEqual(DEVELOPMENT_ACCESS);
+    expect(withDevelopmentAccess({ stage: 1 }).developmentAccess).toBeUndefined();
+    expect(withDevelopmentAccess({ stage: 0, developmentAccess: [] }).developmentAccess).toEqual([]);
   });
 });
 
