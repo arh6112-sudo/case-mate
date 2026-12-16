@@ -785,7 +785,7 @@ export function buildCase(
     const own = layout.openings.filter((o) => ids.has(o.id) && (ac.type !== 'secondary-contour' || o.kind === 'lens' || o.kind === 'combined'));
     const bb = ac.m.boundingBox();
     const plate = separateLenses && ac.type !== 'secondary-contour';
-    if (own.length) intended.push({ id: ac.id, label: ac.name, openings: own, top: bb.min[2], base: plate ? plateBase() : -B });
+    if (own.length) intended.push({ id: ac.id, label: ac.name, openings: own, top: bb.min[2], base: plate ? plateBase() : -B, part: true, back: B });
     if (plate && ac.type === 'main-contour') intendPocketWall();
   }
   const finished = [combined, ...(assembly?.components.map((x) => x.m) ?? [])];
@@ -807,7 +807,9 @@ interface Positive {
 
 export interface Intended { id: string; label: string; openings: CameraLayoutResult['openings']; top: number; base: number;
   /** the openings are not part of the layout: count the whole band, whatever layout opening lies next to it */
-  alone?: boolean }
+  alone?: boolean;
+  /** a separate part, and the thickness of the back it stands on */
+  part?: boolean; back?: number }
 
 /**
  * Checks that every raised camera contour exists in the finished solids as designed: a band two printed lines wide (0.05 to
@@ -826,7 +828,12 @@ export function measureContours(wasm: Wasm, solid: M, list: Intended[], all: Cam
     // a plate with one hole per lens can have the flash hole in it: the 45° bevel for its light is cut on purpose. Beside a
     // single opening the cone is still inside the flash hole at this height, so it hides nothing there.
     const zb = c.base - Math.min(0.3, h / 2);
-    const lit = flashes.map((f) => wasm.CrossSection.circle(Math.max(0.01, (-zb - f.protrusion) * 1.03), 48).translate([-f.center[0], f.center[1]]));
+    // Separate parts are bevelled from the edge of the flash hole (assembly/plan.ts), the body from its centre.
+    const lit = flashes.map((f) => {
+      const hole = all.find((o) => o.kind === 'flash' && o.componentIds.includes(f.id));
+      const edge = hole && c.part ? Math.max(hole.width, hole.height) / 2 + (-zb - c.back!) * 1.03 + 0.04 : 0;
+      return wasm.CrossSection.circle(Math.max(0.01, (-zb - f.protrusion) * 1.03, edge), 48).translate([-f.center[0], f.center[1]]);
+    });
     const coverage = at(zb, lit.length ? band.subtract(wasm.CrossSection.union(lit)) : band), topCoverage = at(c.top + Math.min(0.1, h / 4));
     return { id: c.id, label: c.label, coverage, topCoverage, closed: coverage >= CONTOUR_COMPLETE, growth, height: h };
   });

@@ -147,6 +147,10 @@ const EXAMPLES = [
   { name: 'Galaxy_S26_Ultra_PLA', design: multi('samsung-galaxy-s26-ultra', 'pla', { color: '#3a6df0' }) },
   { name: 'Galaxy_S25_Ultra_PETG', design: multi('samsung-galaxy-s25-ultra', 'petg', { color: '#2fb36b' }) },
   { name: 'Galaxy_S25_PLA', design: multi('samsung-galaxy-s25', 'pla', { color: '#d4af37' }) },
+  // camera close to the edge of the case: the ring stands on a shoulder and goes in from outside (tests/camera-contour.test.ts)
+  { name: 'iPhone_15_PLA', design: multi('apple-iphone-15', 'pla', { color: '#ff7a1a' }) },
+  { name: 'iPhone_16_Pro_TPU', design: multi('apple-iphone-16-pro', 'tpu-95a', { color: '#ff7a1a' }) },
+  { name: 'iPhone_Air_PETG', design: multi('apple-iphone-air', 'petg', { color: '#ff7a1a' }) },
 ];
 describe('example manufacturing ZIPs', () => {
   it.each(EXAMPLES.map((e) => [e.name, e] as const))('%s: every part once, guide and information included', async (_n, e) => {

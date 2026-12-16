@@ -32,3 +32,16 @@ The packages checked here still had the previous form of the 3MF file. Nothing w
 * Weights from OrcaSlicer are for PLA, also where the part is meant for PETG or TPU.
 
 Filament of the four packages in OrcaSlicer: Galaxy S25 24.1 g, Galaxy S25 Ultra 29.9 g, Galaxy S26 Ultra 29.0 g, iPhone 17 Pro Max 26.9 g.
+
+## 2026-12-16: closed camera contours
+
+Seven example packages were generated again with the corrected contours; iPhone 15, iPhone 16 Pro and iPhone Air are new.
+
+| Check | Result |
+|---|---|
+| PrusaSlicer 2.8.1, every part as STL | 16 of 16 closed, one body each, sliced without a warning |
+| Toolpath of the main camera contour | printed lines run all the way round the opening in every layer, 7 of 7 parts |
+| OrcaSlicer 2.5.4, all parts together as 3MF | 7 of 7 sliced, 24.1 to 29.9 g (PLA profile) |
+
+Run by command line; the toolpaths were checked by a script, not by eye. Not repeated in Bambu Studio. Nothing was printed. On the three new packages the contour
+goes in from outside: glued in PLA and PETG, snapped in TPU.

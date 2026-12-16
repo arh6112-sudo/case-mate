@@ -50,15 +50,17 @@ Regenerate: run `tests/compat-matrix.test.ts` with `COMPAT_MATRIX=1` and `COMPAT
 | Flash | Light leaves freely up to at least 45° to every side. **Corrected:** seven phones were below that (Galaxy S26 and S26+ 38°, OnePlus 13 39°, OnePlus 12 41°, Galaxy S25 Edge and OnePlus 12R 42°, OnePlus 11 44°). Their rim now has a bevel next to the flash. |
 | Wide-angle camera, 120° picture | No rim in the picture as long as the lens opening lies no deeper than 2.0 mm below its ring (most phones: more than 3 mm). One exception, lens 4 of the Galaxy S26 Ultra. |
 | Sensors | Free to at least 57° |
-| Thinnest part of the one-piece rim | 0.80 mm. **Corrected:** on 34 phones the rim ended in fins thinner than one printed line, up to 24 mm long on the iPhone 12 Pro in PLA. They could not be printed and are gone. |
+| Thinnest part of the one-piece rim | 1.0 mm (beside a flash bevel or a sharp corner). With default settings the rim is 1.6 mm wide. |
 | Separate parts | 0.15 mm gap, 0.60 mm of case behind the flange, on all phones |
 
 * **Galaxy S26 Ultra, lens 4** (right column) sits 2.9 mm lower than the three main lenses, next to the 5.04 mm rim. Light reaches it freely
   up to nearly 60°. The drawing does not name the lenses. If lens 4 is the telephoto camera, as on the S25 Ultra, this is far more than it needs. Check it in test E1.
 * **The taller Samsung rims** (S26, S26+, S26 Ultra) therefore do not limit the cameras in the calculation. Whether a 45° bevel is
   enough for an evenly lit wide-angle flash photo needs a photo.
-* **Open rims.** On 34 phones the camera sits so close to the edge of the case that the rim is open on that side (all iPhones from 12 to 17
-  and Air, except 16e; Galaxy S21 and S22 series without S22 Ultra; Pixel 7 and 8 series). Lying flat, the lenses still stay off the table. A stone under the open side could reach them.
+* **Open rims: corrected on 2026-12-16.** On 34 phones the rim was open on the side next to the case edge, and on 7 more the separate part was
+  open beside the flash. This page used to list that as a limit. It was a fault: the rim was cut off where the back starts to round over.
+  All rims are closed now. The case has a shoulder under the rim there and, on some phones, stands out locally by up to 1.25 mm (one piece) or
+  1.8 mm (separate parts). All 7728 combinations are in [camera-contours.csv](camera-contours.csv), pictures of all 41 phones in [before-after.jpg](../audit/camera-contours/before-after.jpg). Calculated; not printed.
 
 ## Are 0.85 mm walls strong enough?
 
@@ -67,6 +69,6 @@ Printable, but not durable enough to recommend.
 * A 0.4 mm nozzle lays two lines of about 0.42 mm. With a 0.6 mm nozzle only one line fits, and the part may fail.
 * Two lines have no inner wall. A contour of this kind stands 2 to 5 mm high and takes the knocks when the phone is put down. In PLA it can split between layers.
 * 50 of the 92 phones have a separate part with 0.85 or 0.90 mm at its narrowest place, mostly where the camera is close to the case edge
-  or to the flash. There is no room to widen it there without cutting into the case wall or the light of the flash.
+  or to the flash. On the phones whose part goes in from outside this is the collar hidden in the back; the visible ring is 1.6 mm wide.
 * Recommendation: 0.4 mm nozzle only. PETG or TPU for such parts, not PLA. Where the camera may take knocks, use the
   one-piece rim, which is joined to the back along its whole length. A wall of 1.2 mm (three lines) is the target for any new contour shape.

@@ -86,6 +86,6 @@ Nothing. The results table is empty.
 * Camera heights of 23 Galaxy models and most other Android phones are estimates.
 * Height of the camera glass: unknown for all phones. The rings are taken as the highest point.
 * One-piece cases with a raised camera rim need supports.
-* On 34 phones the camera rim is open on the side next to the case edge.
+* Camera rims next to the case edge are closed since 2026-12-16 ([details](compatibility/README.md)). On phones with the camera near the edge, separate camera parts in hard materials now need glue.
 * The two-piece case does not fit every phone (52 of 92 as designed) and is not in the app.
 * The results table was not opened in Excel; the CSV has the same content.

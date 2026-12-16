@@ -42,10 +42,10 @@
   "component": "Main camera contour",
   "method": "captured",
   "gap": 0.16,
-  "narrowest": 1.35,
+  "narrowest": 1.55,
   "under": 0.6,
   "flashCone": 0,
-  "size": "25.7 x 58.2 x 3.7"
+  "size": "25.9 x 58.3 x 3.7"
  },
  {
   "phone": "Galaxy S26+",
@@ -54,22 +54,22 @@
   "component": "Main camera contour",
   "method": "captured",
   "gap": 0.16,
-  "narrowest": 1.35,
+  "narrowest": 1.55,
   "under": 0.6,
   "flashCone": 0,
-  "size": "25.7 x 58.3 x 3.7"
+  "size": "25.9 x 58.3 x 3.7"
  },
  {
   "phone": "Galaxy S26+",
   "body": "TPU 95A",
   "part": "PLA",
   "component": "Main camera contour",
-  "method": "captured",
+  "method": "snap",
   "gap": 0.09,
-  "narrowest": 1,
-  "under": 0.6,
+  "narrowest": 0.85,
+  "under": 0.8,
   "flashCone": 0,
-  "size": "25.4 x 57.8 x 3.7"
+  "size": "25.1 x 57.5 x 3.7"
  },
  {
   "phone": "Galaxy S26",
@@ -102,10 +102,10 @@
   "component": "Main camera contour",
   "method": "captured",
   "gap": 0.09,
-  "narrowest": 1.35,
+  "narrowest": 1.55,
   "under": 0.6,
   "flashCone": 0,
-  "size": "25.7 x 57.8 x 3.7"
+  "size": "25.9 x 58.0 x 3.7"
  },
  {
   "phone": "Galaxy S25 Ultra",
@@ -328,35 +328,35 @@
   "body": "PLA",
   "part": "PLA",
   "component": "Main camera contour",
-  "method": "captured",
+  "method": "bonded",
   "gap": 0.16,
   "narrowest": 0.85,
-  "under": 0.6,
+  "under": 1.4,
   "flashCone": 0,
-  "size": "75.7 x 9.8 x 4.9"
+  "size": "79.2 x 47.8 x 4.9"
  },
  {
   "phone": "iPhone 17 Pro Max",
   "body": "PETG",
   "part": "PETG",
   "component": "Main camera contour",
-  "method": "captured",
+  "method": "bonded",
   "gap": 0.16,
   "narrowest": 0.85,
-  "under": 0.6,
+  "under": 1.4,
   "flashCone": 0,
-  "size": "75.6 x 9.8 x 4.9"
+  "size": "79.2 x 47.8 x 4.9"
  },
  {
   "phone": "iPhone 17 Pro Max",
   "body": "TPU 95A",
   "part": "PLA",
   "component": "Main camera contour",
-  "method": "captured",
+  "method": "snap",
   "gap": 0.09,
-  "narrowest": 0.9,
-  "under": 0.6,
+  "narrowest": 0.85,
+  "under": 0.8,
   "flashCone": 0,
-  "size": "75.0 x 9.3 x 4.9"
+  "size": "79.2 x 47.8 x 4.9"
  }
 ]
