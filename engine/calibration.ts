@@ -15,13 +15,14 @@ import { toMeshData } from './geometry/mesh';
 import { DEFAULT_FIT, type Design } from '@/types/design';
 import type { EngineInput, ExportMeshes, Part } from '@/types/engine';
 
-export const CALIBRATION_KINDS = ['corner', 'buttons', 'port', 'camera', 'lip'] as const;
+export const CALIBRATION_KINDS = ['corner', 'width', 'lip', 'camera', 'buttons', 'port'] as const;
 export type CalibrationKind = (typeof CALIBRATION_KINDS)[number];
 
 export const CALIBRATION_INFO: Record<CalibrationKind, { label: string; tests: string }> = {
   corner: { label: 'Corner fit', tests: 'Corner radius, sidewall and back fit, retaining lip at the corner.' },
+  width: { label: 'Wall clearance', tests: 'A 12 mm slice across the phone: side clearance left and right, and the side lips.' },
   buttons: { label: 'Buttons / removal relief', tests: 'Button alignment, button covers or slots, and the removal relief on that side.' },
-  port: { label: 'Charging port', tests: 'Port, speaker and microphone alignment along the bottom edge.' },
+  port: { label: 'Charging port', tests: 'Charging port and the other openings on the same edge, with the plug clearance.' },
   camera: { label: 'Camera opening', tests: 'Camera / lens openings, camera clearance and surround height.' },
   lip: { label: 'Retaining lip (top edge)', tests: 'Lip retention across the full width and Z clearance over the screen.' },
 };
@@ -40,6 +41,8 @@ export function variantLabel(kind: CalibrationKind, offset: number, i: number) {
 
 function withOffset(design: Design, off: number): Design {
   const f = design.fit ?? DEFAULT_FIT;
+  // an open back would cut the pieces apart; it has no influence on the fit
+  if (design.style === 'bumper' || design.style === 'lattice') design = { ...design, style: 'slim' };
   // coupons test fit only: decorative layers, patterns and textures are left out (faster to print, nothing to confuse the fit)
   return { ...design, layers: [], params: { ...design.params, pattern: 'none', texture: 'none' }, fit: { ...f, clearanceX: f.clearanceX + off, clearanceY: f.clearanceY + off, clearanceZ: f.clearanceZ + off } };
 }
@@ -62,7 +65,21 @@ function regionFor(kind: CalibrationKind, input: EngineInput, Wo: number, Ho: nu
       const xIn = sg * (Wo / 2 - 16), xOut = sg * (Wo / 2 + 6);
       return { min: [Math.min(xIn, xOut), y0], max: [Math.max(xIn, xOut), y1], dots: [sg * (Wo / 2 - 10), y0 + 5], dotDir: [0, 1] };
     }
+    case 'width': {
+      // where no button, opening or relief cuts the walls; below the camera
+      const busy = [
+        ...phone.buttons.filter((b) => b.side === 'left' || b.side === 'right').map((b) => [H / 2 - b.fromTop - b.length / 2 - 8, H / 2 - b.fromTop + b.length / 2 + 8]),
+        ...phone.bottom.filter((p) => p.side === 'left' || p.side === 'right').map((p) => [p.x - p.width / 2 - 2, p.x + p.width / 2 + 2]),
+        [phone.camera.v - phone.camera.height / 2 - 4, H],
+      ];
+      const half = 6, lo = -H / 2 + phone.body.cornerRadius + 8;
+      let y = -H * 0.22;
+      for (let c = lo; c < H / 2; c += 2) if (busy.every(([a, b]) => c + half < a || c - half > b)) { y = c; if (c >= -H * 0.22) break; }
+      return { min: [-Wo / 2 - 6, y - half], max: [Wo / 2 + 6, y + half], dots: [-6, y], dotDir: [1, 0] };
+    }
     case 'port':
+      if ((phone.bottom.find((p) => p.kind === 'usb-c' || p.kind === 'lightning') ?? phone.bottom[0])?.side === 'top')
+        return { min: [-Math.min(32, Wo / 2 + 6), Ho / 2 - 16], max: [Math.min(32, Wo / 2 + 6), Ho / 2 + 6], dots: [-Math.min(24, Wo / 2 - 8), Ho / 2 - 11], dotDir: [1, 0] };
       return { min: [-Math.min(32, Wo / 2 + 6), -Ho / 2 - 6], max: [Math.min(32, Wo / 2 + 6), -Ho / 2 + 16], dots: [-Math.min(24, Wo / 2 - 8), -Ho / 2 + 11], dotDir: [1, 0] };
     case 'camera': {
       const c = phone.camera;

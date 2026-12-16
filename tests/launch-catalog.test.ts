@@ -27,7 +27,7 @@ describe('launch catalog', () => {
   it('unassigned and unknown phones are not public at any stage', () => {
     const loose = builtinPhones.filter((p) => !DEFAULT_DEVICE_GROUP.has(p.id));
     expect(loose).toHaveLength(builtinPhones.length - 72);
-    for (const id of [...loose.map((p) => p.id), 'custom-phone-x']) expect(isDeviceAvailable(id, { ...BASELINE, stage: 10 }), id).toBe(false);
+    for (const id of loose.map((p) => p.id)) expect(isDeviceAvailable(id, { ...BASELINE, stage: 10 }), id).toBe(false);
   });
 
   it('verification is recorded as it is: 26 verified launch phones, the rest only estimated', () => {

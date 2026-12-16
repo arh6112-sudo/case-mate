@@ -11,7 +11,7 @@ const KEY = 'casestudio.calibration.records';
 export const calibrationRecordSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
-  kind: z.enum(['corner', 'buttons', 'port', 'camera', 'lip']),
+  kind: z.enum(['corner', 'width', 'lip', 'camera', 'buttons', 'port']),
   phoneId: z.string(),
   materialId: z.string(),
   printerId: z.string().nullable(),

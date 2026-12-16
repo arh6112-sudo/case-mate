@@ -22,7 +22,7 @@ export function availability(id: string, st: ReleaseState, ctx: AccessContext = 
   if (f.readiness === 'not-implemented') return 'not-implemented';
   if (st.disabledFeatures.includes(id)) return 'disabled';
   for (const d of f.dependsOn) { const a = availability(d, st, ctx); if (a !== 'available') return a; }
-  if (st.internal) return 'available';
+  if (st.internal || st.developmentAccess?.includes(id)) return 'available';
   if (f.stage === null) return 'unassigned';
   if (f.stage > st.stage) return 'coming-soon';
   if (f.readiness === 'needs-approval' && !st.approvedFeatures.includes(id)) return 'awaiting-approval';

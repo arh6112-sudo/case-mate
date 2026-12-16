@@ -1,9 +1,9 @@
 /**
  * Current release state in the app + the Coming Soon window. The state comes from, in this order: a build-time override
- * (staging / QA builds only), the server, the BASELINE public preview. It is never read from localStorage or the URL.
+ * (staging / QA builds only), the server, the DEVELOPMENT public preview. It is never read from localStorage or the URL.
  */
 import { create } from 'zustand';
-import { BASELINE, buildOverride, type ReleaseState } from '@/data/release/state';
+import { DEVELOPMENT, buildOverride, type ReleaseState } from '@/data/release/state';
 import { availability, isAvailable } from '@/engine/release/eligibility';
 import { fetchReleaseState } from '@/services/release';
 
@@ -19,7 +19,7 @@ interface ReleaseStore {
 const override = buildOverride();
 
 export const useRelease = create<ReleaseStore>((set) => ({
-  state: override ?? BASELINE,
+  state: override ?? DEVELOPMENT,
   loaded: override !== null,
   notice: null,
   setState: (state) => set({ state, loaded: true }),
@@ -31,7 +31,7 @@ let pending: Promise<ReleaseState> | null = null;
 export function loadRelease(): Promise<ReleaseState> {
   if (override) return Promise.resolve(override);
   pending ??= fetchReleaseState().then((s) => {
-    const next = s ?? BASELINE;
+    const next = s ?? DEVELOPMENT;
     useRelease.getState().setState(next);
     return next;
   });

@@ -1,7 +1,7 @@
 /**
  * Release state: what the administrators have authorized. In production it lives in the `release_state` table (written
  * only through audited, admin-only database functions, see supabase/migrations/004_release.sql). Without a server, or when
- * it cannot be reached, the app falls back to BASELINE: the public preview.
+ * it cannot be reached, the app falls back to DEVELOPMENT: the public preview (BASELINE) plus the features open for testing.
  */
 import { z } from 'zod';
 import { DEVICE_GROUPS } from './devices';
@@ -27,6 +27,11 @@ export const releaseStateSchema = z.object({
    */
   exportAccess: z.enum(['open', 'account', 'metered']).default('open'),
   campaignUrl: z.string().url().startsWith('https://').nullable(),
+  /**
+   * Features open while the website is in development, whatever their goal (owner decision 2026-12-16). The goal locks stay in
+   * place behind this list: an empty list brings every one of them back. A feature that is not implemented stays closed.
+   */
+  developmentAccess: z.array(z.string()).default([]),
 });
 export type ReleaseConfig = z.infer<typeof releaseStateSchema>;
 /** `internal`: QA / engineering build, everything implemented is unlocked. Only ever set at build time. */
@@ -34,12 +39,20 @@ export type ReleaseState = ReleaseConfig & { internal: boolean };
 
 export const BASELINE: ReleaseState = {
   revision: 0, stage: 0, fundingReached: [], approvedFeatures: [], disabledFeatures: [], approvedDevices: [], deviceGroups: {},
-  checkoutEnabled: false, exportAccess: 'open', campaignUrl: null, internal: false,
+  checkoutEnabled: false, exportAccess: 'open', campaignUrl: null, developmentAccess: [], internal: false,
 };
+
+/** Dimensions, engineering materials and fit tests: what has to be tried out on the live website during development. */
+export const DEVELOPMENT_ACCESS: readonly string[] = [
+  'shell.thickness', 'shell.edges', 'camera.protection-shape', 'multipart.dimensions', 'materials.additional',
+  'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'engineering.calibration', 'export.calibration',
+];
+/** What the public website runs on while no server state exists. At the official launch: use BASELINE again (or a server state). */
+export const DEVELOPMENT: ReleaseState = { ...BASELINE, developmentAccess: [...DEVELOPMENT_ACCESS] };
 
 /**
  * Build-time override for staging and QA: NEXT_PUBLIC_RELEASE_STAGE = 0..10 or "internal". Leave it UNSET in production.
- * Returns null when unset or not understood (→ server state, then BASELINE).
+ * Returns null when unset or not understood (→ server state, then DEVELOPMENT).
  */
 export function buildOverride(raw = process.env.NEXT_PUBLIC_RELEASE_STAGE): ReleaseState | null {
   const v = raw?.trim();

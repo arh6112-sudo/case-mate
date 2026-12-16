@@ -36,7 +36,7 @@ export const DEFAULT_VIEW: ViewState = {
   lighting: 'neutral', exposure: 1, ortho: false, grid: false, section: { enabled: false, axis: 'x', pos: 0, flip: false }, measure: false, heatmap: 'none',
 };
 
-export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'material', 'construction', 'appearance', 'patterns', 'text', 'images', 'shapes', 'accessories', 'check', 'export', 'upcoming'];
+export const BASIC_CATEGORIES: Category[] = ['phone', 'style', 'camera', 'material', 'construction', 'fit', 'calibration', 'appearance', 'patterns', 'text', 'images', 'shapes', 'accessories', 'check', 'export', 'upcoming'];
 
 const HISTORY_LIMIT = 120;
 const COALESCE_MS = 700;

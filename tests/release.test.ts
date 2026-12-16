@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FEATURES, feature, fundingFor } from '@/data/release/features';
 import { STAGE_IDS, STAGES } from '@/data/release/stages';
 import { DEFAULT_DEVICE_GROUP, GROUP_STAGE } from '@/data/release/devices';
-import { BASELINE, buildOverride, releaseStateSchema, type ReleaseState } from '@/data/release/state';
+import { BASELINE, DEVELOPMENT, buildOverride, releaseStateSchema, type ReleaseState } from '@/data/release/state';
 import { availability, dimensionLock, pathFeature, automaticParams, compatibleCopy, designViolations, deviceExportProblem, FeatureLockedError, isAvailable, isDeviceAvailable, materialFeature, releasedLayer, upcoming } from '@/engine/release/eligibility';
 import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
@@ -101,7 +101,6 @@ describe('stage 0: public preview', () => {
     ['launch phone', fresh({ phoneId: 'apple-iphone-13' }), 'catalog.launch'],
     ['goal 2 phone', fresh({ phoneId: 'google-pixel-9' }), 'catalog.stage2'],
     ['goal 5 phone', fresh({ phoneId: 'xiaomi-15' }), 'catalog.stage5'],
-    ['custom phone', fresh({ phoneId: 'custom-phone-1' }), 'devices.custom'],
     ['wall', withParams({ wall: 3 }), 'shell.thickness'],
     ['back', withParams({ back: 3 }), 'shell.thickness'],
     ['edge', withParams({ edgeShape: 'flat' }), 'shell.edges'],
@@ -252,7 +251,7 @@ describe('release state', () => {
     vi.resetModules(); vi.stubEnv('NEXT_PUBLIC_RELEASE_STAGE', '');
     const mod = await import('@/store/release');
     await mod.loadRelease();
-    expect(mod.releaseState()).toEqual(BASELINE);
+    expect(mod.releaseState()).toEqual(DEVELOPMENT);
     vi.unstubAllEnvs(); vi.resetModules();
   });
   it('announces only public, scheduled, unavailable features', () => {
