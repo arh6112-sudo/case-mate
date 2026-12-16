@@ -95,7 +95,16 @@ const hardwareExtras = z.object({
   id: z.string().regex(/^(lens|flash|sensor|mic)-\d+$/).optional(),
   protrusion: z.number().min(0).max(8).optional(),
   rotation: z.number().min(-180).max(180).optional(),
+  /**
+   * Outline other than a circle (custom phones). `w` × `h` is then the size before turning, and `d` stays the larger of the
+   * two. Absent = circle of diameter `d`.
+   */
+  shape: z.enum(['circle', 'ellipse', 'rounded-rect', 'pill']).optional(),
+  w: z.number().positive().optional(),
+  h: z.number().positive().optional(),
+  cornerRadius: z.number().nonnegative().optional(),
 });
+export const PART_SHAPES = ['circle', 'ellipse', 'rounded-rect', 'pill'] as const;
 
 /** Provenance of one group of dimensions. Never upgraded automatically. */
 export const DATA_SOURCES = ['published-spec', 'official-drawing', 'measured', 'estimated'] as const;
@@ -117,6 +126,10 @@ export const cameraSchema = z.object({
   width: z.number().positive(),
   height: z.number().positive(),
   cornerRadius: z.number().nonnegative(),
+  /** outline of the island (custom phones); absent = rounded rectangle, which also covers circle, pill and rectangle */
+  shape: z.enum(['rounded-rect', 'ellipse']).optional(),
+  /** degrees, counter-clockwise in the back frame */
+  rotation: z.number().min(-180).max(180).optional(),
   /** how far the camera island protrudes beyond the phone back */
   bump: z.number().nonnegative(),
   /** individual lenses (back frame centre + diameter). Estimated from the island when omitted. */

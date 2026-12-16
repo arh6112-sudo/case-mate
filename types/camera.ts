@@ -20,10 +20,10 @@ export type Vec2 = [number, number];
 export type CameraComponentKind = 'lens' | 'flash' | 'sensor' | 'microphone' | 'module';
 
 export interface CameraComponent {
-  /** stable within one phone profile: 'module', 'lens-1', 'lens-2', 'flash-1', 'sensor-1', 'mic-1' */
+  /** stable within one phone profile: 'module' ('module-2' ... for further islands), 'lens-1', 'lens-2', 'flash-1', 'sensor-1', 'mic-1' */
   id: string;
   kind: CameraComponentKind;
-  shape: 'circle' | 'rounded-rect';
+  shape: 'circle' | 'rounded-rect' | 'ellipse';
   /** back-frame centre */
   center: Vec2;
   width: number;

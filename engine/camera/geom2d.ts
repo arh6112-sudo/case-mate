@@ -25,6 +25,12 @@ export function circlePoly(cx: number, cy: number, r: number, n = SEG): Vec2[] {
 }
 
 /** Rounded rectangle (corner arcs circumscribed), optionally rotated (degrees, CCW) about its centre. */
+/** Ellipse with the half axes a (along u before turning) and b, counter-clockwise. */
+export function ellipsePoly(cx: number, cy: number, a: number, b: number, rotation = 0, n = SEG): Vec2[] {
+  const r = (rotation * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return Array.from({ length: n }, (_, i) => { const t = (2 * Math.PI * i) / n, x = a * Math.cos(t), y = b * Math.sin(t); return [cx + x * c - y * s, cy + x * s + y * c] as Vec2; });
+}
+
 export function rrectPoly(cx: number, cy: number, w: number, h: number, r: number, rotation = 0, n = SEG): Vec2[] {
   const rr = Math.max(0, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4));
   const hw = w / 2 - rr, hh = h / 2 - rr;

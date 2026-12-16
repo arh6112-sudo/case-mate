@@ -21,7 +21,7 @@ import type { CameraComponent, CameraConflict, CameraLayoutResult, CameraOpening
 import { cameraTop, lensLayout } from '@/engine/geometry/camera';
 import { computeDimensions, type Dimensions } from '@/engine/geometry/construction';
 import { cornerOutline, mapCorners } from '@/engine/geometry/shapes';
-import { SEG, area, bounds, circlePoly, clipConvex, containsConvex, convexHull, offsetConvex, roundConvex, rrectPoly, separation, signedDistConvex, transform } from './geom2d';
+import { SEG, area, bounds, circlePoly, clipConvex, containsConvex, convexHull, ellipsePoly, offsetConvex, roundConvex, rrectPoly, separation, signedDistConvex, transform } from './geom2d';
 
 /** Minimum clearance any opening keeps to its own hardware (mm). Matches the override schema minimum. */
 export const MIN_CLEARANCE = 0.05;
@@ -42,7 +42,14 @@ const KEEP_OUT: Record<string, number> = { flash: 1.0, sensor: 0.5, lens: 0, mic
 
 type Ov = CameraOpeningOverride;
 
-interface LensLike { u: number; v: number; d: number; id?: string; protrusion?: number; rotation?: number }
+interface LensLike { u: number; v: number; d: number; id?: string; protrusion?: number; rotation?: number; shape?: 'circle' | 'ellipse' | 'rounded-rect' | 'pill'; w?: number; h?: number; cornerRadius?: number }
+type Outline = Pick<CameraComponent, 'shape' | 'width' | 'height' | 'cornerRadius' | 'rotation'>;
+/** size and outline of a lens, flash or sensor: a circle unless the profile says otherwise */
+function partOutline(x: LensLike): Outline {
+  if (!x.shape || x.shape === 'circle') return { shape: 'circle', width: x.d, height: x.d, cornerRadius: x.d / 2, rotation: x.rotation ?? 0 };
+  const width = x.w ?? x.d, height = x.h ?? x.d, half = Math.min(width, height) / 2;
+  return { shape: x.shape === 'ellipse' ? 'ellipse' : 'rounded-rect', width, height, rotation: x.rotation ?? 0, cornerRadius: x.shape === 'rounded-rect' ? Math.min(x.cornerRadius ?? half / 2, half) : half };
+}
 interface FeatLike extends LensLike { kind: 'flash' | 'sensor' | 'microphone' | 'lens' }
 
 // ---------------------------------------------------------------- components
@@ -53,33 +60,41 @@ export function cameraComponents(phone: PhoneProfile): CameraComponent[] {
   const out: CameraComponent[] = [];
   const island = cam.layout !== 'rings';
   if (island) {
-    out.push({ id: 'module', kind: 'module', shape: 'rounded-rect', center: [cam.u, cam.v], width: cam.width, height: cam.height, cornerRadius: cam.cornerRadius, rotation: 0,
+    out.push({ id: 'module', kind: 'module', shape: cam.shape ?? 'rounded-rect', center: [cam.u, cam.v], width: cam.width, height: cam.height, cornerRadius: cam.cornerRadius, rotation: cam.rotation ?? 0,
       protrusion: cam.plateau ?? cam.bump, keepOut: 0, estimated });
   }
   const lenses = lensLayout(cam) as LensLike[];
   let n = 0;
   for (const l of lenses) {
     n++;
-    out.push({ id: l.id ?? `lens-${n}`, kind: 'lens', shape: 'circle', center: [l.u, l.v], width: l.d, height: l.d, cornerRadius: l.d / 2, rotation: l.rotation ?? 0,
+    out.push({ id: l.id ?? `lens-${n}`, kind: 'lens', center: [l.u, l.v], ...partOutline(l),
       protrusion: l.protrusion ?? cam.bump, moduleId: island ? 'module' : undefined, keepOut: 0, estimated: estimated || !cam.lenses?.length });
   }
+  // further islands of a custom phone, each with its own lenses
+  (phone.extraIslands ?? []).forEach((x, i) => {
+    const moduleId = `module-${i + 2}`;
+    out.push({ id: moduleId, kind: 'module', shape: x.shape ?? 'rounded-rect', center: [x.u, x.v], width: x.width, height: x.height, cornerRadius: x.cornerRadius, rotation: x.rotation ?? 0, protrusion: x.plateau ?? x.bump, keepOut: 0, estimated });
+    for (const l of lensLayout(x) as LensLike[]) { n++; out.push({ id: l.id ?? `lens-${n}`, kind: 'lens', center: [l.u, l.v], ...partOutline(l), protrusion: l.protrusion ?? x.bump, moduleId, keepOut: 0, estimated }); }
+  });
   const counters: Record<string, number> = { flash: 0, sensor: 0, microphone: 0 };
   for (const f of (phone.backFeatures ?? []) as FeatLike[]) {
     let id: string;
     if (f.kind === 'lens') id = f.id ?? `lens-${++n}`;
     else id = f.id ?? `${f.kind === 'microphone' ? 'mic' : f.kind}-${++counters[f.kind]}`;
-    out.push({ id, kind: f.kind, shape: 'circle', center: [f.u, f.v], width: f.d, height: f.d, cornerRadius: f.d / 2, rotation: f.rotation ?? 0,
+    out.push({ id, kind: f.kind, center: [f.u, f.v], ...partOutline(f),
       protrusion: f.protrusion ?? (f.kind === 'lens' ? cam.bump : 0), keepOut: KEEP_OUT[f.kind] ?? 0, estimated });
   }
   return out;
 }
 
-const hwPoly = (c: CameraComponent, grow = 0): Vec2[] =>
-  c.shape === 'circle' ? circlePoly(c.center[0], c.center[1], c.width / 2 + grow) : rrectPoly(c.center[0], c.center[1], c.width + 2 * grow, c.height + 2 * grow, c.cornerRadius + grow, c.rotation);
+/** outline of a piece of camera hardware, grown by `grow` (back frame) */
+export const hwPoly = (c: CameraComponent, grow = 0): Vec2[] =>
+  c.shape === 'ellipse' ? (grow ? offsetConvex(ellipsePoly(c.center[0], c.center[1], c.width / 2, c.height / 2, c.rotation), grow) : ellipsePoly(c.center[0], c.center[1], c.width / 2, c.height / 2, c.rotation))
+    : c.shape === 'circle' ? circlePoly(c.center[0], c.center[1], c.width / 2 + grow) : rrectPoly(c.center[0], c.center[1], c.width + 2 * grow, c.height + 2 * grow, c.cornerRadius + grow, c.rotation);
 
 export function componentLabel(c: Pick<CameraComponent, 'id' | 'kind'>): string {
-  if (c.kind === 'module') return 'Camera module';
   const m = /-(\d+)$/.exec(c.id);
+  if (c.kind === 'module') return m ? `Camera module ${m[1]}` : 'Camera module';
   const name = { lens: 'Lens', flash: 'Flash', sensor: 'Sensor', microphone: 'Microphone' }[c.kind];
   return m ? `${name} ${m[1]}` : name;
 }
@@ -147,6 +162,8 @@ export const caseOutlinePoly = (d: Dimensions, grow = 0): Vec2[] =>
   cornerOutline(-d.xL - grow, d.xR + grow, -d.yB - grow, d.yT + grow, mapCorners(d.outerCorners, (r) => r + grow), SEG).map(([x, y]): Vec2 => [-x, y]).reverse();
 const contourClipPoly = (d: Dimensions) => caseOutlinePoly(d, CONTOUR_GROW);
 
+/** the opening of a second, third ... camera island: one opening with its own raised contour in both opening modes */
+export const isFurtherIsland = (openingId: string) => /^cam:module-\d+$/.test(openingId);
 const ovFor = (ctx: Ctx, key: string): Ov => (ctx.individual ? ctx.design.camera?.openings?.[key] ?? {} : {});
 const overriddenFields = (o: Ov) => Object.keys(o).filter((k) => (o as Record<string, unknown>)[k] !== undefined);
 
@@ -237,14 +254,24 @@ function circleOpening(ctx: Ctx, c: CameraComponent, defaultClear: number): Draf
   const clear = o.clearance ?? defaultClear;
   const off = o.offset ?? [0, 0];
   const cx = c.center[0] + off[0], cy = c.center[1] + off[1];
-  const shape = o.shape ?? 'circle';
-  const D = o.diameter ?? c.width + 2 * clear;
+  if (c.shape !== 'circle' && !o.shape && o.width === undefined && o.height === undefined && o.diameter === undefined) {
+    // follows the outline of the hardware, at the same distance all round
+    const turned = { ...c, center: [cx, cy] as Vec2, rotation: o.rotation ?? c.rotation }, outline = hwPoly(turned, clear);
+    const width = c.width + 2 * clear, height = c.height + 2 * clear, cornerRadius = c.cornerRadius + clear;
+    return {
+      id: `cam:${c.id}`, componentIds: [c.id], kind: c.kind === 'module' ? 'module' : c.kind, shape: c.shape === 'ellipse' ? 'polygon' : cornerRadius >= Math.min(width, height) / 2 - 1e-6 ? 'pill' : 'rounded-rect',
+      center: [cx, cy], width, height, diameter: undefined, cornerRadius, rotation: turned.rotation, clearance: clear, outline, overridden: overriddenFields(o),
+      label: componentLabel(c), raw: outline, trimmed: false, members: [c], lipHeight: 0, ringWidth: 0, protectionKey: c.id,
+    };
+  }
+  const shape = o.shape ?? (c.shape === 'circle' ? 'circle' : 'rounded-rect');
+  const D = o.diameter ?? Math.max(c.width, c.height) + 2 * clear;
   let outline: Vec2[], width = D, height = D, cornerRadius = D / 2, diameter: number | undefined = D;
   if (shape === 'circle') outline = circlePoly(cx, cy, D / 2);
   else {
-    width = o.width ?? D; height = o.height ?? D;
+    width = o.width ?? (c.shape === 'circle' ? D : c.width + 2 * clear); height = o.height ?? (c.shape === 'circle' ? D : c.height + 2 * clear);
     cornerRadius = shape === 'pill' ? Math.min(width, height) / 2 : Math.min(o.cornerRadius ?? Math.min(width, height) / 4, Math.min(width, height) / 2);
-    outline = rrectPoly(cx, cy, width, height, cornerRadius, o.rotation ?? 0);
+    outline = rrectPoly(cx, cy, width, height, cornerRadius, o.rotation ?? (c.shape === 'circle' ? 0 : c.rotation));
     diameter = undefined;
   }
   return {
@@ -254,15 +281,18 @@ function circleOpening(ctx: Ctx, c: CameraComponent, defaultClear: number): Draf
   };
 }
 
-function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; others: CameraComponent[] } {
-  const { phone, design } = ctx;
+/** `key`: 'module' for the main island, 'module-2' ... for further ones, which are always one opening with its own raised contour */
+function moduleOpening(ctx: Ctx, comps: CameraComponent[], cam: PhoneProfile['camera'] = ctx.phone.camera, key = 'module'): { draft: Draft; others: CameraComponent[] } {
+  const { design } = ctx;
   const p = design.params;
-  const cam = phone.camera;
-  const o = ovFor(ctx, 'module');
+  const main = key === 'module';
+  const separate = ctx.separate && main;
+  const cameraShape = main ? p.cameraShape ?? 'match' : 'match';
+  const o = ovFor(ctx, key);
   const g = o.clearance ?? p.cameraClearance;
   const off = o.offset ?? [0, 0];
-  const lenses = comps.filter((c) => c.kind === 'lens' && (cam.layout === 'rings' ? lensLayout(cam).some((l) => Math.abs(l.u - c.center[0]) < 1e-6 && Math.abs(l.v - c.center[1]) < 1e-6) : c.moduleId === 'module'));
-  const module = comps.find((c) => c.kind === 'module');
+  const lenses = comps.filter((c) => c.kind === 'lens' && (cam.layout === 'rings' ? lensLayout(cam).some((l) => Math.abs(l.u - c.center[0]) < 1e-6 && Math.abs(l.v - c.center[1]) < 1e-6) : c.moduleId === key));
+  const module = comps.find((c) => c.kind === 'module' && c.id === key);
   // fitted outline: island rounded rectangle, or the hull of the lens rings (ring phones: NOT the bounding box,
   // which would swallow flash / sensors between the rings)
   const fitHw = module ? hwPoly(module, g) : convexHull(lenses.flatMap((l) => hwPoly(l, g)));
@@ -276,8 +306,8 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
     raw = o.shape === 'circle' ? circlePoly(b.cx, b.cy, Math.max(w, h) / 2) : rrectPoly(b.cx, b.cy, w, h, cr, o.rotation ?? 0);
     shape = o.shape === 'circle' ? 'circle' : o.shape === 'pill' ? 'pill' : 'rounded-rect';
   } else {
-    raw = shapeAround(fitHw, p.cameraShape ?? 'match', o.cornerRadius ?? p.cameraCornerRadius, fitCorner);
-    shape = p.cameraShape === 'circle' ? 'circle' : p.cameraShape === 'pill' ? 'pill' : (p.cameraShape === 'match' && module) || p.cameraShape === 'rectangle' || p.cameraShape === 'square' ? 'rounded-rect' : 'polygon';
+    raw = shapeAround(fitHw, cameraShape, o.cornerRadius ?? p.cameraCornerRadius, fitCorner);
+    shape = cameraShape === 'circle' ? 'circle' : cameraShape === 'pill' ? 'pill' : (cameraShape === 'match' && module) || cameraShape === 'rectangle' || cameraShape === 'square' ? 'rounded-rect' : 'polygon';
   }
   raw = transform(raw, off[0], off[1], 0);
   const fit = transform(fitHw, off[0], off[1], 0);
@@ -285,7 +315,7 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   // module does not change when the user changes the clearance (a feature never flips between joining and
   // conflicting as a slider moves). Explicitly sized modules use their own outline.
   const sized = o.width !== undefined || o.height !== undefined || !!o.shape;
-  const refRaw = sized ? raw : transform(shapeAround(module ? hwPoly(module, MEMBER_CLEARANCE) : convexHull(lenses.flatMap((l) => hwPoly(l, MEMBER_CLEARANCE))), p.cameraShape ?? 'match', o.cornerRadius ?? p.cameraCornerRadius,
+  const refRaw = sized ? raw : transform(shapeAround(module ? hwPoly(module, MEMBER_CLEARANCE) : convexHull(lenses.flatMap((l) => hwPoly(l, MEMBER_CLEARANCE))), cameraShape, o.cornerRadius ?? p.cameraCornerRadius,
     module ? Math.min(module.cornerRadius + MEMBER_CLEARANCE, Math.min(module.width, module.height) / 2 + MEMBER_CLEARANCE) : Math.min(...lenses.map((l) => l.width / 2)) + MEMBER_CLEARANCE), off[0], off[1], 0);
   let memberRef = refRaw;
   const members = [...(module ? [module] : []), ...lenses];
@@ -294,7 +324,7 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   // opening is extended to clear it fully (it was already open at its centre). Others get their own opening.
   // cluster membership is transitive: a feature next to a feature that joined also joins
   let clusterHw = convexHull(members.flatMap((m) => hwPoly(m)));
-  for (let changed = true; changed && !ctx.separate;) {
+  for (let changed = true; changed && !separate;) {
     changed = false;
     for (const c of comps) {
       if (members.includes(c)) continue;
@@ -314,7 +344,7 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   }
   for (const c of comps) if (!members.includes(c)) others.push(c);
   let outline = raw, trimmed = false;
-  if (!ctx.separate) {
+  if (!separate) {
     // trim at the flat back (never into the floor fillet) but always keep the hardware itself clear
     // D1: the clearance zone may not grow toward the side wall beyond the phone outline plus the default clearance
     // around the hardware (at large clearances it used to cut through the side wall). At the default clearance the
@@ -328,31 +358,42 @@ function moduleOpening(ctx: Ctx, comps: CameraComponent[]): { draft: Draft; othe
   const b = bounds(outline);
   const protection = o.protection ?? p.cameraProtection;
   const sw = o.surroundWidth ?? p.cameraRingWidth;
-  const lipHeight = ctx.separate
+  const lipHeight = separate
     ? Math.max(0, cameraTop(cam) + ctx.camProt + 0.2 + 0.8 - ctx.B) + protection
     : Math.max(0, cameraTop(cam) + ctx.camProt - ctx.B + protection);
   const draft: Draft = {
-    id: 'cam:module', componentIds: members.map((m) => m.id), kind: 'module', shape, center: [b.cx, b.cy], width: b.w, height: b.h,
+    id: `cam:${key}`, componentIds: members.map((m) => m.id), kind: 'module', shape, center: [b.cx, b.cy], width: b.w, height: b.h,
     diameter: shape === 'circle' ? b.w : undefined, cornerRadius: fitCorner, rotation: o.rotation ?? 0, clearance: g, outline, overridden: overriddenFields(o),
-    label: 'Camera module', raw, trimmed, members, lipHeight, ringWidth: sw, protectionKey: 'module',
+    label: main ? 'Camera module' : `Camera module ${key.slice(7)}`, raw, trimmed, members, lipHeight, ringWidth: sw, protectionKey: key,
   };
   return { draft, others };
 }
 
 function buildOpenings(ctx: Ctx, comps: CameraComponent[]): { openings: Draft[]; plate: Draft | null } {
   const p = ctx.design.params;
-  const { draft: mod, others } = moduleOpening(ctx, comps);
+  const islands = ctx.phone.extraIslands ?? [];
+  // hardware of further islands never joins the main opening; loose parts beside an island go to the island they are next to
+  const ofExtra = (c: CameraComponent) => (c.kind === 'module' && c.id !== 'module') || (!!c.moduleId && c.moduleId !== 'module');
+  const first = moduleOpening(ctx, islands.length ? comps.filter((c) => !ofExtra(c)) : comps);
+  const mod = first.draft;
+  let others = first.others;
+  const extra: Draft[] = [];
+  islands.forEach((x, i) => {
+    const key = `module-${i + 2}`;
+    const r = moduleOpening(ctx, [...comps.filter((c) => c.id === key || c.moduleId === key), ...others], x, key);
+    extra.push(r.draft); others = r.others;
+  });
   let openings: Draft[];
   let plate: Draft | null = null;
   if (!ctx.separate) {
-    openings = [mod, ...others.map((c) => circleOpening(ctx, c, FEATURE_CLEARANCE[c.kind] ?? 0.5))];
+    openings = [mod, ...extra, ...others.map((c) => circleOpening(ctx, c, FEATURE_CLEARANCE[c.kind] ?? 0.5))];
   } else {
     // separate holes hug each lens: global clearance up to 0.6 mm (+0.4 mm with a lens protector); per-opening
     // overrides in individual mode
     const lensClear = Math.min(p.cameraClearance, 0.6) + (ctx.camProt > 0 ? 0.4 : 0);
     plate = mod;
     const islandLenses = mod.members.filter((c) => c.kind === 'lens');
-    openings = [...islandLenses.map((c) => circleOpening(ctx, c, lensClear)), ...others.map((c) => circleOpening(ctx, c, FEATURE_CLEARANCE[c.kind] ?? 0.5))];
+    openings = [...islandLenses.map((c) => circleOpening(ctx, c, lensClear)), ...extra, ...others.map((c) => circleOpening(ctx, c, FEATURE_CLEARANCE[c.kind] ?? 0.5))];
   }
   // intentional combined openings (design choice): members are cut as ONE opening enclosing them all
   const groups = ctx.design.camera?.combined ?? [];
@@ -404,7 +445,7 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
 
   // surrounds
   for (const d of drafts) {
-    if (!ctx.separate && d.lipHeight > 0.05 && d.ringWidth > 0.05) {
+    if ((!ctx.separate || isFurtherIsland(d.id)) && d.lipHeight > 0.05 && d.ringWidth > 0.05) {
       // a closed ring around the opening as it is cut (not the untrimmed shape); next to the edge of the case it stands on a
       // shoulder that fills the rounded edge (engine/geometry/case.ts) instead of being cut off where the back starts to curve
       const outer = clipConvex(offsetConvex(d.outline, d.ringWidth), ctx.contourClip);
@@ -461,7 +502,7 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
       add({ id: `enclosure:${d.id}`, kind: 'enclosure', severity: 'error', openings: [d.id], gap: clear, required: MIN_CLEARANCE, location: worstAt,
         message: `${d.label} opening ${clear < 0 ? `cuts ${f2(-clear)} mm into` : `leaves only ${f2(clear)} mm around`} the phone hardware; it must clear it by at least ${MIN_CLEARANCE} mm.` });
     const moduleTrimmed = d.kind === 'module' || (d.kind === 'combined' && d.members.some((m) => m.kind === 'module' || m.moduleId));
-    if (!(moduleTrimmed && !ctx.separate) && !containsConvex(ctx.holeClip, d.outline, 1e-3)) {
+    if (!(moduleTrimmed && (!ctx.separate || isFurtherIsland(d.id))) && !containsConvex(ctx.holeClip, d.outline, 1e-3)) {
       let worst = 0, at: Vec2 = d.center;
       for (const q of d.outline) { const s = signedDistConvex(q, ctx.holeClip); if (s > worst) { worst = s; at = q; } }
       add({ id: `edge:${d.id}`, kind: 'edge', severity: 'error', openings: [d.id], gap: -worst, required: 0, location: at,
@@ -506,7 +547,7 @@ function layoutFor(ctx: Ctx, focus?: string): CameraLayoutResult {
   // extras (non-contract, additive): the separate-mode plate, display labels, trimmed module area
   if (plate) result.plate = strip(plate);
   result.labels = Object.fromEntries([...drafts, ...(plate ? [plate] : [])].map((d) => [d.id, d.label]));
-  const mod = drafts.find((d) => d.kind === 'module' || (d.kind === 'combined' && d.trimmed));
+  const mod = drafts.find((d) => (d.kind === 'module' && !isFurtherIsland(d.id)) || (d.kind === 'combined' && d.trimmed));
   result.trimmedArea = mod && mod.trimmed ? Math.max(0, area(mod.raw) - area(mod.outline)) : 0;
   result.raw = Object.fromEntries([...drafts, ...(plate ? [plate] : [])].map((d) => [d.id, d.raw]));
   const lipOwner = plate ?? drafts.find((d) => d.kind === 'module') ?? drafts.find((d) => d.kind === 'combined' && d.lipHeight > 0);
@@ -644,7 +685,7 @@ export function cameraFieldRange(design: Design, phone: PhoneProfile, material: 
  * no longer matches, rather than being applied to the wrong lens.
  */
 export function cameraHardwareSignature(phone: PhoneProfile): string {
-  return cameraComponents(phone).map((c) => `${c.id}:${c.kind}:${c.center.map((v) => v.toFixed(2)).join(',')}:${c.width.toFixed(2)}x${c.height.toFixed(2)}`).join('|');
+  return cameraComponents(phone).map((c) => `${c.id}:${c.kind}:${c.center.map((v) => v.toFixed(2)).join(',')}:${c.width.toFixed(2)}x${c.height.toFixed(2)}${c.shape === 'ellipse' || c.rotation ? `:${c.shape}:${c.rotation}` : ''}`).join('|');
 }
 
 const hasCameraEdits = (d: Design) => !!d.camera && (Object.keys(d.camera.openings ?? {}).length > 0 || (d.camera.combined ?? []).length > 0);

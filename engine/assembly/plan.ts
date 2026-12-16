@@ -14,7 +14,7 @@
 import type { CS, M, Wasm } from '../geometry/manifold';
 import { prism, type Quality, type Vec2 } from '../geometry/shapes';
 import type { Dimensions } from '../geometry/construction';
-import { layoutExtras } from '../camera/layout';
+import { layoutExtras, isFurtherIsland } from '../camera/layout';
 import { bounds, convexHull, offsetConvex, separation, signedDistConvex } from '../camera/geom2d';
 import type { CameraLayoutResult, CameraOpening } from '@/types/camera';
 import type { ComponentOverride, Design } from '@/types/design';
@@ -132,9 +132,9 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   const deny = (g: { id: string; name: string }, reason: string) => { plan.unavailable.push({ id: g.id, name: g.name, reason }); };
 
   // ---------------------------------------------------------------- which contours exist on THIS phone
-  const isMain = (o: CameraOpening) => !separate && (o.kind === 'module' || (o.kind === 'combined' && !!o.surround));
+  const isMain = (o: CameraOpening) => !separate && ((o.kind === 'module' && !isFurtherIsland(o.id)) || (o.kind === 'combined' && !!o.surround));
   const mainOpenings = separate ? (lx.plate ? [lx.plate] : []) : layout.openings.filter(isMain);
-  const plateMembers = separate && lx.plate ? layout.openings.filter((o) => signedDistConvex(o.center, lx.plate!.outline) < 0) : [];
+  const plateMembers = separate && lx.plate ? layout.openings.filter((o) => !isFurtherIsland(o.id) && signedDistConvex(o.center, lx.plate!.outline) < 0) : [];
   const outside = layout.openings.filter((o) => !isMain(o) && !plateMembers.includes(o));
   const groups: Group[] = [];
 
@@ -157,15 +157,16 @@ function attempt(x: PlanInput, excluded: Map<string, string>): { plan: AssemblyP
   }
   for (const c of clusters) {
     c.sort((a, b) => layout.openings.indexOf(a) - layout.openings.indexOf(b));
-    const lenses = c.filter((o) => o.kind === 'lens' || o.kind === 'combined');
+    const lenses = c.filter((o) => o.kind === 'lens' || o.kind === 'combined' || o.kind === 'module');
+    const island = c.find((o) => o.kind === 'module');
     const flash = c.some((o) => o.kind === 'flash');
     const id = `contour-${c[0].id.replace(/^cam:/, '')}`;
     const ov = overrides[id] ?? {};
     const type: ComponentType = lenses.length ? 'secondary-contour' : flash ? 'flash-contour' : 'sensor-contour';
-    const name = type === 'flash-contour' ? 'Flash contour' : type === 'sensor-contour' ? 'Sensor contour' : flash ? 'Secondary camera and flash contour' : 'Secondary camera contour';
+    const name = island ? `Camera contour ${island.id.replace('cam:module-', '')}` : type === 'flash-contour' ? 'Flash contour' : type === 'sensor-contour' ? 'Sensor contour' : flash ? 'Secondary camera and flash contour' : 'Secondary camera contour';
     if (type === 'sensor-contour' && !ov.enabled) { deny({ id, name }, 'Optional: a sensor window does not need a contour. Switch it on if you want one.'); continue; }
     if (c.length > 1) plan.notes.push(`${c.map(label).join(', ')} are less than ${CLUSTER} mm apart, so they share one contour with separate openings.`);
-    const width = ov.width ?? SECONDARY_WIDTH;
+    const width = ov.width ?? (island ? Math.max(p.cameraRingWidth, 2 * line) : SECONDARY_WIDTH);
     const prot = Math.max(0, ...lenses.flatMap((o) => o.componentIds).map((k) => layout.components.find((m) => m.id === k)?.protrusion ?? 0)) + (design.fit?.cameraProtector ?? 0);
     const h = ov.height ?? (lenses.length ? Math.max(0, prot - B + p.cameraProtection) : 0);
     const outline = outlineOf(convexHull(c.flatMap(raw)), width).simplify(0.01);
