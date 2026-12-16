@@ -153,7 +153,7 @@ test('preview: a project with locked features opens read-only and stays intact',
   const d = await design(page);
   const old = JSON.stringify({ design: { ...d, name: 'Old project', params: { ...d.params, pattern: 'kumiko' } }, projectId: null });
   await studio(page, { 'casestudio.autosave': old });
-  await expect(page.getByTestId('release-review')).toContainText('edge form');
+  await expect(page.getByTestId('release-review')).toContainText('kumiko pattern');
   await shot(page, 'read-only-project');
   await page.getByRole('button', { name: 'View only' }).click();
   await expect(page.getByRole('button', { name: /Save project/ })).toBeDisabled();
