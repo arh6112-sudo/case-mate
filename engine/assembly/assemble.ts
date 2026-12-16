@@ -39,7 +39,7 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
     const bb = m.boundingBox();
     const size = [0, 1, 2].map((i) => bb.max[i] - bb.min[i]) as [number, number, number];
     const volume = m.volume();
-    const wt = checkWatertight(toMeshData(m, false));
+    const wt = fileWatertight(m);
     const solids = m.decompose().length;
     const checks: ComponentCheck[] = [
       { id: 'solid', label: 'Printable solid', status: m.status() === 'NoError' && wt.ok && solids === 1 && volume > 1 ? 'pass' : 'fail',
@@ -78,6 +78,15 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
     ...plan.components.map((c) => describe(c.m, { id: c.id, type: c.type, name: c.name, openingIds: c.openingIds, hardwareIds: c.hardwareIds, color: c.color, attachment: c.attachment, tolerance: c.tolerance, width: c.width, height: c.height, materialId: c.material.id }, c.material.family, others(c.m))),
   ];
   return { components, unavailable: plan.unavailable, notes: plan.notes, valid: components.every((c) => c.exportable) };
+}
+
+/**
+ * Is the solid closed as a file? Where two walls touch along one edge the raw mesh of the kernel is not, although the export
+ * cleans it (manufacturingMesh): then the cleaned mesh, the one that would be written, is judged.
+ */
+export function fileWatertight(m: M) {
+  const raw = checkWatertight(toMeshData(m, false));
+  return raw.ok ? raw : checkWatertight(manufacturingMesh(m));
 }
 
 /** Clean-up tolerances (mm) for manufacturing meshes, tried in order. 5 µm is what the one-piece case uses. */

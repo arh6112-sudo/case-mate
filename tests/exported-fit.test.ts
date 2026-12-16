@@ -29,7 +29,7 @@ function solid(stl: Uint8Array): M {
 const assembled = (m: M, t: number[]) => { const s = m.translate([-t[9], -t[10], -t[11]]); return t[4] < 0 ? s.rotate([180, 0, 0]) : s; };
 
 const CASES: [string, Partial<Design>, string, string][] = [
-  ['iPhone 16 Pro, TPU with PETG', { phoneId: 'apple-iphone-16-pro' }, 'tpu-95a', 'petg'], ['iPhone 16 Pro, PETG with TPU', { phoneId: 'apple-iphone-16-pro' }, 'petg', 'tpu-95a'], ['iPhone 15, PLA with ABS', { phoneId: 'apple-iphone-15' }, 'pla', 'abs'],
+  ['iPhone 16 Pro, TPU with PETG', { phoneId: 'apple-iphone-16-pro' }, 'tpu-95a', 'petg'], ['iPhone 16 Pro, PETG with TPU', { phoneId: 'apple-iphone-16-pro' }, 'petg', 'tpu-95a'], ['iPhone 15 Pro, TPU with ABS', { phoneId: 'apple-iphone-15-pro' }, 'tpu-95a', 'abs'], ['iPhone 15, PLA with ABS', { phoneId: 'apple-iphone-15' }, 'pla', 'abs'],
   ['Galaxy S26 Ultra, PLA with ASA', { phoneId: 'samsung-galaxy-s26-ultra' }, 'pla', 'asa'], ['Galaxy S25 Ultra, TPU with PLA', { phoneId: 'samsung-galaxy-s25-ultra' }, 'tpu-95a', 'pla'], ['custom phone, ABS with nylon', { phoneId: custom.id, phone: custom }, 'abs', 'pa'],
 ];
 describe('exported parts fit together (calculated, not printed)', () => {

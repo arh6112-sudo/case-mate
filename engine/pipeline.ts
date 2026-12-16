@@ -6,14 +6,14 @@ import { loadManifold, scoped, type M, type Wasm } from './geometry/manifold';
 import { QUALITY } from './geometry/shapes';
 import { resolveConstruction } from './geometry/construction';
 import { buildCase } from './geometry/case';
-import { MOVE_MARGIN, checkWatertight, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
+import { MOVE_MARGIN, fileDefects, overhangArea, toMeshData } from './geometry/mesh';
 import { analyzeMechanics } from './validation/mechanics';
 import { openingCheck } from './validation/openings';
 import { validate } from './validation/validate';
 import type { EngineInput, EngineResult, ExportMeshes, MeshData, Part } from '@/types/engine';
 import { DENSITY } from './cost';
 import { resolveCameraLayout } from './camera/layout';
-import { manufacturingMesh, assemblyExport, describeAssembly } from './assembly/assemble';
+import { manufacturingMesh, fileWatertight, assemblyExport, describeAssembly } from './assembly/assemble';
 import { featureBoxes } from './geometry/features';
 
 
@@ -68,7 +68,7 @@ export function generate(wasm: Wasm, input: EngineInput): EngineResult {
       overhangArea: overhangArea(combinedMesh),
       massGrams: (volume / 1000) * (DENSITY[material.family] ?? 1.2),
     };
-    const watertight = checkWatertight(combinedMesh);
+    const watertight = fileWatertight(combined);
     const mech = analyzeMechanics(design, phone, material, printer, dims, resolved);
     const checks = [
       ...validate({ design, phone, material, printer, dims, construction: resolved, build, stats, status, watertight, featureLoss, colorCount }),
