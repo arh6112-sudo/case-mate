@@ -32,3 +32,7 @@ One writer makes every 3MF: `engine/export/write3mf.ts`. Each object is one mesh
 That name matters. The windows of Bambu Studio and OrcaSlicer recognise the PrusaSlicer layout by it and then keep the filament numbers. Without it, Bambu Studio put every part on filament 1. An assembly of separate meshes (`<components>`) does not work everywhere either: PrusaSlicer takes it apart and can drop raised parts onto the bed.
 
 The command lines of these programs read files differently from their windows, so check changes in the window.
+
+## Cases with a material per part
+
+16 December 2026, PrusaSlicer 2.8.1 by command line (0.4 mm nozzle, 0.2 mm layers, 3 walls): iPhone 16 Pro (TPU with PETG, PETG with TPU), Galaxy S26 Ultra (TPU with PLA, PLA with ASA) and a custom phone (ABS with nylon). All 25 files, every STL, every plate and the assembled references, opened without repairs and were sliced. Each plate holds the parts of one material only. "Print stability" is reported for `Assembled_Reference.3mf`, which is for looking at and not for printing. Nothing was printed. OrcaSlicer and Bambu Studio were not checked with these files.
