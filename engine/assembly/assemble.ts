@@ -9,6 +9,9 @@ import type { CaseBuild } from '../geometry/case';
 import type { AssemblyComponent, AssemblyExport, AssemblyResult, ComponentCheck, Transform } from '@/types/assembly';
 import type { EngineInput, MeshData } from '@/types/engine';
 import { DENSITY } from '../cost';
+import { builtinMaterials } from '@/data/materials';
+import { checkPair, PAIR_LABEL } from './compatibility';
+import { printerIssues } from '../export/printPlan';
 
 /** Shared volume (mm³) below which two parts only touch. Mesh simplification (5 µm) and tessellation stay below it. */
 export const CONTACT_TOLERANCE = 0.5;
@@ -51,7 +54,14 @@ export function describeAssembly(build: CaseBuild, input: EngineInput): Assembly
       checks.push({ id: 'ledge', label: 'Material holding the part', status: base.attachment!.ledge >= 0.6 - 1e-6 ? 'pass' : 'fail', detail: `${base.attachment!.ledge.toFixed(2)} mm (minimum 0.60 mm).` });
       checks.push({ id: 'fit', label: 'Physical fit', status: 'review', detail: 'Clearance and retention come from design rules. No physical fit test has been done.' });
     }
-    if (input.printer && family !== 'CUSTOM' && !(input.printer.materials as string[]).includes(family)) checks.push({ id: 'material', label: 'Material', status: 'review', detail: `${input.printer.model} does not list ${family}.` });
+    // the same material data the plan used (custom materials are only possible for the body)
+    const own = base.materialId === input.material.id ? input.material : builtinMaterials.find((m) => m.id === base.materialId) ?? input.material;
+    for (const [n, x] of printerIssues(own, input.printer).entries()) checks.push({ id: `printer-${n}`, label: 'Printer', status: x.level, detail: x.text });
+    if (base.attachment) {
+      const pair = checkPair(input.material, own, base.attachment.method);
+      checks.push({ id: 'materials', label: `Materials: ${PAIR_LABEL[pair.level].toLowerCase()}`, status: pair.level === 'unsupported' ? 'fail' : pair.level === 'experimental' ? 'review' : 'pass',
+        detail: pair.reasons.join(' ') || 'Clearance and hold follow the design rules for this pair. It has not been tested on a print.' });
+    }
     const inside = base.attachment?.insertFrom === 'inside';
     return {
       ...base, quantity: 1, size, volume, massGrams: (volume / 1000) * (DENSITY[family] ?? 1.2), checks, status: worst(checks), exportable: worst(checks) !== 'fail',

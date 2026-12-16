@@ -14,6 +14,9 @@ import type { AssemblyComponent, AssemblyExport, AssemblyResult, Transform } fro
 import type { ExportMeshes, MeshData } from '@/types/engine';
 import { assertClosed, DEFAULT_BED, componentSTL, explodedScene, layoutPlates, multipart3MF, packPlates, type Plates } from './multipart';
 import { textWidth, winAnsi } from '@/engine/drawing/export/pdf';
+import { checkPair, PAIR_LABEL } from '@/engine/assembly/compatibility';
+import type { MaterialProfile, PrinterProfile } from '@/types/profiles';
+import { materialCode, printerIssues, printJobs, printSettings } from './printPlan';
 
 export interface PackageInfo {
   /** project (design) name */
@@ -22,6 +25,9 @@ export interface PackageInfo {
   model: string;
   phoneId: string;
   materialName: (id: string) => string;
+  /** full material data: print settings, compatibility and print jobs in the documents; left out = names only */
+  material?: (id: string) => MaterialProfile;
+  printer?: PrinterProfile | null;
   /** printer build volume; null = none selected (DEFAULT_BED is assumed and stated) */
   bed: [number, number, number] | null;
   /** ISO timestamp written into the documents (tests pass a fixed one) */
@@ -44,30 +50,42 @@ export function packageName(info: Pick<PackageInfo, 'brand' | 'model' | 'project
   return `CASEVO_${phone}${project ? `_${project}` : ''}.zip`;
 }
 
-type Part = Pick<AssemblyComponent, 'id' | 'name' | 'size'>;
+type Part = Pick<AssemblyComponent, 'id' | 'name' | 'size'> & { materialId?: string };
+type NameOf = (materialId: string) => string;
 
-/** "01_Main_Case_Body.stl"; numbers follow the parts list in the guide. Names stay unique. */
-export function partFileNames(parts: Part[]): string[] {
+/**
+ * "01_Main_Case_Body.stl", and with several parts "02_Flash_Contour_PETG.stl"; numbers follow the parts list in the guide.
+ * Names stay unique.
+ */
+export function partFileNames(parts: Part[], materialName?: NameOf): string[] {
+  const code = (c: Part) => (parts.length > 1 && materialName && c.materialId ? `_${materialCode({ name: materialName(c.materialId) })}` : '');
   const seen = new Set<string>();
   return parts.map((c, i) => {
     let stem = fileWords(c.name) || fileWords(c.id) || 'Part';
     if (seen.has(stem.toLowerCase())) stem = `${stem}_${fileWords(c.id)}`;
     seen.add(stem.toLowerCase());
-    return `${String(i + 1).padStart(2, '0')}_${stem}.stl`;
+    return `${String(i + 1).padStart(2, '0')}_${stem}${code(c)}.stl`;
   });
 }
 
-const plateName = (i: number, n: number) => `Complete_Print_Plate${n > 1 ? `_${i + 1}` : ''}.3mf`;
+/** one material: the whole case on "Complete_Print_Plate"; several: one print job per material, "Print_Plate_TPU95A" */
+function plateNames(plates: { id: string }[][], parts: Part[], materialName?: NameOf): string[] {
+  const of = plates.map((p) => parts.find((c) => c.id === p[0]?.id)?.materialId);
+  const several = new Set(of).size > 1;
+  const stems = of.map((m) => (several && m ? `Print_Plate_${materialCode({ name: materialName?.(m) ?? m })}` : 'Complete_Print_Plate'));
+  return stems.map((x, i) => `${x}${stems.filter((y) => y === x).length > 1 ? `_${stems.slice(0, i + 1).filter((y) => y === x).length}` : ''}.3mf`);
+}
 
 /** Exact list of files a package of these parts contains. */
-export function packageFiles(parts: Part[], bed: [number, number, number] | null): { files: PackageFile[]; oversize: string[] } {
+export function packageFiles(parts: Part[], bed: [number, number, number] | null, materialName?: NameOf): { files: PackageFile[]; oversize: string[] } {
   const b = bed ?? DEFAULT_BED;
-  const names = partFileNames(parts);
+  const names = partFileNames(parts, materialName);
   const packed = packPlates(parts, b);
+  const plates = plateNames(packed.plates, parts, materialName);
   const files: PackageFile[] = parts.map((c, i) => ({ name: names[i], kind: 'stl', componentId: c.id, detail: `${c.name}, ${c.size.map((v) => v.toFixed(1)).join(' × ')} mm` }));
-  packed.plates.forEach((p, i) => files.push({ name: plateName(i, packed.plates.length), kind: '3mf', detail: `${p.length} part${p.length === 1 ? '' : 's'} laid out on a ${b[0]} × ${b[1]} mm plate${bed ? '' : ' (assumed)'}` }));
+  packed.plates.forEach((p, i) => files.push({ name: plates[i], kind: '3mf', detail: `${p.length} part${p.length === 1 ? '' : 's'} laid out on a ${b[0]} × ${b[1]} mm plate${bed ? '' : ' (assumed)'}` }));
   if (parts.length > 1) files.push({ name: 'Assembled_Reference.3mf', kind: '3mf', detail: 'All parts in their assembled positions, for checking in a slicer' });
-  files.push({ name: 'Component_Information.txt', kind: 'info', detail: 'Phone, project, parts, colours, materials, sizes, masses, attachment, warnings' });
+  files.push({ name: 'Component_Information.txt', kind: 'info', detail: 'Parts list with materials, print settings, print jobs, attachment and warnings' });
   files.push({ name: 'Assembly_Guide.pdf', kind: 'guide', detail: 'Exploded view, printing notes and assembly order (provisional)' });
   files.push({ name: 'manifest.json', kind: 'manifest', detail: 'Machine-readable parts list with transforms' });
   return { files, oversize: packed.oversize };
@@ -130,6 +148,9 @@ const GENERAL_WARNINGS = [
   'In the 3MF files every colour is a named part with its own filament number (1, 2, 3 ...). Load the matching filaments in your slicer or change the numbers there.',
 ];
 
+/** Print jobs of a package; null without material data. */
+const jobsOf = (a: AssemblyExport, info: PackageInfo) => (info.material ? printJobs(a.components.map((c) => ({ id: c.id, name: c.name, color: c.color, materialId: c.materialId, colors: c.volumes.map((v) => v.color) })), info.material, info.printer ?? null) : null);
+
 export function componentInformation(a: AssemblyExport, info: PackageInfo, files: PackageFile[], skipped: { name: string; reason: string }[] = []): string {
   const L: string[] = [];
   const stl = (id: string) => files.find((f) => f.componentId === id)?.name ?? '';
@@ -140,7 +161,7 @@ export function componentInformation(a: AssemblyExport, info: PackageInfo, files
     L.push(`${String(i + 1).padStart(2, '0')}  ${c.name}  [${c.id}]`);
     L.push(`    File:       ${stl(c.id)}`);
     L.push(`    Material:   ${info.materialName(c.materialId)}`);
-    L.push(`    Colour:     ${c.color}`);
+    L.push(`    Quantity:   ${c.quantity}`, `    Colour:     ${c.color}`);
     L.push(`    Size:       ${printSize(c).map(mm).join(' × ')} mm (width × height × depth, as worn)`);
     L.push(`    Mass:       ${c.massGrams.toFixed(1)} g estimated (solid)`);
     if (c.attachment) {
@@ -148,10 +169,25 @@ export function componentInformation(a: AssemblyExport, info: PackageInfo, files
       L.push(`                pocket depth ${c.attachment.pocketDepth.toFixed(2)} mm, material under the pocket ${c.attachment.ledge.toFixed(2)} mm, retention ${c.attachment.retention.toFixed(2)} mm${c.attachment.keys ? `, ${c.attachment.keys} locating keys` : ''}`);
     } else L.push('    Attachment: none (this is the part the others attach to)');
     if (c.tolerance) L.push(`    Gap:        ${c.tolerance.radial.toFixed(2)} mm per side (assembly ${c.tolerance.assembly.toFixed(2)} + printer ${c.tolerance.printer.toFixed(2)} + shrinkage ${c.tolerance.shrinkage.toFixed(2)}), ${c.tolerance.axial.toFixed(2)} mm behind${c.tolerance.interference ? `, ${c.tolerance.interference.toFixed(2)} mm snap interference` : ''}`);
+    if (info.material) {
+      const m = info.material(c.materialId), set = printSettings(m, info.printer ?? null, c);
+      L.push(`    Print:      ${set.orientation}; layers ${set.layerHeight} mm, ${set.walls} walls, ${set.infill} % infill, ${set.brim ? 'brim' : 'no brim'}, no supports`);
+      L.push(`                nozzle ${set.nozzleTemp.join('-')} °C, bed ${set.bedTemp.join('-')} °C, fan ${set.fan.join('-')} %, speed ${set.speed}${set.enclosure ? ', closed printer' : ''}`);
+      L.push(`                plate: ${set.bed}; drying ${set.drying.need}: ${set.drying.hours} h at ${set.drying.tempC} °C`);
+      const host = a.components[0];
+      if (c.attachment && host) { const p = checkPair(info.material(host.materialId), m, c.attachment.method); L.push(`    Materials:  ${PAIR_LABEL[p.level]}, not tested on a print${p.reasons.length ? `. ${p.reasons.join(' ')}` : ''}`); }
+      for (const x of printerIssues(m, info.printer ?? null)) L.push(`    Printer:    ${x.text}`);
+    }
     const review = c.checks.filter((k) => k.status !== 'pass');
     for (const k of review) L.push(`    ${k.status === 'fail' ? 'FAIL' : 'Check'}:      ${k.label}: ${k.detail}`);
     L.push('');
   });
+  const jobs = jobsOf(a, info);
+  if (jobs) {
+    L.push('Print jobs', '----------', jobs.reason);
+    jobs.jobs.forEach((j, i) => L.push(`${i + 1}. ${j.materialName}${j.colors.length > 1 ? ` (${j.colors.length} colours)` : ''}: ${j.parts.map((x) => x.name).join(', ')}`));
+    L.push('The settings above are starting values from material data sheets, not slicer results. The values on your filament win.', '');
+  }
   if (a.unavailable.length || skipped.length) {
     L.push('Not separate parts', '------------------');
     for (const u of a.unavailable) L.push(`- ${u.name}: kept in the case. ${u.reason}`);
@@ -192,11 +228,15 @@ function guideBlocks(a: AssemblyExport, info: PackageInfo, plates: Plates, files
     { k: 'h2', text: 'Parts' },
     { k: 'table', head: ['#', 'Part / file', 'Material', 'Colour', 'Size (mm)', 'Mass', 'Attachment'], widths: [8, 58, 26, 22, 26, 14, 36],
       rows: a.components.map((c, i) => ({ swatch: c.color, cells: [String(i + 1), `${c.name}\n${stl(c.id)}`, info.materialName(c.materialId), c.color, c.size.map(mm).join(' × '), `${c.massGrams.toFixed(1)} g`, c.attachment ? `${METHOD[c.attachment.method]}${c.tolerance ? `; gap ${c.tolerance.radial.toFixed(2)} mm` : ''}` : 'Base part'] })) },
+    ...(info.material ? [{ k: 'h2' as const, text: 'Print settings' }, {
+      k: 'table' as const, head: ['#', 'Material', 'Nozzle / bed (°C)', 'Layer', 'Walls', 'Drying', 'On the bed'], widths: [8, 28, 34, 16, 14, 34, 46],
+      rows: a.components.map((c, i) => { const t = printSettings(info.material!(c.materialId), info.printer ?? null, c); return { cells: [String(i + 1), info.materialName(c.materialId), `${t.nozzleTemp.join('-')} / ${t.bedTemp.join('-')}`, `${t.layerHeight} mm`, `${t.walls}, ${t.infill} %`, `${t.drying.hours} h at ${t.drying.tempC} °C${t.drying.need === 'required' ? ' (required)' : ''}`, t.orientation] }; }),
+    }, { k: 'p' as const, text: `${jobsOf(a, info)!.reason} These are starting values from data sheets, not slicer results.` }] : []),
     { k: 'h2', text: 'Printing' },
     { k: 'list', items: [
       'The STL files are already turned to their print orientation and stand on the bed. The main body prints with its back on the bed.' + (multi ? ' Parts inserted from inside print turned over, flange on the bed; the others print with their outer face on the bed.' : ''),
       ...(multi ? ['With one nozzle: print each STL on its own and change filament between prints.'] : []),
-      `With several filaments: open ${plates.plates.length > 1 ? 'the Complete_Print_Plate files' : 'Complete_Print_Plate.3mf'}. Its parts are numbered 1, 2, 3 and so on; put the matching filament in each slot and check that your printer can combine the materials you picked.`,
+      `With several filaments: open ${files.filter((x) => x.kind === '3mf' && x.name !== 'Assembled_Reference.3mf').map((x) => x.name).join(', ')}. Its parts are numbered 1, 2, 3 and so on; put the matching filament in each slot and check that your printer can combine the materials you picked.`,
       ...(multi ? ['Assembled_Reference.3mf shows the parts in place for checking. Do not print it as one object: where a part rests on the case the two can fuse.'] : []),
       `Layout: ${plates.plates.length} plate${plates.plates.length === 1 ? '' : 's'} of ${bed[0]} × ${bed[1]} mm${info.bed ? '' : ' (assumed, because no printer is selected)'}.${plates.oversize.length ? ` Too large for this bed: ${plates.oversize.join(', ')}.` : ''}`,
     ] },
@@ -378,7 +418,7 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
   if (sel.error) throw new Error(sel.error);
   const a: AssemblyExport = { ...full, components: sel.parts };
   const bed = info.bed ?? DEFAULT_BED;
-  const { files, oversize } = packageFiles(a.components, info.bed);
+  const { files, oversize } = packageFiles(a.components, info.bed, info.materialName);
   if (oversize.length) throw new Error(`Too large for the ${bed[0]} × ${bed[1]} × ${bed[2]} mm build volume: ${oversize.join(', ')}.`);
   assertClosed(a.components);
   const plates = layoutPlates(a, bed);
@@ -386,15 +426,22 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
   const stls = files.filter((f) => f.kind === 'stl');
   for (const f of stls) z[f.name] = new Uint8Array(componentSTL(a.components.find((c) => c.id === f.componentId)!));
   const title = `${info.project} (${info.brand} ${info.model})`;
+  const names3mf = plateNames(plates.plates, a.components, info.materialName);
   plates.plates.forEach((plate, i) => {
-    z[plateName(i, plates.plates.length)] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }];
+    z[names3mf[i]] = [multipart3MF(a, { title, mode: 'separate', plate, bed, materialName: info.materialName }), { level: 0 }];
   });
   if (a.components.length > 1) z['Assembled_Reference.3mf'] = [multipart3MF(a, { title, mode: 'assembled', bed, materialName: info.materialName }), { level: 0 }];
   z['Component_Information.txt'] = strToU8(componentInformation(a, info, files, sel.skipped));
   z['Assembly_Guide.pdf'] = [guidePDF(a, info, plates, files), { level: 0 }];
   z['manifest.json'] = strToU8(JSON.stringify({
     format: 'casevo-package/1', units: 'mm', project: info.project, phone: `${info.brand} ${info.model}`, phoneId: info.phoneId, generated: info.generated ?? null, physicallyTested: false,
-    components: a.components.map((c) => ({ id: c.id, name: c.name, type: c.type, quantity: 1, file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print })),
+    printer: info.printer ? `${info.printer.brand} ${info.printer.model}` : null,
+    // starting values from material data sheets, not slicer results
+    printJobs: jobsOf(a, info),
+    components: a.components.map((c) => ({ id: c.id, name: c.name, type: c.type, quantity: 1, materialName: info.materialName(c.materialId),
+      ...(info.material ? { printSettings: printSettings(info.material(c.materialId), info.printer ?? null, c), printerNotes: printerIssues(info.material(c.materialId), info.printer ?? null).map((x) => x.text),
+        ...(c.attachment ? { materialPair: checkPair(info.material(a.components[0].materialId), info.material(c.materialId), c.attachment.method), assembly: c.attachment.instructions } : {}) } : {}),
+      file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print })),
     notSeparate: a.unavailable, leftOut: sel.skipped,
     files: files.map((f) => f.name),
   }, null, 2));
@@ -402,10 +449,10 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
 }
 
 /** Plan from preview geometry (AssemblyResult, or the one-piece body size): the exact files a download writes. */
-export function planFromComponents(components: Pick<AssemblyComponent, 'id' | 'name' | 'type' | 'size' | 'exportable' | 'checks'>[], bed: [number, number, number] | null) {
+export function planFromComponents(components: (Pick<AssemblyComponent, 'id' | 'name' | 'type' | 'size' | 'exportable' | 'checks'> & { materialId?: string })[], bed: [number, number, number] | null, materialName?: NameOf) {
   const sel = packageParts(components);
   if (sel.error) return { files: [] as PackageFile[], skipped: sel.skipped, oversize: [] as string[], error: sel.error };
-  const { files, oversize } = packageFiles(sel.parts, bed);
+  const { files, oversize } = packageFiles(sel.parts, bed, materialName);
   return { files, skipped: sel.skipped, oversize, error: oversize.length ? `Too large for the build volume: ${oversize.join(', ')}.` : null };
 }
 
