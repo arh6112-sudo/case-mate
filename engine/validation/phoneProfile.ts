@@ -194,7 +194,7 @@ export const usesShapes = (p: PhoneProfile) => !!p.extraIslands?.length || !!p.c
 function shapeErrors(p: PhoneProfile): string[] {
   const errors: string[] = [];
   const { width: W, height: H, edgeRadius: e } = p.body;
-  const parts = cameraComponents(p).map((c) => ({ c, poly: hwPoly(c), name: componentLabel(c) }));
+  const parts = cameraComponents(p).map((c) => ({ c, poly: hwPoly(c), name: c.kind === 'module' ? `Camera island ${c.id === 'module' ? 1 : c.id.slice(7)}` : componentLabel(c) }));
   const islands = parts.filter((x) => x.c.kind === 'module'), small = parts.filter((x) => x.c.kind !== 'module');
   for (const [i, x] of [p.camera, ...(p.extraIslands ?? [])].entries()) if (!x.shape && x.cornerRadius > Math.min(x.width, x.height) / 2 + 1e-6) errors.push(`The corner radius of camera island ${i + 1} is larger than half its size.`);
   const ids = new Set<string>();

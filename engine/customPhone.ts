@@ -19,12 +19,48 @@ export function resizeBody(p: PhoneProfile, size: { width?: number; height?: num
   };
 }
 
-/** The camera island moves together with everything on it. */
-export function moveIsland(p: PhoneProfile, du: number, dv: number): PhoneProfile {
-  const c = p.camera;
-  const on = (q: { u: number; v: number }) => Math.abs(q.u - c.u) <= c.width / 2 && Math.abs(q.v - c.v) <= c.height / 2;
+export type Island = PhoneProfile['camera'];
+/** main island first, then the further ones */
+export const islandsOf = (p: PhoneProfile): Island[] => [p.camera, ...(p.extraIslands ?? [])];
+export const withIsland = (p: PhoneProfile, i: number, x: Island): PhoneProfile => (i === 0 ? { ...p, camera: x } : { ...p, extraIslands: p.extraIslands!.map((q, j) => (j === i - 1 ? x : q)) });
+
+const turn = (q: { u: number; v: number }, c: { u: number; v: number }, deg: number) => {
+  const r = (deg * Math.PI) / 180, x = q.u - c.u, y = q.v - c.v;
+  return { u: r2(c.u + x * Math.cos(r) - y * Math.sin(r)), v: r2(c.v + x * Math.sin(r) + y * Math.cos(r)) };
+};
+/** lies the point on this island (its box before turning)? */
+function onIsland(c: Island, q: { u: number; v: number }): boolean {
+  const l = turn(q, c, -(c.rotation ?? 0));
+  return Math.abs(l.u - c.u) <= c.width / 2 && Math.abs(l.v - c.v) <= c.height / 2;
+}
+/** everything on an island follows it: its lenses, and a flash or sensor that lies on it */
+function carry(p: PhoneProfile, i: number, next: Island, mv: <T extends { u: number; v: number }>(q: T) => T): PhoneProfile {
+  const c = islandsOf(p)[i];
+  return { ...withIsland(p, i, { ...next, ...(c.lenses ? { lenses: c.lenses.map(mv) } : {}) }), ...(p.backFeatures ? { backFeatures: p.backFeatures.map((q) => (onIsland(c, q) ? mv(q) : q)) } : {}) };
+}
+
+/** A camera island moves together with everything on it. */
+export function moveIsland(p: PhoneProfile, du: number, dv: number, i = 0): PhoneProfile {
+  const c = islandsOf(p)[i];
   const mv = <T extends { u: number; v: number }>(q: T): T => ({ ...q, u: r2(q.u + du), v: r2(q.v + dv) });
-  return { ...p, camera: { ...mv(c), ...(c.lenses ? { lenses: c.lenses.map(mv) } : {}) }, ...(p.backFeatures ? { backFeatures: p.backFeatures.map((f) => (on(f) ? mv(f) : f)) } : {}) };
+  return carry(p, i, mv(c), mv);
+}
+/** A camera island turns about its centre together with everything on it (degrees, counter-clockwise on the back). */
+export function turnIsland(p: PhoneProfile, deg: number, i = 0): PhoneProfile {
+  const c = islandsOf(p)[i], by = deg - (c.rotation ?? 0);
+  const mv = <T extends { u: number; v: number }>(q: T): T => ({ ...q, ...turn(q, c, by), ...('shape' in q && q.shape && q.shape !== 'circle' ? { rotation: norm(((q as { rotation?: number }).rotation ?? 0) + by) } : {}) });
+  return carry(p, i, { ...c, rotation: norm(deg) || undefined }, mv);
+}
+export const norm = (deg: number) => { const x = ((((deg + 180) % 360) + 360) % 360) - 180; return r2(x === -180 ? 180 : x); };
+
+/** a lens, flash or sensor with another outline or size; `d` always stays the larger side */
+export function reshape<T extends { d: number; shape?: string; w?: number; h?: number; rotation?: number; cornerRadius?: number }>(q: T, v: Partial<Pick<T, 'shape' | 'w' | 'h' | 'rotation' | 'cornerRadius' | 'd'>>): T {
+  const n = { ...q, ...v };
+  if (!n.shape || n.shape === 'circle') { const { shape: _s, w: _w, h: _h, rotation: _r, cornerRadius: _c, ...c } = n; return c as T; }
+  n.w ??= q.d; n.h ??= r2(q.d * 0.7);
+  if (n.shape !== 'rounded-rect') delete n.cornerRadius; else if (n.cornerRadius !== undefined) n.cornerRadius = Math.min(n.cornerRadius, n.w / 2, n.h / 2);
+  n.d = Math.max(n.w, n.h);
+  return n;
 }
 
 /**
@@ -37,6 +73,15 @@ export function specialPhoneEdit(p: PhoneProfile, path: string, value: unknown):
   if (path === 'phone.body.height') return resizeBody(p, { height: value });
   if (path === 'phone.camera.u') return moveIsland(p, value - p.camera.u, 0);
   if (path === 'phone.camera.v') return moveIsland(p, 0, value - p.camera.v);
+  const far = /^phone\.extraIslands\.(\d+)\.(u|v)$/.exec(path);
+  if (far) { const i = +far[1] + 1, c = islandsOf(p)[i]; return far[2] === 'u' ? moveIsland(p, value - c.u, 0, i) : moveIsland(p, 0, value - c.v, i); }
+  const size = /^phone\.(?:camera\.lenses|extraIslands\.(\d+)\.lenses|backFeatures)\.(\d+)\.(w|h)$/.exec(path);
+  if (size) {
+    const j = +size[2], change = <T extends Parameters<typeof reshape>[0]>(l: T[]) => l.map((q, k) => (k === j ? reshape(q, { [size[3]]: value }) : q));
+    if (path.startsWith('phone.backFeatures')) return { ...p, backFeatures: change(p.backFeatures!) };
+    const i = size[1] === undefined ? 0 : +size[1] + 1, c = islandsOf(p)[i];
+    return withIsland(p, i, { ...c, lenses: change(c.lenses!) });
+  }
   const corner = /^phone\.body\.corners\.(tl|tr|bl|br)$/.exec(path);
   if (corner) {
     const r = p.body.cornerRadius;

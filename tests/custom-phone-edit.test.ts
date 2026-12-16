@@ -45,6 +45,21 @@ describe('2D drawing of a custom phone', () => {
     }
   });
 
+  it('also with several islands, ovals and turned parts', () => {
+    fresh();
+    expect(editPhone((p) => ({ ...p, extraIslands: [{ u: 18, v: 52, width: 15, height: 30, cornerRadius: 5, rotation: -10, bump: 2, lenses: [{ id: 'lens-3', u: 18, v: 52, d: 10, w: 7, h: 10, shape: 'ellipse', rotation: 30 }] }], backFeatures: [{ id: 'flash-1', kind: 'flash', u: 16, v: 25, d: 10, w: 10, h: 4, shape: 'pill', rotation: 40 }] }))).toBeNull();
+    const start = useEditor.getState().design;
+    const list = dimsOf(start).filter((d) => d.role === 'driving' && /extraIslands|backFeatures/.test(d.binding!.path));
+    expect(list.length).toBe(12);
+    for (const dim of list) {
+      useEditor.getState().load(start);
+      const plan = planDimensionEdit(useEditor.getState().design, dim, dim.value + 0.2);
+      if (!plan.ok) throw new Error(`${dim.id}: ${plan.error}`);
+      expect(useEditor.getState().setValue(plan.path, plan.value), dim.id).toEqual({ ok: true });
+      expect(dimsOf(useEditor.getState().design).find((d) => d.id === dim.id)!.value, dim.id).toBeCloseTo(dim.value + 0.2, 1);
+    }
+  });
+
   it('one typed value is one undo step, and impossible values are refused with the reason', () => {
     fresh();
     const before = useEditor.getState().design;

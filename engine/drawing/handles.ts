@@ -6,7 +6,7 @@
 import type { PhoneProfile } from '@/types/profiles';
 import type { Vec3, ViewId } from '@/types/drawing';
 import type { Dimensions } from '@/engine/geometry/construction';
-import { moveIsland } from '@/engine/customPhone';
+import { islandsOf, moveIsland, reshape, withIsland } from '@/engine/customPhone';
 
 export type DragMode = 'move' | 'resize';
 export interface PhoneHandle {
@@ -19,6 +19,9 @@ export interface PhoneHandle {
   half: [number, number];
   /** rounding of the drawn outline (mm) */
   round: number;
+  ellipse?: boolean;
+  /** degrees, counter-clockwise in the view; half sizes and pulling are then along the turned sides */
+  rotation?: number;
   /** the directions in which it can move; resizing pulls at the lower right corner, the centre stays */
   axes: 'both' | 'h' | 'v';
   /** a movement on the paper (mm, right and up) as an edit of the phone */
@@ -37,27 +40,39 @@ export function phoneHandles(phone: PhoneProfile, d: Pick<Dimensions, 'B' | 'xL'
   const out: PhoneHandle[] = [];
   const back = (u: number, v: number): Vec3 => [-u, v, -d.B];
   const at = (u: number, v: number) => `${f(u + W / 2)} from left, ${f(H / 2 - v)} from top`;
-  const c = phone.camera;
-  if (c.layout !== 'rings') out.push({
-    id: 'island', label: 'Camera island', view: 'back', center: back(c.u, c.v), half: [c.width / 2, c.height / 2], round: c.cornerRadius, axes: 'both',
-    edit: (p, s, t, m) => {
-      if (m === 'move') return moveIsland(p, r1(p.camera.u + s) - p.camera.u, r1(p.camera.v + t) - p.camera.v);
-      const width = Math.max(MIN, r1(p.camera.width + 2 * s)), height = Math.max(MIN, r1(p.camera.height - 2 * t));
-      return { ...p, camera: { ...p.camera, width, height, cornerRadius: Math.min(p.camera.cornerRadius, width / 2, height / 2) } };
-    },
-    text: (p) => `${f(p.camera.width)} × ${f(p.camera.height)} mm, centre ${at(p.camera.u, p.camera.v)}`,
+  /** a pull at the corner, seen along the turned sides of the part: how much wider and higher it gets on each side */
+  const pull = (right: number, up: number, deg = 0): [number, number] => { const r = (deg * Math.PI) / 180; return [right * Math.cos(r) + up * Math.sin(r), right * Math.sin(r) - up * Math.cos(r)]; };
+  const several = !!phone.extraIslands?.length;
+  let lens = 0;
+  type Round = { u: number; v: number; d: number; shape?: 'circle' | 'ellipse' | 'rounded-rect' | 'pill'; w?: number; h?: number; cornerRadius?: number; rotation?: number };
+  const small = (id: string, label: string, q: Round, get: (p: PhoneProfile) => Round, set: (p: PhoneProfile, f: (x: Round) => Round) => PhoneProfile) => {
+    const shaped = !!q.shape && q.shape !== 'circle', w = shaped ? q.w ?? q.d : q.d, h = shaped ? q.h ?? q.d : q.d;
+    out.push({
+      id, label, view: 'back', center: back(q.u, q.v), half: [w / 2, h / 2], axes: 'both', ellipse: !shaped || q.shape === 'ellipse', rotation: shaped ? q.rotation ?? 0 : 0,
+      round: q.shape === 'rounded-rect' ? Math.min(q.cornerRadius ?? Math.min(w, h) / 4, w / 2, h / 2) : Math.min(w, h) / 2,
+      edit: (p, s, t, m) => set(p, (x) => {
+        if (m === 'move') return { ...x, u: r1(x.u + s), v: r1(x.v + t) };
+        if (!shaped) return { ...x, d: Math.max(MIN, r1(x.d + 2 * Math.max(s, -t))) };
+        const [gw, gh] = pull(s, t, x.rotation);
+        return reshape(x, { w: Math.max(MIN, r1((x.w ?? x.d) + 2 * gw)), h: Math.max(MIN, r1((x.h ?? x.d) + 2 * gh)) });
+      }),
+      text: (p) => { const x = get(p); return `${shaped ? `${f(x.w ?? x.d)} × ${f(x.h ?? x.d)}` : `Ø ${f(x.d)}`} mm, ${at(x.u, x.v)}`; },
+    });
+  };
+  islandsOf(phone).forEach((c, i) => {
+    if (i || c.layout !== 'rings') out.push({
+      id: i ? `island-${i + 1}` : 'island', label: several ? `Camera island ${i + 1}` : 'Camera island', view: 'back', center: back(c.u, c.v), half: [c.width / 2, c.height / 2], round: c.cornerRadius, axes: 'both', ellipse: c.shape === 'ellipse', rotation: c.rotation ?? 0,
+      edit: (p, s, t, m) => {
+        const q = islandsOf(p)[i];
+        if (m === 'move') return moveIsland(p, r1(q.u + s) - q.u, r1(q.v + t) - q.v, i);
+        const [gw, gh] = pull(s, t, q.rotation), width = Math.max(MIN, r1(q.width + 2 * gw)), height = Math.max(MIN, r1(q.height + 2 * gh));
+        return withIsland(p, i, { ...q, width, height, cornerRadius: Math.min(q.cornerRadius, width / 2, height / 2) });
+      },
+      text: (p) => { const q = islandsOf(p)[i]; return `${f(q.width)} × ${f(q.height)} mm, centre ${at(q.u, q.v)}`; },
+    });
+    (c.lenses ?? []).forEach((l, j) => small(`lens-${lens++}`, `Lens ${lens}`, l, (p) => islandsOf(p)[i].lenses![j], (p, g) => { const q = islandsOf(p)[i]; return withIsland(p, i, { ...q, lenses: q.lenses!.map((x, k) => (k === j ? { ...x, ...g(x) } : x)) }); }));
   });
-  const round = (q: { u: number; v: number; d: number }, s: number, t: number, m: DragMode) => (m === 'move' ? { u: r1(q.u + s), v: r1(q.v + t) } : { d: Math.max(MIN, r1(q.d + 2 * Math.max(s, -t))) });
-  (c.lenses ?? []).forEach((l, i) => out.push({
-    id: `lens-${i}`, label: `Lens ${i + 1}`, view: 'back', center: back(l.u, l.v), half: [l.d / 2, l.d / 2], round: l.d / 2, axes: 'both',
-    edit: (p, s, t, m) => ({ ...p, camera: { ...p.camera, lenses: p.camera.lenses!.map((x, j) => (j === i ? { ...x, ...round(x, s, t, m) } : x)) } }),
-    text: (p) => { const x = p.camera.lenses![i]; return `Ø ${f(x.d)} mm, ${at(x.u, x.v)}`; },
-  }));
-  (phone.backFeatures ?? []).forEach((q, i) => out.push({
-    id: `feature-${i}`, label: q.kind[0].toUpperCase() + q.kind.slice(1), view: 'back', center: back(q.u, q.v), half: [q.d / 2, q.d / 2], round: q.d / 2, axes: 'both',
-    edit: (p, s, t, m) => ({ ...p, backFeatures: p.backFeatures!.map((x, j) => (j === i ? { ...x, ...round(x, s, t, m) } : x)) }),
-    text: (p) => { const x = p.backFeatures![i]; return `Ø ${f(x.d)} mm, ${at(x.u, x.v)}`; },
-  }));
+  (phone.backFeatures ?? []).forEach((q, i) => small(`feature-${i}`, q.kind[0].toUpperCase() + q.kind.slice(1), q, (p) => p.backFeatures![i], (p, g) => ({ ...p, backFeatures: p.backFeatures!.map((x, j) => (j === i ? { ...x, ...g(x) } : x)) })));
   /** a button or opening in a side wall: `along` is its model coordinate along the side */
   const side = (id: string, label: string, s: 'left' | 'right' | 'top' | 'bottom', along: number, len: number, hz: number, zc: number, edit: (p: PhoneProfile, by: number, mode: DragMode) => PhoneProfile, text: PhoneHandle['text']) => {
     const v = s === 'left' || s === 'right';

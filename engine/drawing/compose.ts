@@ -10,6 +10,7 @@ import type { DimCategory, DimensionDef, ProjectionConvention, ViewId } from '@/
 import type { FeatureBox } from '@/types/engine';
 import type { PhoneProfile } from '@/types/profiles';
 import { project, VIEWS, viewCell, SECTION_VIEW } from './views';
+import { hwPoly } from '@/engine/camera/layout';
 import { clipToCircle, hatch, polylineBounds, type P2, type Polyline } from './geom2d';
 import type { SectionProjection, ViewProjection } from './projection';
 
@@ -198,6 +199,7 @@ function buildPanel(id: string, view: ViewId, proj: ViewProjection | undefined, 
         if (c.kind === 'module') continue;
         const q = map([-c.center[0], c.center[1], 0]);
         if (c.shape === 'circle') circles.push({ c: q, r: (c.width / 2) * k, layer: 'phone' });
+        else { const pts = hwPoly(c).flatMap((v) => map([-v[0], v[1], 0]).slice(0, 2)); lines.push({ pts: [...pts, pts[0], pts[1]], layer: 'phone' }); }
       }
     }
   }

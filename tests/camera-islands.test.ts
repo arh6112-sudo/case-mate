@@ -62,10 +62,10 @@ describe('refusals and storage', () => {
   const two = PHONES['two islands side by side'];
   const errors = (o: Record<string, unknown>) => validatePhoneProfile({ ...two, ...o }).errors.join(' ');
   it('explains what is impossible', () => {
-    expect(errors({ extraIslands: [{ ...two.extraIslands![0], u: -2 }] })).toMatch(/Camera module and Camera module 2 overlap/);
-    expect(errors({ extraIslands: [{ ...two.extraIslands![0], lenses: [{ u: 17, v: 45, d: 13 }] }] })).toMatch(/lies outside camera module 2/);
-    expect(errors({ extraIslands: [{ ...two.extraIslands![0], u: 30 }] })).toMatch(/Camera module 2 extends beyond the phone body/);
-    expect(errors({ backFeatures: [{ kind: 'flash', u: 6, v: 60, d: 5 }] })).toMatch(/straddles the edge of camera module 2/);
+    expect(errors({ extraIslands: [{ ...two.extraIslands![0], u: -2 }] })).toMatch(/Camera island 1 and Camera island 2 overlap/);
+    expect(errors({ extraIslands: [{ ...two.extraIslands![0], lenses: [{ u: 17, v: 45, d: 13 }] }] })).toMatch(/lies outside camera island 2/);
+    expect(errors({ extraIslands: [{ ...two.extraIslands![0], u: 30 }] })).toMatch(/Camera island 2 extends beyond the phone body/);
+    expect(errors({ backFeatures: [{ kind: 'flash', u: 6, v: 60, d: 5 }] })).toMatch(/straddles the edge of camera island 2/);
     // fits upright, not when turned
     const bar = { ...two.extraIslands![0], width: 30, height: 8, cornerRadius: 4, v: 20, u: 0, lenses: [{ u: 0, v: 20, d: 6 }] };
     expect(errors({ extraIslands: [bar] })).toBe('');

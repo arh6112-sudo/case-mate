@@ -9,7 +9,7 @@ import { Button, Section, Segmented } from '@/components/glass-ui';
 import { Note } from '@/components/panels/controls';
 import { useEditor } from '@/store/editor';
 import { copyPhone, editPhone, openCustomPhone } from '@/store/customPhone';
-import { moveIsland, resizeBody } from '@/engine/customPhone';
+import { islandsOf, moveIsland, norm, reshape, resizeBody, turnIsland, withIsland, type Island } from '@/engine/customPhone';
 import { findMaterial } from '@/data/registry';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
@@ -30,7 +30,12 @@ const PORT_SIZE: Record<BottomFeature['kind'], Partial<BottomFeature>> = {
 };
 const PART_NAME = { lens: 'Lens', flash: 'Flash', sensor: 'Sensor', microphone: 'Microphone' } as const;
 const ID_PREFIX = { lens: 'lens', flash: 'flash', sensor: 'sensor', microphone: 'mic' } as const;
-interface Part { list: 'lenses' | 'features'; kind: keyof typeof PART_NAME; u: number; v: number; d: number; protrusion?: number }
+type PartShape = 'circle' | 'ellipse' | 'rounded-rect' | 'pill';
+/** `island`: 0 = main, 1 ... = further islands (lenses only) */
+interface Part { list: 'lenses' | 'features'; island: number; kind: keyof typeof PART_NAME; u: number; v: number; d: number; protrusion?: number; shape?: PartShape; w?: number; h?: number; cornerRadius?: number; rotation?: number }
+type Pick5 = Pick_<Part, 'shape' | 'w' | 'h' | 'rotation' | 'cornerRadius'>;
+type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
+const PART_SHAPE = [['circle', 'Circle'], ['ellipse', 'Ellipse'], ['rounded-rect', 'Rectangle'], ['pill', 'Pill']] as const;
 
 const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -77,35 +82,52 @@ function Editor({ p }: { p: PhoneProfile }) {
   const corner = (k: 'tl' | 'tr' | 'bl' | 'br', v: number) => body({ corners: { ...(b.corners ?? { tl: b.cornerRadius, tr: b.cornerRadius, bl: b.cornerRadius, br: b.cornerRadius }), [k]: v } }, `corner-${k}`);
   const camera = (v: Partial<PhoneProfile['camera']>, key: string) => editPhone((x) => ({ ...x, camera: { ...x.camera, ...v } }), key);
 
+  const islands = islandsOf(p), several = islands.length > 1;
+  const setIsland = (i: number, v: Partial<Island>, key: string) => editPhone((x) => { const q = { ...islandsOf(x)[i], ...v }; for (const k of Object.keys(v) as (keyof Island)[]) if (v[k] === undefined) delete q[k]; return withIsland(x, i, q); }, `${key}-${i}`);
   const parts: Part[] = [
-    ...(cam.lenses ?? []).map((l) => ({ list: 'lenses' as const, kind: 'lens' as const, u: l.u, v: l.v, d: l.d, protrusion: l.protrusion })),
-    ...(p.backFeatures ?? []).map((f) => ({ list: 'features' as const, kind: f.kind, u: f.u, v: f.v, d: f.d, protrusion: f.protrusion })),
+    ...islands.flatMap((c, island) => (c.lenses ?? []).map(({ id: _id, ...l }) => ({ list: 'lenses' as const, kind: 'lens' as const, island, ...l }))),
+    ...(p.backFeatures ?? []).map(({ id: _id, ...q }) => ({ list: 'features' as const, island: 0, ...q })),
   ];
   const writeParts = (all: Part[], key: string) => editPhone((x) => {
-    const lenses = all.filter((q) => q.list === 'lenses'), feats = all.filter((q) => q.list === 'features');
-    const count: Record<string, number> = { lens: lenses.length };
-    const value = ({ u, v, d, protrusion }: Part) => ({ u, v, d, ...(protrusion !== undefined ? { protrusion } : {}) });
-    return {
-      ...x, camera: { ...x.camera, lenses: lenses.map((l, i) => ({ id: `lens-${i + 1}`, ...value(l) })) },
-      backFeatures: feats.map((f) => { count[f.kind] = (count[f.kind] ?? 0) + 1; return { id: `${ID_PREFIX[f.kind]}-${count[f.kind]}`, kind: f.kind, ...value(f) }; }),
-    };
+    const count: Record<string, number> = { lens: 0 };
+    const value = ({ list: _l, island: _i, kind: _k, ...q }: Part) => JSON.parse(JSON.stringify(q)) as { u: number; v: number; d: number };
+    let next = x;
+    islandsOf(x).forEach((c, i) => { next = withIsland(next, i, { ...c, lenses: all.filter((q) => q.list === 'lenses' && q.island === i).map((l) => ({ id: `lens-${++count.lens}`, ...value(l) })) }); });
+    return { ...next, backFeatures: all.filter((q) => q.list === 'features').map((q) => { count[q.kind] = (count[q.kind] ?? 0) + 1; return { id: `${ID_PREFIX[q.kind]}-${count[q.kind]}`, kind: q.kind, ...value(q) }; }) };
   }, key);
   const setPart = (i: number, v: Partial<Part>) => writeParts(parts.map((q, j) => (j === i ? { ...q, ...v } : q)), `part-${i}`);
-  /** the first free place, so that a new part never touches another one */
-  const addPart = (kind: Part['kind'], d: number, from?: Part) => {
-    const area = island
-      ? { x0: cam.u - cam.width / 2, x1: cam.u + cam.width / 2, y0: cam.v - cam.height / 2, y1: cam.v + cam.height / 2 }
-      : { x0: -W / 2 + 4, x1: W / 2 - 4, y0: H / 2 - 60, y1: H / 2 - 4 };
-    const protrusion = from?.protrusion ?? (kind === 'lens' ? cam.bump : island ? cam.plateau ?? cam.bump : 0);
-    for (const size of [d, d * 0.8, d * 0.6, d * 0.45]) {
+  const shapePart = (i: number, v: Partial<Pick5>) => writeParts(parts.map((q, j) => (j === i ? reshape(q, v) : q)), `part-${i}`);
+  const boxOf = (c: Island) => { const r = ((c.rotation ?? 0) * Math.PI) / 180, w = Math.abs(c.width * Math.cos(r)) + Math.abs(c.height * Math.sin(r)), h = Math.abs(c.width * Math.sin(r)) + Math.abs(c.height * Math.cos(r)); return { x0: c.u - w / 2, x1: c.u + w / 2, y0: c.v - h / 2, y1: c.v + h / 2 }; };
+  /** the first free place on the island, so that a new part never touches another one */
+  const addPart = (kind: Part['kind'], d: number, at = 0, from?: Part) => {
+    const plate = at > 0 || island, c = islands[at];
+    const area = plate ? boxOf(c) : { x0: -W / 2 + 4, x1: W / 2 - 4, y0: H / 2 - 60, y1: H / 2 - 4 };
+    const protrusion = from?.protrusion ?? (kind === 'lens' ? c.bump : plate ? c.plateau ?? c.bump : 0);
+    for (const k of [1, 0.8, 0.6, 0.45]) {
+      const size = d * k;
       for (let v = area.y1 - size / 2 - 1; v >= area.y0 + size / 2 + 1; v -= 1) for (let u = area.x0 + size / 2 + 1; u <= area.x1 - size / 2 - 1; u += 1) {
-        const q: Part = { list: kind === 'lens' ? 'lenses' : 'features', kind, u: r2(u), v: r2(v), d: r2(size), protrusion };
+        const q: Part = { ...from, list: kind === 'lens' ? 'lenses' : 'features', island: kind === 'lens' ? at : 0, kind, u: r2(u), v: r2(v), d: r2(size), protrusion, ...(from?.w ? { w: r2(from.w * k), h: r2((from.h ?? from.w) * k) } : {}) };
         if (parts.some((o) => Math.hypot(o.u - q.u, o.v - q.v) < (o.d + q.d) / 2 + 0.6)) continue;
         if (writeParts([...parts, q], 'add') === null) { setNotice(null); return; }
       }
     }
-    setNotice(island ? 'There is no free place on the camera island. Make it larger, or move another part first.' : 'There is no free place for this part. Move another part first.');
+    setNotice(plate ? 'There is no free place on this camera island. Make it larger, or move another part first.' : 'There is no free place for this part. Move another part first.');
   };
+  /** the first free place on the back for another island with one lens */
+  const addIsland = () => {
+    for (const size of [22, 18, 14]) for (let v = H / 2 - size / 2 - 5; v > -H / 2 + size; v -= 2) for (let u = W / 2 - size / 2 - 5; u > -W / 2 + size / 2 + 4; u -= 2) {
+      const x: Island = { u: r2(u), v: r2(v), width: size, height: size, cornerRadius: size / 4, bump: cam.bump, ...(cam.plateau !== undefined ? { plateau: cam.plateau } : {}), lenses: [{ id: `lens-${parts.filter((q) => q.kind === 'lens').length + 1}`, u: r2(u), v: r2(v), d: r2(size * 0.55), protrusion: cam.bump }] };
+      const clear = islands.every((c, i) => { if (!i && !island) return true; const b = boxOf(c); return u + size / 2 + 5 < b.x0 || u - size / 2 - 5 > b.x1 || v + size / 2 + 5 < b.y0 || v - size / 2 - 5 > b.y1; });
+      const free = parts.every((q) => Math.abs(q.u - u) > size / 2 + q.d / 2 + 2.5 || Math.abs(q.v - v) > size / 2 + q.d / 2 + 2.5);
+      if (clear && free && editPhone((y) => ({ ...y, extraIslands: [...(y.extraIslands ?? []), x] }), 'add-island') === null) { setNotice(null); return; }
+    }
+    setNotice('There is no free place for another camera island.');
+  };
+  const removeIsland = (i: number) => setNotice(editPhone((x) => {
+    const { extraIslands, ...y } = x, rest = extraIslands!.filter((_, j) => j !== i - 1);
+    let n = (y.camera.lenses ?? []).length; // lens numbers stay without gaps
+    return rest.length ? { ...y, extraIslands: rest.map((c) => ({ ...c, lenses: c.lenses?.map((l) => ({ ...l, id: `lens-${++n}` })) })) } : y;
+  }, 'remove-island'));
 
   const buttons = (f: (l: PhoneButton[]) => PhoneButton[], key: string) => editPhone((x) => ({ ...x, buttons: f(x.buttons) }), key);
   const ports = (f: (l: BottomFeature[]) => BottomFeature[], key: string) => editPhone((x) => ({ ...x, bottom: f(x.bottom) }), key);
@@ -210,35 +232,46 @@ function Editor({ p }: { p: PhoneProfile }) {
 
       <Section title="Camera" collapsible aside={where(4)}>
         <Segmented label="Camera form" value={island ? 'island' : 'rings'} onChange={(v) => setNotice(camera({ layout: v }, 'layout'))} options={[{ value: 'island', label: 'Raised island' }, { value: 'rings', label: 'Single lenses' }]} />
-        {island && (
-          <Row title="Camera island">
-            <Mm label="Centre from left edge (back)" testId="island-x" value={r2(cam.u + W / 2)} onCommit={(v) => need(v, (n) => editPhone((x) => moveIsland(x, n - W / 2 - x.camera.u, 0), 'cam-u'))} />
-            <Mm label="Centre from top edge" testId="island-y" value={r2(H / 2 - cam.v)} onCommit={(v) => need(v, (n) => editPhone((x) => moveIsland(x, 0, H / 2 - n - x.camera.v), 'cam-v'))} />
-            <Mm label="Width" testId="island-width" value={cam.width} onCommit={(v) => need(v, (n) => camera({ width: n }, 'cam-w'))} />
-            <Mm label="Height" testId="island-height" value={cam.height} onCommit={(v) => need(v, (n) => camera({ height: n }, 'cam-h'))} />
-            <Mm label="Corner radius" testId="island-corner" value={cam.cornerRadius} onCommit={(v) => need(v, (n) => camera({ cornerRadius: n }, 'cam-r'))} />
-            <Mm label="Island height (A)" value={cam.plateau ?? Math.max(0, cam.bump - 0.6)} onCommit={(v) => need(v, (n) => (n > cam.bump ? 'The island cannot be higher than the lens rings (B).' : camera({ plateau: n }, 'cam-a')))} />
-          </Row>
-        )}
-        {island && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="ghost" onClick={() => { const d = Math.max(cam.width, cam.height); setNotice(camera({ width: d, height: d, cornerRadius: d / 2 }, 'round')); }}>Circle</Button>
-            <Button size="sm" variant="ghost" onClick={() => setNotice(camera({ cornerRadius: Math.min(cam.width, cam.height) / 2 }, 'pill'))}>Pill</Button>
-            <Button size="sm" variant="ghost" onClick={() => setNotice(camera({ cornerRadius: 0.5 }, 'rect'))}>Rectangle</Button>
+        {islands.map((c, i) => (i || island) && (
+          <div key={i} className="space-y-2">
+            <Row title={several ? `Camera island ${i + 1}` : 'Camera island'} onRemove={i ? () => removeIsland(i) : undefined}>
+              <Mm label="Centre from left edge (back)" testId={i ? `island-${i + 1}-x` : 'island-x'} value={r2(c.u + W / 2)} onCommit={(v) => need(v, (n) => editPhone((x) => moveIsland(x, n - W / 2 - islandsOf(x)[i].u, 0, i), `cam-u-${i}`))} />
+              <Mm label="Centre from top edge" testId={i ? `island-${i + 1}-y` : 'island-y'} value={r2(H / 2 - c.v)} onCommit={(v) => need(v, (n) => editPhone((x) => moveIsland(x, 0, H / 2 - n - islandsOf(x)[i].v, i), `cam-v-${i}`))} />
+              <Mm label="Width" testId={i ? `island-${i + 1}-width` : 'island-width'} value={c.width} onCommit={(v) => need(v, (n) => setIsland(i, { width: n }, 'cam-w'))} />
+              <Mm label="Height" testId={i ? `island-${i + 1}-height` : 'island-height'} value={c.height} onCommit={(v) => need(v, (n) => setIsland(i, { height: n }, 'cam-h'))} />
+              <Pick label="Form" testId={i ? `island-${i + 1}-shape` : 'island-shape'} value={c.shape ?? 'rounded-rect'} options={[['rounded-rect', 'Rounded rectangle'], ['ellipse', 'Ellipse']] as const} onChange={(v) => setNotice(setIsland(i, { shape: v === 'ellipse' ? v : undefined, cornerRadius: Math.min(c.cornerRadius, c.width / 2, c.height / 2) }, 'cam-s'))} />
+              {c.shape !== 'ellipse' && <Mm label="Corner radius" testId={i ? `island-${i + 1}-corner` : 'island-corner'} value={c.cornerRadius} onCommit={(v) => need(v, (n) => setIsland(i, { cornerRadius: n }, 'cam-r'))} />}
+              <Mm label="Rotation" unit="°" hint="Counter-clockwise, looking at the back. Lenses turn with the island." testId={i ? `island-${i + 1}-turn` : 'island-turn'} value={c.rotation ?? 0} onCommit={(v) => need(v, (n) => editPhone((x) => turnIsland(x, n, i), `cam-t-${i}`))} />
+              <Mm label="Island height (A)" value={c.plateau ?? Math.max(0, c.bump - 0.6)} onCommit={(v) => need(v, (n) => (n > c.bump ? 'The island cannot be higher than the lens rings (B).' : setIsland(i, { plateau: n }, 'cam-a')))} />
+              <Mm label="Lens ring height (B)" testId={i ? `island-${i + 1}-bump` : 'lens-height'} value={c.bump} onCommit={(v) => need(v, (n) => setIsland(i, { bump: n, ...(c.plateau !== undefined ? { plateau: Math.min(c.plateau, n) } : {}), ...(c.lenses ? { lenses: c.lenses.map((l) => ({ ...l, protrusion: n })) } : {}) }, 'bump'))} />
+            </Row>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="ghost" onClick={() => { const d = Math.max(c.width, c.height); setNotice(setIsland(i, { width: d, height: d, cornerRadius: d / 2, shape: undefined }, 'round')); }}>Circle</Button>
+              <Button size="sm" variant="ghost" onClick={() => setNotice(setIsland(i, { cornerRadius: Math.min(c.width, c.height) / 2, shape: undefined }, 'pill'))}>Pill</Button>
+              <Button size="sm" variant="ghost" onClick={() => setNotice(setIsland(i, { cornerRadius: 0.5, shape: undefined }, 'rect'))}>Rectangle</Button>
+              {several && <Button size="sm" variant="ghost" data-testid={`add-lens-${i + 1}`} onClick={() => addPart('lens', 9, i)}><Plus size={14} />Lens here</Button>}
+            </div>
           </div>
-        )}
-        <Mm label="Lens ring height (B), from the flat back" testId="lens-height" value={cam.bump} onCommit={(v) => need(v, (n) => editPhone((x) => ({
-          ...x, camera: { ...x.camera, bump: n, ...(x.camera.plateau !== undefined ? { plateau: Math.min(x.camera.plateau, n) } : {}), ...(x.camera.lenses ? { lenses: x.camera.lenses.map((l) => ({ ...l, protrusion: n })) } : {}) },
-        }), 'bump'))} />
-        {parts.map((q, i) => (
-          <Row key={i} title={`${PART_NAME[q.kind]} ${parts.slice(0, i + 1).filter((o) => o.kind === q.kind).length}`} onCopy={() => addPart(q.kind, q.d, q)}
-            onRemove={q.list === 'lenses' && parts.filter((o) => o.list === 'lenses').length < 2 ? undefined : () => setNotice(writeParts(parts.filter((_, j) => j !== i), 'remove'))}>
-            <Mm label="Centre from left edge (back)" testId={`part-${i}-x`} value={r2(q.u + W / 2)} onCommit={(v) => need(v, (n) => setPart(i, { u: r2(n - W / 2) }))} />
-            <Mm label="Centre from top edge" testId={`part-${i}-y`} value={r2(H / 2 - q.v)} onCommit={(v) => need(v, (n) => setPart(i, { v: r2(H / 2 - n) }))} />
-            <Mm label="Diameter" testId={`part-${i}-d`} value={q.d} onCommit={(v) => need(v, (n) => setPart(i, { d: n }))} />
-            <Mm label="Height above the back" value={q.protrusion ?? 0} onCommit={(v) => need(v, (n) => setPart(i, { protrusion: n }))} />
-          </Row>
         ))}
+        {!island && <Mm label="Lens ring height (B), from the flat back" testId="lens-height" value={cam.bump} onCommit={(v) => need(v, (n) => setIsland(0, { bump: n, ...(cam.lenses ? { lenses: cam.lenses.map((l) => ({ ...l, protrusion: n })) } : {}) }, 'bump'))} />}
+        <Button size="sm" variant="ghost" data-testid="add-island" disabled={islands.length > 4} onClick={addIsland}><Plus size={14} />Another camera island</Button>
+        {parts.map((q, i) => {
+          const shaped = !!q.shape && q.shape !== 'circle', siblings = parts.filter((o) => o.list === 'lenses' && o.island === q.island).length;
+          return (
+            <Row key={i} title={`${PART_NAME[q.kind]} ${parts.slice(0, i + 1).filter((o) => o.kind === q.kind).length}${several && q.list === 'lenses' ? ` (island ${q.island + 1})` : ''}`} onCopy={() => addPart(q.kind, q.d, q.island, q)}
+              onRemove={q.list === 'lenses' && siblings < 2 ? undefined : () => setNotice(writeParts(parts.filter((_, j) => j !== i), 'remove'))}>
+              <Mm label="Centre from left edge (back)" testId={`part-${i}-x`} value={r2(q.u + W / 2)} onCommit={(v) => need(v, (n) => setPart(i, { u: r2(n - W / 2) }))} />
+              <Mm label="Centre from top edge" testId={`part-${i}-y`} value={r2(H / 2 - q.v)} onCommit={(v) => need(v, (n) => setPart(i, { v: r2(H / 2 - n) }))} />
+              <Pick label="Form" testId={`part-${i}-shape`} value={q.shape ?? 'circle'} options={PART_SHAPE} onChange={(shape) => setNotice(shapePart(i, { shape }))} />
+              {!shaped && <Mm label="Diameter" testId={`part-${i}-d`} value={q.d} onCommit={(v) => need(v, (n) => setPart(i, { d: n }))} />}
+              {shaped && <Mm label="Width" testId={`part-${i}-w`} value={q.w} onCommit={(v) => need(v, (n) => shapePart(i, { w: n }))} />}
+              {shaped && <Mm label="Height" testId={`part-${i}-h`} value={q.h} onCommit={(v) => need(v, (n) => shapePart(i, { h: n }))} />}
+              {shaped && <Mm label="Rotation" unit="°" testId={`part-${i}-turn`} value={q.rotation ?? 0} onCommit={(v) => need(v, (n) => shapePart(i, { rotation: norm(n) }))} />}
+              {q.shape === 'rounded-rect' && <Mm label="Corner radius" value={q.cornerRadius} placeholder="automatic" onCommit={(v) => shapePart(i, { cornerRadius: v })} />}
+              <Mm label="Height above the back" value={q.protrusion ?? 0} onCommit={(v) => need(v, (n) => setPart(i, { protrusion: n }))} />
+            </Row>
+          );
+        })}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" data-testid="add-lens" onClick={() => addPart('lens', 11)}><Plus size={14} />Lens</Button>
           <Button size="sm" variant="ghost" onClick={() => addPart('flash', 5)}><Plus size={14} />Flash</Button>

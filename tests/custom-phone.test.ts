@@ -97,7 +97,7 @@ describe('custom phone geometry', () => {
     expect(bad({ body: { ...b, frontEdge: 5, backEdge: 4 } })).toMatch(/straight side/);
     expect(bad({ buttons: [{ id: 'a', kind: 'power', side: 'top', fromTop: 70, length: 14, height: 2.6 }] })).toMatch(/runs into the corner/);
     expect(bad({ buttons: [{ id: 'a', kind: 'power', side: 'left', fromTop: 60, length: 14, height: 2.6 }], bottom: [{ id: 'sim', kind: 'sim-tray', side: 'left', x: 12, width: 12, height: 2.4 }] })).toMatch(/overlap on the left side/);
-    expect(bad({ extraIslands: [{ u: -10, v: 50, width: 20, height: 20, cornerRadius: 5, bump: 2 }] })).toMatch(/Camera island 2 overlaps/);
+    expect(bad({ extraIslands: [{ u: -10, v: 50, width: 20, height: 20, cornerRadius: 5, bump: 2 }] })).toMatch(/Camera island 1 and Camera island 2 overlap/);
     expect(bad({ verification: 'dimension-verified' })).toMatch(/cannot mark themselves as verified/);
   });
 
