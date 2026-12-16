@@ -8,6 +8,15 @@ On 34 phones the camera sits next to the edge of the case. A separate ring does 
 In a TPU body it snaps in. A hard back (PLA, PETG, ABS, ASA, nylon) cannot bend over a snap bead, so today the ring is glued. The app, the parts
 list, the assembly guide and the manifest say so before anyone prints.
 
+### Galaxy S26+ and iPhone 12 in nylon
+
+On these two phones the ring goes in from the inside in PLA, PETG, ABS and ASA and needs no glue. **In a nylon body it has to be glued.** Nylon shrinks more
+while it cools, so the parts get a larger gap, and the flange that holds the ring then no longer fits beside the edge of the case.
+This is accepted as a known limit; the shape of the joint is not changed for it. The app shows "You need glue for this case" next to the parts and in the
+export window, and the package says so in Component_Information.txt, the assembly guide and manifest.json (checked in `tests/adhesive.test.ts`).
+Nylon is hard to glue: use a glue made for it and test it on a scrap piece, or print the case in one piece. Calculated on all 92 phones and 7 materials;
+no other phone changes between materials like this. Not printed.
+
 ## Options compared
 
 The back is 1.4 mm thick. That decides most of it. Forces are estimates from data sheet values for PLA, upper bounds for a good print.

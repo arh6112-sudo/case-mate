@@ -10,7 +10,7 @@ import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
 import { setDesignValue, type DesignPath } from '@/engine/designPath';
 import { guardEdit } from '@/engine/validation/editGuard';
-import { specialPhoneEdit } from '@/engine/customPhone';
+import { fitLensArea, specialPhoneEdit } from '@/engine/customPhone';
 import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
@@ -216,6 +216,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const r = whole ? setDesignValue(before, 'phone', whole) : setDesignValue(before, path, value);
     if (!r.ok) return { ok: false, error: r.error };
     if (r.design.phone && path.startsWith('phone.')) {
+      r.design = { ...r.design, phone: fitLensArea(r.design.phone) };
       const known = new Set(before.phone ? validatePhoneProfile(before.phone).errors : []);
       const fresh = validatePhoneProfile(r.design.phone).errors.find((e) => !known.has(e));
       if (fresh) return { ok: false, error: fresh };

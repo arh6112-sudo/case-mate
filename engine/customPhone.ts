@@ -24,6 +24,21 @@ export type Island = PhoneProfile['camera'];
 export const islandsOf = (p: PhoneProfile): Island[] => [p.camera, ...(p.extraIslands ?? [])];
 export const withIsland = (p: PhoneProfile, i: number, x: Island): PhoneProfile => (i === 0 ? { ...p, camera: x } : { ...p, extraIslands: p.extraIslands!.map((q, j) => (j === i - 1 ? x : q)) });
 
+/**
+ * A phone without a raised island still stores the area its lenses lie in (fit tests and the drawing look there). Nobody sees
+ * that area, so it follows the lenses; it must never be the reason why a lens cannot be moved.
+ */
+export function fitLensArea(p: PhoneProfile): PhoneProfile {
+  const c = p.camera, l = c.lenses, W = p.body.width / 2, H = p.body.height / 2;
+  if (c.layout !== 'rings' || !l?.length) return p;
+  const x0 = Math.min(...l.map((q) => q.u - q.d / 2)), x1 = Math.max(...l.map((q) => q.u + q.d / 2)), y0 = Math.min(...l.map((q) => q.v - q.d / 2)), y1 = Math.max(...l.map((q) => q.v + q.d / 2));
+  const l0 = c.u - c.width / 2, l1 = c.u + c.width / 2, b0 = c.v - c.height / 2, b1 = c.v + c.height / 2;
+  if (x0 >= l0 && x1 <= l1 && y0 >= b0 && y1 <= b1 && l0 >= -W && l1 <= W && b0 >= -H && b1 <= H) return p;
+  const [u0, u1, v0, v1] = [Math.max(-W, x0 - 2), Math.min(W, x1 + 2), Math.max(-H, y0 - 2), Math.min(H, y1 + 2)];
+  const width = r2(u1 - u0), height = r2(v1 - v0);
+  return { ...p, camera: { ...c, u: r2((u0 + u1) / 2), v: r2((v0 + v1) / 2), width, height, cornerRadius: Math.min(c.cornerRadius, Math.floor(Math.min(width, height) * 50) / 100) } };
+}
+
 const turn = (q: { u: number; v: number }, c: { u: number; v: number }, deg: number) => {
   const r = (deg * Math.PI) / 180, x = q.u - c.u, y = q.v - c.v;
   return { u: r2(c.u + x * Math.cos(r) - y * Math.sin(r)), v: r2(c.v + x * Math.sin(r) + y * Math.cos(r)) };

@@ -47,7 +47,7 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   if (c.cornerRadius > Math.min(c.width, c.height) / 2) errors.push('Camera corner radius is larger than half the island size.');
   if (c.bump > 6) warnings.push(`A ${c.bump} mm camera bump is very large; measure from the flat back to the highest lens ring.`);
   if (!shaped) for (const [i, l] of lensLayout(c).entries()) {
-    if (Math.abs(l.u - c.u) + l.d / 2 > c.width / 2 + 0.01 || Math.abs(l.v - c.v) + l.d / 2 > c.height / 2 + 0.01) errors.push(`Lens ${i + 1} lies outside the camera island.`);
+    if (Math.abs(l.u - c.u) + l.d / 2 > c.width / 2 + 0.01 || Math.abs(l.v - c.v) + l.d / 2 > c.height / 2 + 0.01) errors.push(`Lens ${i + 1} lies outside the ${c.layout === 'rings' ? 'phone back' : 'camera island'}.`);
   }
   for (const f of p.backFeatures ?? []) {
     if (Math.abs(f.u) > W / 2 || Math.abs(f.v) > H / 2) errors.push(`The ${f.kind} opening lies outside the phone back.`);

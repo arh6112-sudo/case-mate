@@ -45,8 +45,6 @@ describe.each(Object.entries(PHONES))('%s', (_n, p) => {
     }
   });
   it.each([['tpu-95a', 'single', false], ['pla', 'single', false], ['petg', 'single', true], ['tpu-95a', 'single', true], ['petg', 'separate', false], ['pla', 'separate', true]] as const)('%s, %s opening, separate parts %s: printable, closed contours, clean file', (m, mode, parts) => {
-    // known limit of the lens-ring joint, also with round lenses: the check refuses it with a reason (handed to the ring-joint work)
-    if (parts && mode === 'separate' && p.camera.layout === 'rings') { expect(exportBlockers(generate(wasm, input(design(p, m, { assembly: { enabled: true, components: {} } }, mode)))).join(' ')).toMatch(/Camera pocket wall is open/); return; }
     const d = design(p, m, parts ? { assembly: { enabled: true, components: {} } } : {}, mode);
     const r = generate(wasm, input(d));
     expect(exportBlockers(r)).toEqual([]);
