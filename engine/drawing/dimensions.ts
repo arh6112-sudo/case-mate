@@ -33,7 +33,7 @@ export const DIM_CATEGORIES: { id: DimCategory; label: string }[] = [
   { id: 'overall', label: 'Overall' }, { id: 'cavity', label: 'Internal cavity' }, { id: 'walls', label: 'Walls & radii' },
   { id: 'camera', label: 'Camera' }, { id: 'buttons', label: 'Buttons' }, { id: 'ports', label: 'Ports' },
   { id: 'relief', label: 'Removal relief' }, { id: 'lip', label: 'Retaining lip' }, { id: 'fit', label: 'Fit clearance' },
-  { id: 'accessories', label: 'Accessories' }, { id: 'parts', label: 'Separate parts' },
+  { id: 'accessories', label: 'Accessories' }, { id: 'parts', label: 'Separate parts' }, { id: 'phone', label: 'My phone' },
 ];
 
 type NumSchema = { minValue?: number | null; maxValue?: number | null; _def?: { innerType?: unknown } };
@@ -70,20 +70,25 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
   const out: DimensionDef[] = [];
   const add = (d: Omit<DimensionDef, 'precision'> & { precision?: number }) => out.push({ precision: d.value >= 20 ? 1 : 2, ...d, value: r2(d.value) });
   const ref = (reason: string) => ({ role: 'reference' as const, readOnlyReason: reason });
-  const { Wo, Ho, Wc, Hc, B, t, zTop, zCav, W, H, T } = D;
+  const { Wc, Hc, B, t, zTop, zCav, W, H, T, xL, xR, yT, yB } = D;
+  /** outside of the case (custom phones may have a different wall on every side) */
+  const Wo = xL + xR, Ho = yT + yB;
+  const own = design.phone?.id === phone.id ? design.phone : null;
+  const sides = design.shell?.walls;
+  const perSide = ref('The walls have their own thickness per side. Change one of the wall dimensions.');
   const s = D.shrink;
   const base = material.fitClearance + p.clearanceAdjust;
   const pc = fit.printerCompensation;
 
   // ---------- overall ----------
-  add({ id: 'shell:width', featureId: 'shell', category: 'overall', role: 'driving', kind: 'linear', label: 'Case width', value: Wo,
-    a: [-Wo / 2, Ho / 2, zTop], b: [Wo / 2, Ho / 2, zTop], views: ['front', 'back', 'top', 'bottom'],
-    binding: bind('params.wall', 2, Wc, zr(P.wall), 'Changes the side wall thickness (params.wall), which also changes the case length. The phone and the fit clearance stay fixed.') });
-  add({ id: 'shell:height', featureId: 'shell', category: 'overall', role: 'driving', kind: 'linear', label: 'Case length', value: Ho,
-    a: [Wo / 2, -Ho / 2, zTop], b: [Wo / 2, Ho / 2, zTop], views: ['front', 'back', 'left', 'right'],
-    binding: bind('params.wall', 2, Hc, zr(P.wall), 'Changes the side wall thickness (params.wall), which also changes the case width. The phone and the fit clearance stay fixed.') });
+  add({ id: 'shell:width', featureId: 'shell', category: 'overall', kind: 'linear', label: 'Case width', value: Wo,
+    a: [-xL, yT, zTop], b: [xR, yT, zTop], views: ['front', 'back', 'top', 'bottom'],
+    ...(sides ? perSide : { role: 'driving' as const, binding: bind('params.wall', 2, Wc, zr(P.wall), 'Changes the side wall thickness (params.wall), which also changes the case length. The phone and the fit clearance stay fixed.') }) });
+  add({ id: 'shell:height', featureId: 'shell', category: 'overall', kind: 'linear', label: 'Case length', value: Ho,
+    a: [xR, -yB, zTop], b: [xR, yT, zTop], views: ['front', 'back', 'left', 'right'],
+    ...(sides ? perSide : { role: 'driving' as const, binding: bind('params.wall', 2, Hc, zr(P.wall), 'Changes the side wall thickness (params.wall), which also changes the case width. The phone and the fit clearance stay fixed.') }) });
   add({ id: 'shell:depth', featureId: 'shell', category: 'overall', role: 'driving', kind: 'linear', label: 'Case depth', value: B + zTop,
-    a: [Wo / 2, Ho / 2, -B], b: [Wo / 2, Ho / 2, zTop], views: ['left', 'right', 'top', 'bottom'],
+    a: [xR, yT, -B], b: [xR, yT, zTop], views: ['left', 'right', 'top', 'bottom'],
     binding: bind('params.back', 1, zTop, zr(P.back), 'Changes the back thickness (params.back). Screen lip and cavity depth stay fixed.') });
   if (result) {
     const bb = result.stats.bbox;
@@ -92,6 +97,35 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     if (Math.abs(ex[0] - Wo) > 0.05) add({ id: 'envelope:width', featureId: 'shell', category: 'overall', kind: 'linear', label: 'Overall width', value: ex[0], a: [bb.min[0], bb.min[1], bb.max[2]], b: [bb.max[0], bb.min[1], bb.max[2]], views: ['front', 'back', 'top', 'bottom'], ...ref(why) });
     if (Math.abs(ex[1] - Ho) > 0.05) add({ id: 'envelope:height', featureId: 'shell', category: 'overall', kind: 'linear', label: 'Overall length', value: ex[1], a: [bb.min[0], bb.min[1], bb.max[2]], b: [bb.min[0], bb.max[1], bb.max[2]], views: ['front', 'back', 'left', 'right'], ...ref(why) });
     if (Math.abs(ex[2] - (B + zTop)) > 0.05) add({ id: 'envelope:depth', featureId: 'shell', category: 'overall', kind: 'linear', label: 'Overall depth', value: ex[2], a: [bb.min[0], bb.min[1], bb.min[2]], b: [bb.min[0], bb.min[1], bb.max[2]], views: ['left', 'right', 'top', 'bottom'], ...ref(why) });
+  }
+
+  // ---------- the custom phone itself ----------
+  if (own) {
+    const note = 'A measurement of your phone. The case follows.';
+    const ph = (d: Omit<DimensionDef, 'precision' | 'category' | 'featureId' | 'role' | 'kind' | 'binding'> & { kind?: DimensionDef['kind']; precision?: number }, path: string, range: [number, number], scale = 1, offset = 0) =>
+      add({ featureId: 'phone', category: 'phone', role: 'driving', kind: 'linear', ...d, binding: bind(path, scale, offset, range, note) });
+    const z = T, zb = -B;
+    ph({ id: 'phone:width', label: 'Phone width', value: W, a: [-W / 2, -H / 2 + 24, z], b: [W / 2, -H / 2 + 24, z], views: ['front'] }, 'phone.body.width', [40, 110]);
+    ph({ id: 'phone:height', label: 'Phone height', value: H, a: [W / 2 - 12, -H / 2, z], b: [W / 2 - 12, H / 2, z], views: ['front'] }, 'phone.body.height', [90, 200]);
+    ph({ id: 'phone:thickness', label: 'Phone thickness', value: T, a: [0, -H / 2 + 8, 0], b: [0, -H / 2 + 8, T], views: ['left', 'right'] }, 'phone.body.thickness', [4, 16]);
+    for (const [k, sx, sy, name] of [['tl', -1, 1, 'upper left'], ['tr', 1, 1, 'upper right'], ['bl', -1, -1, 'lower left'], ['br', 1, -1, 'lower right']] as const) {
+      const r = D.corners[k], cx = sx * (W / 2 - r), cy = sy * (H / 2 - r);
+      ph({ id: `phone:corner-${k}`, kind: 'radius', label: `Phone corner, ${name}`, value: r, a: [cx, cy, z], b: [cx + sx * r * Math.SQRT1_2, cy + sy * r * Math.SQRT1_2, z], views: ['front'] }, `phone.body.corners.${k}`, [0.5, Math.min(W, H) / 2]);
+    }
+    const c = own.camera;
+    if (c.layout !== 'rings') {
+      ph({ id: 'phone:island-width', label: 'Camera island width', value: c.width, a: bf([c.u - c.width / 2, c.v - c.height / 2], zb), b: bf([c.u + c.width / 2, c.v - c.height / 2], zb), views: ['back'] }, 'phone.camera.width', [2, W]);
+      ph({ id: 'phone:island-height', label: 'Camera island height', value: c.height, a: bf([c.u + c.width / 2, c.v - c.height / 2], zb), b: bf([c.u + c.width / 2, c.v + c.height / 2], zb), views: ['back'] }, 'phone.camera.height', [2, H]);
+      ph({ id: 'phone:island-x', label: 'Camera island from left phone edge', value: c.u + W / 2, a: bf([-W / 2, c.v], zb), b: bf([c.u, c.v], zb), views: ['back'] }, 'phone.camera.u', [-W / 2, W / 2], 1, W / 2);
+      ph({ id: 'phone:island-y', label: 'Camera island from top phone edge', value: H / 2 - c.v, a: bf([c.u, H / 2], zb), b: bf([c.u, c.v], zb), views: ['back'] }, 'phone.camera.v', [-H / 2, H / 2], -1, H / 2);
+    }
+    const part = (path: string, name: string, q: { u: number; v: number; d: number }) => {
+      ph({ id: `${path}:d`, kind: 'diameter', label: name, value: q.d, a: bf([q.u - q.d / 2, q.v], zb), b: bf([q.u + q.d / 2, q.v], zb), views: ['back'] }, `${path}.d`, [0.5, 40]);
+      ph({ id: `${path}:x`, label: `${name} from left phone edge`, value: q.u + W / 2, a: bf([-W / 2, q.v], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.u`, [-W / 2, W / 2], 1, W / 2);
+      ph({ id: `${path}:y`, label: `${name} from top phone edge`, value: H / 2 - q.v, a: bf([q.u, H / 2], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.v`, [-H / 2, H / 2], -1, H / 2);
+    };
+    (c.lenses ?? []).forEach((l, i) => part(`phone.camera.lenses.${i}`, `Lens ${i + 1}`, l));
+    (own.backFeatures ?? []).forEach((q, i) => part(`phone.backFeatures.${i}`, `${q.kind[0].toUpperCase()}${q.kind.slice(1)}`, q));
   }
 
   // ---------- cavity (driven by the Precision Fit clearances) ----------
@@ -108,17 +142,25 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     ...ref('Derived from the phone’s edge radius plus the fit clearance (phone hardware: edit in the custom phone editor).') });
 
   // ---------- walls ----------
-  add({ id: 'walls:side', featureId: 'shell', category: 'walls', role: 'driving', kind: 'linear', label: 'Side wall', value: t, a: [Wc / 2, 0, zCav / 2], b: [Wo / 2, 0, zCav / 2], views: ['top', 'bottom', 'front'],
+  if (own) {
+    // custom phones: one dimension per wall
+    const w = (side: 'left' | 'right' | 'top' | 'bottom', a: Vec3, b: Vec3, views: ViewId[]) => add({ id: `walls:${side}`, featureId: 'shell', category: 'walls', role: 'driving', kind: 'linear',
+      label: `${side[0].toUpperCase()}${side.slice(1)} wall`, value: D.walls[side], a, b, views, binding: bind(`shell.walls.${side}`, 1, 0, zr(P.wall), `Thickness of the ${side} wall only. The phone does not change.`) });
+    w('left', [-xL, 0, zCav / 2], [-Wc / 2, 0, zCav / 2], ['bottom', 'front']);
+    w('right', [Wc / 2, 0, zCav / 2], [xR, 0, zCav / 2], ['bottom', 'front']);
+    w('top', [0, Hc / 2, zCav / 2], [0, yT, zCav / 2], ['left', 'front']);
+    w('bottom', [0, -yB, zCav / 2], [0, -Hc / 2, zCav / 2], ['left', 'front']);
+  } else add({ id: 'walls:side', featureId: 'shell', category: 'walls', role: 'driving', kind: 'linear', label: 'Side wall', value: t, a: [Wc / 2, 0, zCav / 2], b: [xR, 0, zCav / 2], views: ['top', 'bottom', 'front'],
     binding: bind('params.wall', 1, 0, zr(P.wall), 'Side wall thickness (params.wall).') });
   add({ id: 'walls:back', featureId: 'shell', category: 'walls', role: 'driving', kind: 'linear', label: 'Back thickness', value: B, a: [0, -Hc / 2 + 12, -B], b: [0, -Hc / 2 + 12, 0], views: ['left', 'right'],
     binding: bind('params.back', 1, 0, zr(P.back), 'Back thickness (params.back).') });
-  const Ro = D.Ro, k45 = Math.SQRT1_2;
+  const Ro = D.outerCorners.tr, k45 = Math.SQRT1_2;
   add({ id: 'walls:corner-radius', featureId: 'shell', category: 'walls', kind: 'radius', label: 'Corner radius', value: Ro,
-    a: [Wo / 2 - Ro, Ho / 2 - Ro, zTop], b: [Wo / 2 - Ro + Ro * k45, Ho / 2 - Ro + Ro * k45, zTop], views: ['front', 'back'],
+    a: [xR - Ro, yT - Ro, zTop], b: [xR - Ro + Ro * k45, yT - Ro + Ro * k45, zTop], views: ['front', 'back'],
     ...ref('Derived: phone corner radius + fit clearance + side wall. Change the wall or clearance to change it.') });
 
   // ---------- lip ----------
-  add({ id: 'lip:screen', featureId: 'lip', category: 'lip', role: 'driving', kind: 'linear', label: 'Screen lip', value: zTop - zCav, a: [Wo / 2, -Ho / 2 + 20, zCav], b: [Wo / 2, -Ho / 2 + 20, zTop], views: ['left', 'right'],
+  add({ id: 'lip:screen', featureId: 'lip', category: 'lip', role: 'driving', kind: 'linear', label: 'Screen lip', value: zTop - zCav, a: [xR, -yB + 20, zCav], b: [xR, -yB + 20, zTop], views: ['left', 'right'],
     binding: bind('params.screenLip', 1, 0, zr(P.screenLip), 'Height of the case above the screen (params.screenLip).') });
   const ovLimited = Math.abs(D.lipOverhang - p.lipOverhang) > 1e-6;
   add({ id: 'lip:overhang', featureId: 'lip', category: 'lip', kind: 'linear', label: 'Lip overhang', value: D.lipOverhang, a: [W / 2 - D.lipOverhang, 0, zTop], b: [W / 2, 0, zTop], views: ['front'],
@@ -168,12 +210,12 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
       return { min: Math.min(a, b), max: Math.max(a, b), reason: r.reason };
     };
     // position of the opening centre from the case edges (back view: left edge at u = -Wo/2, top edge at v = Ho/2)
-    add({ id: `${idb}:pos-u`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from left edge (back view)', value: o.center[0] + Wo / 2,
-      a: bf([-Wo / 2, o.center[1]], zb), b: c3, views: ['back'], role: 'driving',
-      binding: bind(`camera.openings.${cid}.offset.0`, 1, hw[0] + Wo / 2, [-5, 5], 'Moves this OPENING sideways (offset u). The phone’s camera hardware does not move.', rngShift('offsetU', hw[0] + Wo / 2)) });
-    add({ id: `${idb}:pos-v`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from top edge', value: Ho / 2 - o.center[1],
-      a: bf([o.center[0], Ho / 2], zb), b: c3, views: ['back'], role: 'driving',
-      binding: bind(`camera.openings.${cid}.offset.1`, -1, Ho / 2 - hw[1], [-5, 5], 'Moves this OPENING vertically (offset v). The phone’s camera hardware does not move.', rngShift('offsetV', Ho / 2 - hw[1], -1)) });
+    add({ id: `${idb}:pos-u`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from left edge (back view)', value: o.center[0] + xR,
+      a: bf([-xR, o.center[1]], zb), b: c3, views: ['back'], role: 'driving',
+      binding: bind(`camera.openings.${cid}.offset.0`, 1, hw[0] + xR, [-5, 5], 'Moves this OPENING sideways (offset u). The phone’s camera hardware does not move.', rngShift('offsetU', hw[0] + Wo / 2)) });
+    add({ id: `${idb}:pos-v`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Opening centre from top edge', value: yT - o.center[1],
+      a: bf([o.center[0], yT], zb), b: c3, views: ['back'], role: 'driving',
+      binding: bind(`camera.openings.${cid}.offset.1`, -1, yT - hw[1], [-5, 5], 'Moves this OPENING vertically (offset v). The phone’s camera hardware does not move.', rngShift('offsetV', Ho / 2 - hw[1], -1)) });
     add({ id: `${idb}:clearance`, featureId: o.id, category: 'camera', kind: 'linear', label: 'Camera clearance', value: o.clearance,
       a: bf([o.center[0] + o.width / 2 - o.clearance, o.center[1]], zb), b: bf([o.center[0] + o.width / 2, o.center[1]], zb), views: ['back'], role: 'driving',
       binding: bind(`camera.openings.${cid}.clearance`, 1, 0, [0.05, 3], 'Clearance between this opening and its hardware (sets the opening size from the hardware).', range(o, 'clearance')) });
@@ -228,6 +270,14 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
     }
     return null;
   };
+  /** custom phones: the position of a button or port is the phone's own measurement and can be typed here */
+  const alongBinding = (f: FeatureBox) => {
+    if (!own) return null;
+    const b = own.buttons.findIndex((x) => `btn:${x.id}` === f.id), o = own.bottom.findIndex((x) => `port:${x.id}` === f.id);
+    if (b >= 0) return { role: 'driving' as const, binding: bind(`phone.buttons.${b}.fromTop`, 1, yT - H / 2, [1, H], 'Moves this button of your phone along its side.') };
+    if (o >= 0) return { role: 'driving' as const, binding: bind(`phone.bottom.${o}.x`, -1, yT, [-H / 2, H / 2], 'Moves this opening of your phone along its side.') };
+    return null;
+  };
   for (const f of feats) {
     const [x0, y0, z0] = f.min, [x1, y1, z1] = f.max;
     const why = f.kind === 'accessory' ? 'Measured from the accessory geometry; edit it in the Accessories panel.' : 'Derived from the phone’s button / port position and the construction rules (hardware: custom phone editor).';
@@ -238,12 +288,19 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
       const view: ViewId = f.side === 'left' ? 'left' : 'right';
       add({ id: `${f.id}:length`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} length`, value: y1 - y0, a: [x, y0, z1], b: [x, y1, z1], views: [view], ...(openingBinding(f, 'length') ?? ref(why)) });
       add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x, y0, z0], b: [x, y0, z1], views: [view], ...(openingBinding(f, 'height') ?? ref(f.kind === 'button-cover' ? 'The cover height follows the flat part of the side wall and the button height.' : why)) });
-      add({ id: `${f.id}:from-top`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} from top`, value: Ho / 2 - (y0 + y1) / 2, a: [x, Ho / 2, z1], b: [x, (y0 + y1) / 2, z1], views: [view], ...ref(why) });
+      add({ id: `${f.id}:from-top`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} from top`, value: yT - (y0 + y1) / 2, a: [x, yT, z1], b: [x, (y0 + y1) / 2, z1], views: [view], ...(alongBinding(f) ?? ref(why)) });
     } else if (f.side === 'top' || f.side === 'bottom') {
       const y = f.side === 'bottom' ? y0 : y1;
       const view: ViewId = f.side === 'bottom' ? 'bottom' : 'top';
       add({ id: `${f.id}:width`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} width`, value: x1 - x0, a: [x0, y, z1], b: [x1, y, z1], views: [view], ...(openingBinding(f, 'length') ?? ref(why)) });
       add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} height`, value: z1 - z0, a: [x0, y, z0], b: [x0, y, z1], views: [view], ...(openingBinding(f, 'height') ?? ref(why)) });
+      if (own) {
+        // from the left edge of the case (looking at the screen)
+        const b = own.buttons.findIndex((q) => `btn:${q.id}` === f.id), o = own.bottom.findIndex((q) => `port:${q.id}` === f.id);
+        const path = b >= 0 ? `phone.buttons.${b}.fromTop` : `phone.bottom.${o}.x`;
+        if (b >= 0 || o >= 0) add({ id: `${f.id}:from-left`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} from left`, value: (x0 + x1) / 2 + xL, a: [-xL, y, z0], b: [(x0 + x1) / 2, y, z0], views: [view],
+          role: 'driving', binding: bind(path, 1, b >= 0 ? xL - W / 2 : xL, b >= 0 ? [1, W] : [-W / 2, W / 2], 'Moves this button or opening of your phone along its side.') });
+      }
     } else {
       add({ id: `${f.id}:width`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} width`, value: x1 - x0, a: [x0, y1, z0], b: [x1, y1, z0], views: ['back'], ...ref(why) });
       add({ id: `${f.id}:height`, featureId: f.id, category: cat, kind: 'linear', label: `${f.label} length`, value: y1 - y0, a: [x0, y0, z0], b: [x0, y1, z0], views: ['back'], ...ref(why) });
@@ -251,10 +308,10 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
   }
 
   // ---------- removal relief (rigid construction) ----------
-  const limit = phone.body.height / 2 - phone.body.cornerRadius - 4;
+  const limit = phone.body.height / 2 - D.R - 4;
   const rel = design.construction.relief;
   for (const sp of resolved.reliefSpans) {
-    const x = sp.side === 'right' ? Wo / 2 : -Wo / 2;
+    const x = sp.side === 'right' ? xR : -xL;
     const view: ViewId = sp.side;
     const fid = `relief:${sp.side}`;
     const clamped = sp.y0 <= -limit + 1e-6 || sp.y1 >= limit - 1e-6;

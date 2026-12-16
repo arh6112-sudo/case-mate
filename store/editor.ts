@@ -10,10 +10,12 @@ import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
 import { setDesignValue, type DesignPath } from '@/engine/designPath';
 import { guardEdit } from '@/engine/validation/editGuard';
+import { specialPhoneEdit } from '@/engine/customPhone';
+import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
 import type { CalibrationKind, CalibrationResult } from '@/engine/calibration';
-import { automaticParams, compatibleCopy, designViolations, releasedLayer, type Violation } from '@/engine/release/eligibility';
+import { automaticParams, compatibleCopy, leaveCustomPhone, designViolations, releasedLayer, type Violation } from '@/engine/release/eligibility';
 import { can, releaseState, showComingSoon, useRelease } from './release';
 
 /** Studio categories that are not simply public: the feature that unlocks them. */
@@ -181,6 +183,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     let next = fn(design);
     if (next === design) return;
     if (releaseReview) { showComingSoon(releaseReview.violations[0].featureId); return; }
+    // a library phone replaces a custom one: its profile and its freely set case dimensions do not stay behind
+    if (next.phoneId !== design.phoneId && next.phone && next.phone.id !== next.phoneId) next = leaveCustomPhone(next, releaseState());
     // locked parameters follow the chosen style and material
     if (next.materialId !== design.materialId || next.style !== design.style) next = { ...next, params: automaticParams(next, releaseState()) };
     // release gate: no edit (control, shortcut, quick fix, template, script) can introduce an unreleased feature
@@ -207,8 +211,15 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   setValue: (path, value, coalesceKey) => {
     const before = get().design;
-    const r = setDesignValue(before, path, value);
+    // some measurements of a custom phone move others with them (engine/customPhone.ts)
+    const whole = before.phone && path.startsWith('phone.') ? specialPhoneEdit(before.phone, path, value) : null;
+    const r = whole ? setDesignValue(before, 'phone', whole) : setDesignValue(before, path, value);
     if (!r.ok) return { ok: false, error: r.error };
+    if (r.design.phone && path.startsWith('phone.')) {
+      const known = new Set(before.phone ? validatePhoneProfile(before.phone).errors : []);
+      const fresh = validatePhoneProfile(r.design.phone).errors.find((e) => !known.has(e));
+      if (fresh) return { ok: false, error: fresh };
+    }
     const guard = guardEdit(before, r.design);
     if (!guard.ok) return guard;
     const locked = designViolations(r.design, releaseState());

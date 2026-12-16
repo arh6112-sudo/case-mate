@@ -134,7 +134,7 @@ export function Dashboard({ user }: { user: AccountUser }) {
                   <Download size={14} aria-hidden className="mt-0.5 shrink-0 ink-3" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{h.project_name} · {exportLabel(h.format)}</span>
-                    <span className="block truncate text-[12px] ink-3">{findPhone(h.phone_id).model}{h.revision ? ` · version ${h.revision}` : ''} · {date(h.created_at)}</span>
+                    <span className="block truncate text-[12px] ink-3">{h.phone_id.startsWith('custom') ? 'Custom phone' : findPhone(h.phone_id).model}{h.revision ? ` · version ${h.revision}` : ''} · {date(h.created_at)}</span>
                   </span>
                   <span title={h.error ?? undefined} className={h.status === 'failed' ? 'shrink-0 text-[12px] text-[var(--color-bad)]' : 'shrink-0 text-[12px] ink-3'}>{h.status === 'failed' ? 'Failed' : 'Done'}</span>
                 </li>

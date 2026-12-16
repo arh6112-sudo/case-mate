@@ -109,7 +109,7 @@ export function DrawingWorkspace() {
   const release = useRelease((s) => s.state);
   // release management: a dimension whose parameter is not released yet is shown as a reference value
   const dims: DimensionDef[] = useMemo(() => (shownCtx ? generateDimensions(shownCtx) : []).map((d) => {
-    const lock = d.role === 'driving' && d.binding ? dimensionLock(d.binding.path, release) : null;
+    const lock = d.role === 'driving' && d.binding ? dimensionLock(d.binding.path, release, design) : null;
     return lock ? { ...d, role: 'reference' as const, readOnlyReason: lock } : d;
   }), [shownCtx, release]);
   const selectedFeature = selection?.kind === 'feature' ? selection.id : null;
@@ -140,7 +140,7 @@ export function DrawingWorkspace() {
     // a separate part is judged together with its pocket (store/assembly.ts)
     const part = /^assembly\.components\.([^.]+)\.(\w+)$/.exec(plan.path);
     if (part) {
-      const lock = dimensionLock(plan.path, useRelease.getState().state);
+      const lock = dimensionLock(plan.path, useRelease.getState().state, useEditor.getState().design);
       if (lock) return lock;
       editComponent(part[1], { [part[2]]: plan.value }, false);
       return null;
@@ -261,7 +261,7 @@ export function DrawingWorkspace() {
 
 function sectionExtent(ctx: DrawingContext, axis: 'x' | 'y' | 'z') {
   const { dims: D } = resolveConstruction(ctx.design, ctx.phone, ctx.material);
-  return axis === 'x' ? D.Wo / 2 : axis === 'y' ? D.Ho / 2 : D.zTop + 0.5;
+  return axis === 'x' ? Math.max(D.xL, D.xR) : axis === 'y' ? Math.max(D.yT, D.yB) : D.zTop + 0.5;
 }
 
 export default DrawingWorkspace;

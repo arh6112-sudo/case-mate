@@ -39,7 +39,11 @@ export const DEFAULT_DIM_CATEGORIES: DimCategory[] = ['overall', 'camera', 'wall
 /** on screen also the sizes that can be corrected in the preview; a printed sheet with all views has no room for them */
 export const SCREEN_DIM_CATEGORIES: DimCategory[] = [...DEFAULT_DIM_CATEGORIES, 'buttons', 'ports'];
 /** categories for an exported sheet: the user's own choice, otherwise the standard set */
-export const sheetCategories = (c: DimCategory[]) => (c === SCREEN_DIM_CATEGORIES ? DEFAULT_DIM_CATEGORIES : c);
+export const sheetCategories = (c: DimCategory[]) => {
+  // 'phone' is switched on by itself for custom phones: it does not count as the user's choice
+  const rest = c.filter((x) => x !== 'phone');
+  return rest.length === SCREEN_DIM_CATEGORIES.length && rest.every((x, i) => x === SCREEN_DIM_CATEGORIES[i]) ? DEFAULT_DIM_CATEGORIES : c;
+};
 
 export const useDrawing = create<DrawingState>((set, get) => ({
   mode: { kind: 'all' },

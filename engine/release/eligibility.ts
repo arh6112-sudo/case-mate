@@ -53,10 +53,21 @@ export const deviceFeature = (phoneId: string, st: ReleaseState): string => (BUI
 export const isDeviceAvailable = (phoneId: string, st: ReleaseState) => isAvailable(deviceFeature(phoneId, st), st);
 export const deviceStage = (phoneId: string, st: ReleaseState) => GROUP_STAGE[deviceGroup(phoneId, st)];
 
+/**
+ * A design for a custom phone (the profile travels in the design). Owner decision 2026-12-15 (custom phone generator): its
+ * case dimensions (walls, back, edges, lip, clearances, camera protection, openings) are open, because without them a
+ * self-measured phone cannot be fitted. Library phones keep the goal locks.
+ */
+export const isCustomPhone = (d: Pick<Design, 'phoneId' | 'phone'>) => !BUILTIN.has(d.phoneId) && !!d.phone && d.phone.id === d.phoneId;
+const customOpen = (d: Pick<Design, 'phoneId' | 'phone'>, st: ReleaseState) => isCustomPhone(d) && isAvailable('devices.custom', st);
+const CUSTOM_OPEN: readonly string[] = ['shell.thickness', 'shell.edges', 'camera.protection-shape', 'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings'];
+
 /** Camera, buttons and ports all come from the manufacturer's drawing (the profile may still await approval). */
 export const measuredProfile = (phone: Pick<PhoneProfile, 'dataStatus'>) => !!phone.dataStatus && (['camera', 'buttons', 'ports'] as const).every((k) => phone.dataStatus![k] === 'official-drawing');
 /** A funding goal never replaces verified geometry: unapproved phones can be designed for, but not exported. */
-export function deviceExportProblem(phone: Pick<PhoneProfile, 'id' | 'brand' | 'model' | 'verification' | 'dataStatus'>, st: ReleaseState): string | null {
+export function deviceExportProblem(phone: Pick<PhoneProfile, 'id' | 'brand' | 'model' | 'verification' | 'dataStatus' | 'custom'>, st: ReleaseState): string | null {
+  // self-measured phones: the user is told to print the fit tests first; the fit is never called verified
+  if (phone.custom && !BUILTIN.has(phone.id) && isAvailable('devices.custom', st)) return null;
   if (st.internal || phone.verification !== 'demonstration' || st.approvedDevices.includes(phone.id)) return null;
   return measuredProfile(phone)
     ? `The ${phone.brand} ${phone.model} is measured from the manufacturer’s drawing, but its fit has not been confirmed yet, so files for printing are not released for it.`
@@ -72,7 +83,8 @@ export const PREVIEW_PATTERNS: readonly PatternId[] = ['hex', 'voronoi', 'waves'
  * values up front instead of rejecting the typed value.
  */
 export function pathFeature(path: string): string | null {
-  if (path === 'params.wall' || path === 'params.back') return 'shell.thickness';
+  if (path.startsWith('phone.')) return 'devices.custom';
+  if (path === 'params.wall' || path === 'params.back' || path.startsWith('shell.')) return 'shell.thickness';
   if (path === 'params.edgeShape' || path === 'params.edgeRadius') return 'shell.edges';
   if (path === 'params.cameraShape' || path === 'params.cameraProtection') return 'camera.protection-shape';
   if (path === 'params.screenLip' || path === 'params.lipOverhang' || path.startsWith('construction.')) return 'engineering.construction';
@@ -95,9 +107,9 @@ const RELIEF_EDITS: readonly string[] = ['depth', 'margin', 'notchWidth'];
 const FIT_EDITS: readonly string[] = ['clearanceX', 'clearanceY', 'clearanceZ'];
 
 /** Why a dimension that drives this path cannot be edited in this release (null = editable). */
-export function dimensionLock(path: string, st: ReleaseState): string | null {
+export function dimensionLock(path: string, st: ReleaseState, design?: Pick<Design, 'phoneId' | 'phone'>): string | null {
   const id = pathFeature(path);
-  if (!id || isAvailable(id, st) || (directEdit(st) && feature(id).stage === null && DIRECT_EDIT.test(path))) return null;
+  if (!id || (design && customOpen(design, st) && CUSTOM_OPEN.includes(id)) || isAvailable(id, st) || (directEdit(st) && feature(id).stage === null && DIRECT_EDIT.test(path))) return null;
   const x = feature(id);
   return x.stage !== null && x.visibility === 'public' ? `Shown for reference. Editing it comes with ${x.name.toLowerCase()} (goal ${x.stage}).` : 'Shown for reference; this value is set automatically.';
 }
@@ -150,7 +162,9 @@ export interface Violation { featureId: string; detail: string }
 export function designViolations(d: Design, st: ReleaseState): Violation[] {
   const out: Violation[] = [];
   if (st.internal) return out;
+  const own = customOpen(d, st);
   const need = (featureId: string, detail: string) => {
+    if (own && CUSTOM_OPEN.includes(featureId)) return;
     if (!isAvailable(featureId, st) && !out.some((v) => v.featureId === featureId)) out.push({ featureId, detail });
   };
   const p = d.params;
@@ -164,6 +178,7 @@ export function designViolations(d: Design, st: ReleaseState): Violation[] {
   need(styleFeature(d.style), `the ${d.style} style`);
   if (p.magnetRecessDepth > 0) need('styles.magnetic', 'a magnet recess');
   const sh = shellDefaults(d.style, d.materialId);
+  if (d.shell && Object.keys(d.shell).length) need('shell.thickness', 'its own thickness per side');
   if (!auto('wall', sh.wall) || !auto('back', sh.back)) need('shell.thickness', 'custom wall or back thickness');
   if (p.edgeShape !== defaultParams.edgeShape) need('shell.edges', 'a custom edge form');
   if (!CAMERA_PARAMS.every((k) => auto(k))) need('camera.protection-shape', 'custom camera protection');
@@ -201,8 +216,9 @@ export function designViolations(d: Design, st: ReleaseState): Violation[] {
  * Parameters whose controls are locked are chosen by the engine: style and material defaults. Used when the style or the
  * material changes (so nothing of the previous style is left behind) and for compatible copies.
  */
-export function automaticParams(d: Pick<Design, 'style' | 'materialId' | 'params'>, st: ReleaseState): CaseParams {
-  const can = (id: string) => isAvailable(id, st);
+export function automaticParams(d: Pick<Design, 'style' | 'materialId' | 'params'> & Partial<Pick<Design, 'phoneId' | 'phone'>>, st: ReleaseState): CaseParams {
+  const own = !!d.phoneId && customOpen({ phoneId: d.phoneId, phone: d.phone }, st);
+  const can = (id: string) => isAvailable(id, st) || (own && CUSTOM_OPEN.includes(id));
   const sd = styleDefaults(d.style);
   const p = { ...d.params };
   const reset = (...ks: readonly (keyof CaseParams)[]) => ks.forEach((k) => Object.assign(p, { [k]: sd[k] ?? defaultParams[k] }));
@@ -224,24 +240,38 @@ export function releasedLayer<T extends Layer>(l: T, st: ReleaseState): T {
   return { ...l, mode: 'inlay', ...(l.type === 'image' && l.conversion === 'relief' ? { conversion: 'silhouette' } : {}) };
 }
 
+/** A design that moves from a custom phone to a library phone: dimensions only custom phones may set return to automatic. */
+export function leaveCustomPhone(d: Design, st: ReleaseState): Design {
+  const { phone: _p, shell: _s, ...rest } = d;
+  const c: Design = { ...rest };
+  c.params = automaticParams(c, st);
+  c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
+  if (!fitReleased(c.fit, st)) c.fit = { ...DEFAULT_FIT };
+  if (!buttonPortsReleased(c, st)) delete c.openings;
+  if (!constructionReleased(c.construction, st)) c.construction = structuredClone(CONSTRUCTION);
+  return c;
+}
+
 /**
  * A copy of the design with everything unavailable reset to the engine's defaults. Never mutates the original and always
  * gets a new id, so the copy cannot overwrite it.
  */
 export function compatibleCopy(d: Design, st: ReleaseState): Design {
-  const can = (id: string) => isAvailable(id, st);
   const c: Design = structuredClone(d);
+  const own = customOpen(d, st);
+  const can = (id: string) => isAvailable(id, st) || (own && CUSTOM_OPEN.includes(id));
   c.id = newDesignId();
   c.name = `${d.name} (preview copy)`;
   const base = createDefaultDesign();
-  if (!isDeviceAvailable(c.phoneId, st)) { c.phoneId = base.phoneId; c.camera = structuredClone(DEFAULT_CAMERA_DESIGN); }
+  if (!isDeviceAvailable(c.phoneId, st)) { c.phoneId = base.phoneId; delete c.phone; c.camera = structuredClone(DEFAULT_CAMERA_DESIGN); }
+  if (!can('shell.thickness')) delete c.shell;
   if (!can(materialFeature(c.materialId))) c.materialId = base.materialId;
   if (!can(styleFeature(c.style))) c.style = 'slim';
   c.params = automaticParams(c, st);
-  if (!openingsReleased(c.camera, st)) c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
-  if (!fitReleased(c.fit, st)) { c.fit = { ...DEFAULT_FIT }; }
-  if (!buttonPortsReleased(c, st)) delete c.openings;
-  if (!constructionReleased(c.construction, st)) { c.construction = structuredClone(CONSTRUCTION); }
+  if (!own && !openingsReleased(c.camera, st)) c.camera = structuredClone(DEFAULT_CAMERA_DESIGN);
+  if (!own && !fitReleased(c.fit, st)) { c.fit = { ...DEFAULT_FIT }; }
+  if (!own && !buttonPortsReleased(c, st)) delete c.openings;
+  if (!own && !constructionReleased(c.construction, st)) { c.construction = structuredClone(CONSTRUCTION); }
   if (c.params.pattern !== 'none' && c.style !== 'lattice' && !can(patternFeature(c.params.pattern))) c.params.pattern = 'none';
   c.layers = c.layers
     .filter((l) => can(layerFeature(l.type)))

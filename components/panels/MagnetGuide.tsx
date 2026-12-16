@@ -1,7 +1,7 @@
 'use client';
 import { Fragment } from 'react';
 import { useEditor } from '@/store/editor';
-import { findPhone } from '@/data/registry';
+import { phoneOf } from '@/data/registry';
 import { guideRecommendation, magnetRecessRadii } from '@/engine/validation/magnetGuide';
 import { Button } from '@/components/glass-ui';
 import { Note } from './controls';
@@ -11,11 +11,11 @@ const range = (r: { min: number; max: number }) => (r.min === r.max ? mm(r.min) 
 
 /** Magnetic-style insert: manufacturer guide values for the selected phone, and a button to apply them. */
 export function MagnetGuideSection() {
-  const phoneId = useEditor((s) => s.design.phoneId);
+  const design = useEditor((s) => s.design);
   const back = useEditor((s) => s.design.params.back);
   const depth = useEditor((s) => s.design.params.magnetRecessDepth);
   const update = useEditor((s) => s.update);
-  const phone = findPhone(phoneId);
+  const phone = phoneOf(design);
   const g = phone.accessoryGuide;
   if (!g) return <Note>The recess is sized for a common self-adhesive magnet ring. Check the ring you will use before printing.</Note>;
   const m = g.magnet;

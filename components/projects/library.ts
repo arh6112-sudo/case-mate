@@ -11,6 +11,7 @@ export interface Filters { search: string; brand: string; phone: string; materia
 export const NO_FILTERS: Filters = { search: '', brand: '', phone: '', material: '', sort: 'edited' };
 
 const describe = (phoneId: string, materialId: string) => {
+  if (phoneId.startsWith('custom')) return { brand: 'Custom', phone: 'Custom phone', material: materialId ? findMaterial(materialId).name : '' };
   const p = phoneId ? findPhone(phoneId) : null;
   return { brand: p?.brand ?? '', phone: p?.model ?? '', material: materialId ? findMaterial(materialId).name : '' };
 };

@@ -104,7 +104,7 @@ export function composeInput(ctx: DrawingContext, spec: ModeSpec, projections: P
     projections, section: spec.section && section && section.axis === spec.section.axis ? section : null,
     views: spec.views, convention: s.convention, scale, dims, showDims: s.showDims, dimCategories: s.dimCategories, show: s.show,
     selectedFeature: s.selectedFeature, labelOffsets: s.labelOffsets, camera: cameraOf(ctx), phone: ctx.phone, features: ctx.result?.features,
-    shell: { Wo: D.Wo, Ho: D.Ho, B: D.B, zTop: D.zTop }, detail,
+    shell: { Wo: 2 * Math.max(D.xL, D.xR), Ho: 2 * Math.max(D.yT, D.yB), B: D.B, zTop: D.zTop }, detail,
   };
 }
 
