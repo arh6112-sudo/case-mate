@@ -6,7 +6,7 @@ import type { Design } from '@/types/design';
 import type { PhoneProfile } from '@/types/profiles';
 import type { EngineResult, ExportMeshes } from '@/types/engine';
 import type { CalibrationRequest, CalibrationResult } from '@/engine/calibration';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { fontKey } from '@/data/fonts';
 import { assertAvailable, deviceExportProblem, designViolations, FeatureLockedError } from '@/engine/release/eligibility';
 import { releaseState } from '@/store/release';
@@ -17,7 +17,7 @@ export function assertExportable(design: Design, featureId: string) {
   assertAvailable(featureId, st);
   const v = designViolations(design, st);
   if (v.length) throw new FeatureLockedError(v[0].featureId);
-  const problem = deviceExportProblem(findPhone(design.phoneId), st);
+  const problem = deviceExportProblem(phoneOf(design), st);
   if (problem) throw new Error(problem);
 }
 
@@ -48,7 +48,7 @@ function getWorker() {
 export function resolveInput(design: Design, quality: 'preview' | 'final', phone?: PhoneProfile) {
   const fontKeys = [...new Set(design.layers.filter((l) => l.type === 'text').map((l) => fontKey(l.fontId, l.weight)))];
   return {
-    input: { design, phone: phone ?? findPhone(design.phoneId), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), quality },
+    input: { design, phone: phone ?? phoneOf(design), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), quality },
     fontKeys,
   };
 }

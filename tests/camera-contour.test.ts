@@ -21,6 +21,7 @@ import { builtinPhones } from '@/data/phones';
 import { builtinMaterials } from '@/data/materials';
 import { caseStyles, defaultParams } from '@/data/case-styles';
 import type { CaseParams, Design } from '@/types/design';
+import { phoneProfileSchema, type PhoneProfile } from '@/types/profiles';
 import { input, wasmP } from './helpers';
 
 const SCREENSHOTS = ['apple-iphone-15', 'apple-iphone-16-pro', 'apple-iphone-air'];
@@ -43,7 +44,7 @@ interface Probe { valid: boolean; ring: boolean; ringTop: boolean; closed: boole
 async function probe(design: Partial<Design>, quality: 'preview' | 'final' = 'preview'): Promise<Probe> {
   const wasm = await wasmP;
   return scoped(() => {
-    const i = input(design, quality);
+    const i = { ...input(design, quality), ...(design.phone ? { phone: design.phone } : {}) };
     const { dims, resolved } = resolveConstruction(i.design, i.phone, i.material);
     const layout = resolveCameraLayout(i.design, i.phone, i.material, i.printer);
     const b = buildCase(wasm, QUALITY[quality], i.design, i.phone, dims, resolved, i.fonts, quality, layout, { material: i.material, printer: i.printer });
@@ -139,6 +140,22 @@ describe('dimensions and construction', () => {
       const d = createDefaultDesign({ phoneId: 'apple-iphone-15' });
       good(await probe({ ...d, appearance: { ...d.appearance, accentTargets: { ...d.appearance.accentTargets, camera } } }), camera ? 'two colours' : 'one colour');
     }
+  }, 60000);
+});
+
+describe('custom phones', () => {
+  // camera near the corner, a radius per corner and a wall per side: the ring follows the real outline on each side
+  const phone = (o: Partial<PhoneProfile> = {}): PhoneProfile => phoneProfileSchema.parse({
+    id: 'custom-contour', brand: 'Custom', model: 'Contour', year: 2026, verification: 'demonstration', custom: true, sourceNote: 'test',
+    body: { width: 74, height: 155, thickness: 8.2, cornerRadius: 10, edgeRadius: 1.6, corners: { tl: 4, tr: 8, bl: 12, br: 16 } },
+    camera: { u: -17.5, v: 58, width: 35, height: 35, cornerRadius: 9, bump: 3 },
+    buttons: [{ id: 'pwr', kind: 'power', side: 'right', fromTop: 60, length: 12 }], bottom: [{ id: 'usb', kind: 'usb-c', x: 0, width: 9.2, height: 3.6 }], tolerance: 0.15, ...o,
+  });
+  const WALLS = [undefined, { left: 1.4, right: 3, top: 2.6, bottom: 3 }, { left: 3, right: 1.4, top: 1.4, bottom: 2 }];
+  it.each([-1, 1].flatMap((side) => WALLS.map((walls, i) => [side, i, walls] as const)))('camera on side %s, walls %s', async (side, _i, walls) => {
+    const p = phone({ camera: { u: side * 17.5, v: 58, width: 35, height: 35, cornerRadius: 9, bump: 3 } as PhoneProfile['camera'] });
+    for (const materialId of ['pla', 'tpu-95a']) for (const assembly of [undefined, PARTS])
+      good(await probe(createDefaultDesign({ phoneId: p.id, phone: p, materialId, ...(walls ? { shell: { walls } } : {}), ...(assembly ? { assembly } : {}) })), `side ${side} ${materialId} ${assembly ? 'parts' : 'one piece'}`);
   }, 60000);
 });
 

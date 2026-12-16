@@ -27,25 +27,60 @@ export const VERIFICATION_LABEL: Record<(typeof VERIFICATION_LEVELS)[number], st
 };
 export type Verification = z.infer<typeof verificationSchema>;
 
+export const BUTTON_KINDS = ['power', 'volume-up', 'volume-down', 'volume-rocker', 'action', 'camera-control', 'alert-slider', 'custom'] as const;
 export const buttonSchema = z.object({
   id: z.string(),
-  kind: z.enum(['power', 'volume-up', 'volume-down', 'volume-rocker', 'action', 'camera-control', 'alert-slider']),
-  side: z.enum(['left', 'right']),
-  /** distance from the TOP edge of the phone to the button centre */
+  kind: z.enum(BUTTON_KINDS),
+  /** side of the phone, looking at the SCREEN */
+  side: z.enum(['left', 'right', 'top', 'bottom']),
+  /**
+   * left / right: distance from the TOP edge of the phone to the button centre.
+   * top / bottom: distance from the LEFT edge (looking at the screen) to the button centre.
+   */
   fromTop: z.number().positive(),
   length: z.number().positive(),
   /** z-extent of the button (along the phone thickness) */
   height: z.number().positive().default(2.6),
+  /** centre of the button across the side, measured from the BACK of the phone (default: middle of the side) */
+  fromBack: z.number().positive().optional(),
+  /** how far the button stands out of the frame (mm) */
+  protrusion: z.number().min(0).max(3).optional(),
+  /** rounding of the button's corners (mm) */
+  cornerRadius: z.number().min(0).max(10).optional(),
+  /** opening clearance per side around the button (mm); replaces the standard room */
+  clearance: z.number().min(0.1).max(3).optional(),
+  /** case construction for this button: open slot, flexible cover, or what the material decides */
+  construction: z.enum(['auto', 'cutout', 'cover']).optional(),
 });
 export type PhoneButton = z.infer<typeof buttonSchema>;
 
+export const PORT_KINDS = ['usb-c', 'lightning', 'headphone', 'speaker', 'microphone', 'sim-tray', 'custom'] as const;
+export const PORT_SHAPES = ['rounded-rect', 'rect', 'circle', 'pill'] as const;
+/**
+ * An opening in the frame of the phone (historically only the bottom edge, hence the name). Widths and heights are CASE
+ * opening sizes of the hardware (the room around it is added by engine/geometry/openings.ts).
+ */
 export const bottomFeatureSchema = z.object({
   id: z.string(),
-  kind: z.enum(['usb-c', 'speaker', 'microphone', 'sim-tray']),
-  /** front-frame x of the feature centre */
+  kind: z.enum(PORT_KINDS),
+  /** side of the phone, looking at the screen; absent = bottom */
+  side: z.enum(['bottom', 'top', 'left', 'right']).optional(),
+  /**
+   * bottom / top: front-frame x of the feature centre (right positive, looking at the screen).
+   * left / right: front-frame y of the feature centre (up positive, from the middle of the phone).
+   */
   x: z.number(),
+  /** length along the side */
   width: z.number().positive(),
+  /** size across the side (along the phone thickness); for a circle, its diameter is `width` */
   height: z.number().positive(),
+  shape: z.enum(PORT_SHAPES).optional(),
+  /** corner rounding of rounded rectangles (default: half the height) */
+  cornerRadius: z.number().min(0).max(10).optional(),
+  /** centre across the side, measured from the BACK of the phone (default: middle of the side) */
+  fromBack: z.number().positive().optional(),
+  /** opening clearance per side (mm); replaces the standard room */
+  clearance: z.number().min(0.1).max(3).optional(),
 });
 export type BottomFeature = z.infer<typeof bottomFeatureSchema>;
 
@@ -187,6 +222,18 @@ export const phoneProfileSchema = z.object({
     cornerRadius: z.number().positive(),
     /** radius of the rounded side edges (profile view) */
     edgeRadius: z.number().nonnegative(),
+    /**
+     * Optional finer body description (custom phones). Absent = the values above for every corner and edge.
+     *  corners: plan-view radius per corner, looking at the SCREEN (tl = upper left).
+     *  frontEdge / backEdge: rounding of the screen-side and back-side perimeter edges.
+     *  sideCurve: how far the middle of the side frame bulges beyond a straight side (mm, 0 = flat side).
+     *  screenCurve: how far the screen glass curves down at the long edges (mm, 0 = flat screen).
+     */
+    corners: z.object({ tl: z.number().positive(), tr: z.number().positive(), bl: z.number().positive(), br: z.number().positive() }).optional(),
+    frontEdge: z.number().nonnegative().optional(),
+    backEdge: z.number().nonnegative().optional(),
+    sideCurve: z.number().min(0).max(3).optional(),
+    screenCurve: z.number().min(0).max(4).optional(),
   }),
   camera: cameraSchema,
   buttons: z.array(buttonSchema),
@@ -211,6 +258,11 @@ export const phoneProfileSchema = z.object({
   accessoryGuide: accessoryGuideSchema.optional(),
   /** user-created profile (custom phone editor); never verified automatically */
   custom: z.boolean().optional(),
+  /**
+   * Additional camera islands of a custom phone (back frame, same fields as the main island; each with its own lenses).
+   * The main island stays `camera`.
+   */
+  extraIslands: z.array(cameraSchema).max(4).optional(),
 });
 export type PhoneProfile = z.infer<typeof phoneProfileSchema>;
 

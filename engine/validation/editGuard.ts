@@ -6,14 +6,14 @@
  */
 import type { Design } from '@/types/design';
 import type { EditResult } from '@/types/drawing';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { resolveCameraLayout } from '@/engine/camera/layout';
 import { resolveConstruction } from '@/engine/geometry/construction';
 import { analyzeMechanics } from '@/engine/validation/mechanics';
 import { openingProblems } from '@/engine/validation/openings';
 
 export function guardEdit(before: Design, after: Design): EditResult {
-  const ctx = (d: Design) => [findPhone(d.phoneId), findMaterial(d.materialId), findPrinter(d.printerId)] as const;
+  const ctx = (d: Design) => [phoneOf(d), findMaterial(d.materialId), findPrinter(d.printerId)] as const;
   const a = resolveCameraLayout(before, ...ctx(before));
   const b = resolveCameraLayout(after, ...ctx(after));
   const old = new Set(a.conflicts.filter((c) => c.severity === 'error').map((c) => c.id));
@@ -30,7 +30,7 @@ export function guardEdit(before: Design, after: Design): EditResult {
 function guardHold(before: Design, after: Design): EditResult {
   if (before.phoneId !== after.phoneId || before.materialId !== after.materialId) return { ok: true }; // a new phone or material is judged by the checks
   const state = (d: Design) => {
-    const phone = findPhone(d.phoneId), material = findMaterial(d.materialId);
+    const phone = phoneOf(d), material = findMaterial(d.materialId);
     const { resolved, dims } = resolveConstruction(d, phone, material);
     const hold = analyzeMechanics(d, phone, material, findPrinter(d.printerId), dims, resolved).checks.find((c) => c.id === 'mech-hold');
     return { arms: !!resolved.springArms, hold };

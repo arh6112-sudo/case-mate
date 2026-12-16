@@ -12,6 +12,12 @@ import type { MaterialProfile, PhoneProfile } from '@/types/profiles';
 import type { ResolvedConstruction, SpringArm } from '@/types/engine';
 import { MIN_RIGID_ENGAGEMENT, PRINT_TOLERANCE } from '../validation/mechanics';
 import { planSpringArms } from './springArms';
+import { mapCorners, maxCorner, sameCorners, type Corners } from './shapes';
+
+/** The phone's plan-view radius per corner (custom phones may differ per corner). */
+export const phoneCorners = (phone: PhoneProfile): Corners => phone.body.corners ?? sameCorners(phone.body.cornerRadius);
+/** Rounding of the screen-side and back-side perimeter edges of the phone. */
+export const phoneEdges = (phone: PhoneProfile) => ({ front: phone.body.frontEdge ?? phone.body.edgeRadius, back: phone.body.backEdge ?? phone.body.edgeRadius });
 
 /** lips on the straight ends: share of the strain limit the end wall may use while the phone goes in */
 const INSERTION_SHARE = 0.83;
@@ -37,10 +43,25 @@ export interface Dimensions {
   /** effective lip overhang after material limits */
   lipOverhang: number;
   shrink: number;
+  /**
+   * Exact shell (custom phones may have a different radius per corner and a different wall per side). Wo / Ho / Ro above
+   * stay the SYMMETRIC conservative values (thinnest walls, largest radius) used for keep-out areas; the shell and every
+   * feature cut through a wall use these.
+   */
+  corners: Corners;
+  cavityCorners: Corners;
+  outerCorners: Corners;
+  walls: { left: number; right: number; top: number; bottom: number };
+  /** outer faces, front frame: x = -xL … xR, y = -yB … yT */
+  xL: number; xR: number; yT: number; yB: number;
+  /** cavity edge rounding at the back (floor) and at the screen side */
+  eBack: number; eFront: number;
 }
 
 export function computeDimensions(design: Design, phone: PhoneProfile, material: MaterialProfile, rigid: boolean): Dimensions {
-  const { width: W, height: H, thickness: T, cornerRadius: R, edgeRadius: e } = phone.body;
+  const { width: W, height: H, thickness: T, edgeRadius: e } = phone.body;
+  const corners = phoneCorners(phone);
+  const R = phone.body.corners ? maxCorner(corners) : phone.body.cornerRadius;
   const p = design.params;
   const f = design.fit ?? DEFAULT_FIT;
   const base = material.fitClearance + p.clearanceAdjust;
@@ -53,7 +74,11 @@ export function computeDimensions(design: Design, phone: PhoneProfile, material:
   const Wc = (W + 2 * cx) * (1 + shrink);
   const Hc = (H + 2 * cy) * (1 + shrink);
   const zCav = T + cz + f.screenProtector;
-  const t = p.wall;
+  const sh = design.shell;
+  const walls = { left: sh?.walls?.left ?? p.wall, right: sh?.walls?.right ?? p.wall, top: sh?.walls?.top ?? p.wall, bottom: sh?.walls?.bottom ?? p.wall };
+  // the long walls carry the lip strain: the thicker one decides (validation/mechanics.ts)
+  const t = sh?.walls ? Math.max(walls.left, walls.right) : p.wall;
+  const tMin = Math.min(walls.left, walls.right, walls.top, walls.bottom);
   const B = p.back;
   const lipAuto = design.construction.lip === 'auto';
   const zTop = zCav + p.screenLip;
@@ -61,13 +86,20 @@ export function computeDimensions(design: Design, phone: PhoneProfile, material:
   // limit, which a fixed overhang exceeds on thin phones and thick walls.
   const strainLimit = Math.floor(((0.95 * material.allowableStrain * zTop * zTop) / (1.5 * t)) * 100) / 100;
   const lipOverhang = rigid && lipAuto ? Math.min(p.lipOverhang, material.maxLipOverhang, strainLimit) : p.lipOverhang;
+  const extra = sh?.innerCornerExtra ?? 0;
+  const cavityCorners = mapCorners(corners, (r) => r + c + extra);
+  const outerCorners = sh?.outerCorner !== undefined ? sameCorners(sh.outerCorner) : mapCorners(cavityCorners, (r) => r - extra + tMin);
+  const edges = phoneEdges(phone);
   return {
     W, H, T, R, e, c, cx, cy, cz, zCav, Wc, Hc,
-    Wo: Wc + 2 * t, Ho: Hc + 2 * t, Ro: R + c + t,
+    Wo: Wc + 2 * (sh?.walls ? tMin : t), Ho: Hc + 2 * (sh?.walls ? tMin : t), Ro: (sh?.outerCorner !== undefined ? Math.max(sh.outerCorner, R + c + tMin) : R + c + (sh?.walls ? tMin : t)) + extra,
     B, t,
     zTop,
     lipOverhang,
     shrink,
+    corners, cavityCorners, outerCorners, walls,
+    xL: Wc / 2 + walls.left, xR: Wc / 2 + walls.right, yT: Hc / 2 + walls.top, yB: Hc / 2 + walls.bottom,
+    eBack: Math.min(edges.back + c, 3), eFront: Math.min(edges.front + c, 3),
   };
 }
 
@@ -132,7 +164,7 @@ export function resolveConstruction(design: Design, phone: PhoneProfile, materia
     else merged.push(span);
   }
   // keep spans out of the plan-view corner radius so the corners stay closed
-  const limit = phone.body.height / 2 - phone.body.cornerRadius - 4;
+  const limit = phone.body.height / 2 - dims.R - 4;
   const zFrom = dims.zTop - k.relief.depth * dims.zTop;
   const reliefSpans = merged
     .map((s) => ({ side: s.side, y0: Math.max(-limit, s.y0), y1: Math.min(limit, s.y1), zFrom }))

@@ -127,7 +127,8 @@ export const FEATURES: readonly FeatureDef[] = [
   f({ id: 'engineering.precision-fit', name: 'Precision fit', description: 'Per-side clearances and compensation.', stage: null, ui: ['Fit panel'], sources: [AP], tests: [GATE] }),
   f({ id: 'engineering.construction', name: 'Construction overrides', description: 'Manual button, lip and removal-relief settings.', stage: null, ui: ['Build panel', 'Properties panel'], sources: [CT], tests: [GATE] }),
   f({ id: 'engineering.camera-openings', name: 'Per-lens camera editing', description: 'Edit each camera opening separately.', stage: null, ui: ['Camera panel'], sources: ['components/panels/CameraEditor.tsx'], tests: [GATE] }),
-  f({ id: 'devices.custom', name: 'Custom phone editor', description: 'Create a profile for your own phone.', stage: null, routes: ['/phones/new'], sources: ['app/phones/new/page.tsx'], tests: [GATE, E2E] }),
+  // owner decision 2026-12-15: the custom phone generator is a current feature, not a later goal
+  f({ id: 'devices.custom', name: 'Create custom phone', description: 'Enter the measurements of your own phone and design a printable case for it.', stage: 0, action: 'keep-active', routes: ['/phones/new'], ui: ['Phone panel'], sources: ['components/custom-phone/CustomPhonePanel.tsx', 'types/profiles.ts', 'engine/validation/phoneProfile.ts'], tests: [GATE, 'tests/custom-phone.test.ts'] }),
   f({ id: 'devices.unassigned', name: 'Phones without a release group', description: 'Profiles not scheduled by the plan.', stage: null, sources: ['data/release/devices.ts'], tests: [GATE] }),
   f({ id: 'styles.magnetic', name: 'Magnetic style', description: 'Recess for a magnet ring.', stage: null, ui: ['Style panel'], sources: [CP, 'components/panels/MagnetGuide.tsx'], tests: [GATE] }),
   f({ id: 'patterns.perforated', name: 'Perforated patterns', description: 'Patterns cut through the back.', stage: null, ui: ['Patterns panel'], sources: [CT], tests: [GATE] }),

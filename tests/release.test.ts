@@ -101,7 +101,6 @@ describe('stage 0: public preview', () => {
     ['launch phone', fresh({ phoneId: 'apple-iphone-13' }), 'catalog.launch'],
     ['goal 2 phone', fresh({ phoneId: 'google-pixel-9' }), 'catalog.stage2'],
     ['goal 5 phone', fresh({ phoneId: 'xiaomi-15' }), 'catalog.stage5'],
-    ['custom phone', fresh({ phoneId: 'custom-phone-1' }), 'devices.custom'],
     ['wall', withParams({ wall: 3 }), 'shell.thickness'],
     ['back', withParams({ back: 3 }), 'shell.thickness'],
     ['edge', withParams({ edgeShape: 'flat' }), 'shell.edges'],

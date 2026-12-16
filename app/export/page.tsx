@@ -9,7 +9,7 @@ import { ConstructionSummary } from '@/components/panels/controls';
 import { useGeometry } from '@/hooks/useGeometry';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useEditor } from '@/store/editor';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 
 export default function ExportCenter() {
   return <ExportCenterContent />;
@@ -20,7 +20,7 @@ function ExportCenterContent() {
   useGeometry();
   const design = useEditor((s) => s.design);
   const g = useEditor((s) => s.geometry);
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const material = findMaterial(design.materialId);
   const printer = findPrinter(design.printerId);
   const size = g ? g.stats.bbox.max.map((v, i) => (v - g.stats.bbox.min[i]).toFixed(1)).join(' × ') : '…';

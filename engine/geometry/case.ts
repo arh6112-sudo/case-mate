@@ -5,7 +5,7 @@
 import { ARM, notchPosition } from './springArms';
 import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
-import { box, prism, roundedSlab, rrect, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
+import { box, mapCorners, prism, roundedSlab, rrect, rrectCorners, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
 import { CONTOUR_GROW, layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
 import { cameraTop, lensLayout } from './camera';
 import { circlePoly, insetConvex, offsetConvex, rrectPoly, signedDistConvex } from '@/engine/camera/geom2d';
@@ -188,16 +188,27 @@ export function buildCase(
   const a = design.appearance;
   const warnings: string[] = [];
   const { W, H, T, R, e, c: clr, Wc, Hc, Wo, Ho, Ro, B, t, zTop } = d;
-  const ebOuter = p.edgeShape === 'flat' ? 0.3 : Math.min(B + 1.2, 2.4);
-  const etOuter = p.edgeShape === 'flat' ? 0.3 : Math.min(1.2, p.screenLip + t * 0.5);
+  const edgeRound = design.shell?.edgeRound;
+  const ebOuter = p.edgeShape === 'flat' ? 0.3 : edgeRound ?? Math.min(B + 1.2, 2.4);
+  const etOuter = p.edgeShape === 'flat' ? 0.3 : edgeRound !== undefined ? Math.min(edgeRound, p.screenLip + t * 0.5) : Math.min(1.2, p.screenLip + t * 0.5);
+  /** custom phones: radius per corner, wall per side, separate front / back edges; every other phone keeps the uniform shell */
+  const exact = !!(design.shell || phone.body.corners || phone.body.frontEdge !== undefined || phone.body.backEdge !== undefined);
 
   // ---------- Shell ----------
-  const outer = roundedSlab(wasm, q, { w: Wo, h: Ho, r: Ro, z0: -B, z1: zTop, eb: ebOuter, et: etOuter, profile: p.edgeShape });
-  const cavity = roundedSlab(wasm, q, { w: Wc, h: Hc, r: R + clr, z0: 0, z1: d.zCav, eb: Math.min(e + clr, 3), et: Math.min(e + clr, 3), profile: 'rounded' });
+  const outer = exact
+    ? roundedSlab(wasm, q, { w: 0, h: 0, r: 0, box: [-d.xL, d.xR, -d.yB, d.yT], corners: d.outerCorners, z0: -B, z1: zTop, eb: ebOuter, et: etOuter, profile: p.edgeShape })
+    : roundedSlab(wasm, q, { w: Wo, h: Ho, r: Ro, z0: -B, z1: zTop, eb: ebOuter, et: etOuter, profile: p.edgeShape });
+  const cavity = exact
+    ? roundedSlab(wasm, q, { w: 0, h: 0, r: 0, box: [-Wc / 2, Wc / 2, -Hc / 2, Hc / 2], corners: d.cavityCorners, z0: 0, z1: d.zCav, eb: d.eBack, et: d.eFront, profile: 'rounded' })
+    : roundedSlab(wasm, q, { w: Wc, h: Hc, r: R + clr, z0: 0, z1: d.zCav, eb: Math.min(e + clr, 3), et: Math.min(e + clr, 3), profile: 'rounded' });
+  /** real outer outline of the case (a radius per corner and a wall per side on custom phones), grown by `g` */
+  const caseOutline = (g: number) => rrectCorners(wasm, -d.xL - g, d.xR + g, -d.yB - g, d.yT + g, mapCorners(d.outerCorners, (r) => Math.max(0.05, r + g)), q);
   const ov = d.lipOverhang;
   // Corner radius deliberately NOT concentric with the cavity's hull slices (R - ov would share arc
   // centres and vertex rays with them, making the boolean cut exactly along hull edges → pinches).
-  const openingFull = prism(rrect(wasm, W - 2 * ov, H - 2 * ov, Math.max(1, R - ov * 0.6 + 0.137), q), T * 0.5, zTop + 1);
+  const openingFull = prism(exact
+    ? rrectCorners(wasm, -W / 2 + ov, W / 2 - ov, -H / 2 + ov, H / 2 - ov, mapCorners(d.corners, (r) => Math.max(1, r - ov * 0.6 + 0.137)), q)
+    : rrect(wasm, W - 2 * ov, H - 2 * ov, Math.max(1, R - ov * 0.6 + 0.137), q), T * 0.5, zTop + 1);
   // Hooks of the spring arms: wall material kept beyond the normal lip, with a 45° lead-in on top for the phone.
   const arms = k.springArms ?? [];
   const hooks = arms.length
@@ -275,10 +286,13 @@ export function buildCase(
     assembly = planAssembly({
       wasm, q, design, phone, d, ...profiles, layout, holes: camHoleCS, csOf,
       lipClip: flatBack(c, ebOuter).offset(-0.5371, 'Round'),
-      contourClip: rrect(wasm, Wo + 2 * CONTOUR_GROW, Ho + 2 * CONTOUR_GROW, Ro + CONTOUR_GROW, q),
-      shoulderClip: rrect(wasm, Wo + 2 * SHOULDER_GROW, Ho + 2 * SHOULDER_GROW, Ro + SHOULDER_GROW, q),
-      cavity: rrect(wasm, Math.min(Wc - 0.1, W - 2 * ov), Math.min(Hc - 0.1, H - 2 * ov), Math.max(1, Math.min(R + clr - 0.05, R - ov * 0.6)), q),
-      cavityFillet: Math.min(e + clr, 3),
+      contourClip: caseOutline(CONTOUR_GROW),
+      shoulderClip: caseOutline(SHOULDER_GROW),
+      cavity: (() => {
+        const x = Math.min(Wc / 2 - 0.05, W / 2 - ov), y = Math.min(Hc / 2 - 0.05, H / 2 - ov);
+        return rrectCorners(wasm, -x, x, -y, y, mapCorners(d.corners, (r) => Math.max(1, Math.min(r + clr - 0.05, r - ov * 0.6))), q);
+      })(),
+      cavityFillet: d.eBack,
       floor: rrect(wasm, Wc - 2 * cavityEdge, Hc - 2 * cavityEdge, Math.max(1, R + clr - cavityEdge) + 0.613, q),
       islandPocket, pocketDepth,
     });
@@ -328,11 +342,11 @@ export function buildCase(
   for (const area of shoulderAreas) {
     const S = area.hull();
     if (S.subtract(flatInner).isEmpty()) continue;
-    const inside = S.intersect(rrect(wasm, Wo - 0.0274, Ho - 0.0274, Ro - 0.0137, q));
+    const inside = S.intersect(caseOutline(-0.0137));
     const zTopS = -B + Math.max(ebOuter, 0.6) + 0.25;
     adds.push(wasm.Manifold.hull([prism(S, -B + 0.0137, -B + 0.6), prism(inside.isEmpty() ? S : inside, zTopS - 0.02, zTopS)]));
     // how far it stands out past the case outline (0.05 mm steps)
-    for (let g = shoulderGrowth; g < SHOULDER_GROW + 0.05 && S.subtract(rrect(wasm, Wo + 2 * g, Ho + 2 * g, Ro + g, q)).area() > 0.01; g += 0.05) shoulderGrowth = g + 0.05;
+    for (let g = shoulderGrowth; g < SHOULDER_GROW + 0.05 && S.subtract(caseOutline(g)).area() > 0.01; g += 0.05) shoulderGrowth = g + 0.05;
   }
 
   // ---------- Back openings (bumper / lattice) ----------
@@ -353,7 +367,7 @@ export function buildCase(
   // ---------- Spring arms: keep text, patterns and slots off the floor slots and the arm's foot ----------
   for (const arm of k.springArms ?? []) {
     const sg = arm.side === 'right' ? 1 : -1;
-    const x0 = Wc / 2 - ARM.foot - ARM.slot - 0.5, x1 = Wo / 2 + 0.5;
+    const x0 = Wc / 2 - ARM.foot - ARM.slot - 0.5, x1 = Math.max(d.xL, d.xR) + 0.5;
     backOpenings = backOpenings.add(wasm.CrossSection.square([x1 - x0, arm.y1 - arm.y0 + 1], true).translate([sg * (x0 + x1) / 2, (arm.y0 + arm.y1) / 2]));
   }
 
@@ -376,13 +390,22 @@ export function buildCase(
   const buttonCuts: M[] = [];
   const nubs: M[] = [];
   for (const b of phone.buttons) {
+    const { length: openLen, height: hz } = buttonOpening(design, phone, b, d);
+    const zc = b.fromBack ?? T / 2;
+    const slotR = (len: number, h: number) => (b.cornerRadius !== undefined ? Math.max(0.05, Math.min(b.cornerRadius + (len - b.length) / 2, len / 2, h / 2) - 0.01) : Math.min(h, len) / 2 - 0.01);
+    if (b.side === 'top' || b.side === 'bottom') {
+      // buttons in the end walls are always open slots: an end wall cannot flex as a cover
+      const top = b.side === 'top';
+      buttonCuts.push(sideSlotY(wasm, q, { y0: top ? Hc / 2 - 1 : -d.yB - 1, y1: top ? d.yT + 1 : -Hc / 2 + 1, xc: -W / 2 + b.fromTop, zc, len: openLen, hz, r: slotR(openLen, hz) }));
+      continue;
+    }
     const s = b.side === 'right' ? 1 : -1;
     const yc = H / 2 - b.fromTop;
     if (reliefCovers(b.side, yc)) continue; // already fully open
-    const { length: openLen, height: hz } = buttonOpening(design, phone, b, d);
-    if (k.buttons === 'cutouts') {
-      const x0 = s > 0 ? Wc / 2 - 1 : -Wo / 2 - 1;
-      buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + t + 2, yc, zc: T / 2, len: openLen, hz, r: Math.min(hz, openLen) / 2 - 0.01 }));
+    const covered = b.construction === 'cover' ? true : b.construction === 'cutout' ? false : k.buttons !== 'cutouts';
+    if (!covered) {
+      const x0 = s > 0 ? Wc / 2 - 1 : -d.xL - 1;
+      buttonCuts.push(sideSlotX(wasm, q, { x0, x1: x0 + (s > 0 ? d.walls.right : d.walls.left) + 2, yc, zc, len: openLen, hz, r: slotR(openLen, hz) }));
     } else {
       const skin = Math.max(0.8, t * 0.45);
       const pocket = t - skin;
@@ -395,9 +418,9 @@ export function buildCase(
       const flatLo = -B + ebOuter, flatHi = zTop - etOuter;
       const padH = Math.max(1.6, Math.min(b.height + 1.2, 2 * Math.min(T / 2 - flatLo, flatHi - T / 2) - 0.3));
       const padL = openLen;
-      const base = s > 0 ? Wo / 2 - 0.3 : -Wo / 2 - 0.5;
+      const base = s > 0 ? d.xR - 0.3 : -d.xL - 0.5;
       nubs.push(sideSlotX(wasm, q, { x0: base, x1: base + 0.8, yc, zc: T / 2, len: padL, hz: padH, r: padH / 2 - 0.01 }));
-      const crown = s > 0 ? Wo / 2 + 0.4 : -Wo / 2 - 0.85;
+      const crown = s > 0 ? d.xR + 0.4 : -d.xL - 0.85;
       nubs.push(sideSlotX(wasm, q, { x0: crown, x1: crown + 0.45, yc, zc: T / 2, len: padL - 1.2, hz: padH - 0.8, r: (padH - 0.8) / 2 - 0.01 }));
     }
   }
@@ -405,12 +428,26 @@ export function buildCase(
 
   // ---------- Bottom ports ----------
   for (const f of phone.bottom) {
-    const { length: len, height: hz } = portOpening(design, phone, f, d);
-    cuts.push(sideSlotY(wasm, q, { y0: -Ho / 2 - 1, y1: -Hc / 2 + 1, xc: f.x, zc: T / 2, len, hz, r: Math.min(hz, len) / 2 - 0.01 }));
-    if (f.kind === 'usb-c') {
+    const o = portOpening(design, phone, f, d);
+    const side = f.side ?? 'bottom';
+    const zc = f.fromBack ?? T / 2;
+    const round = f.shape === 'circle';
+    const len = round ? Math.max(o.length, o.height) : o.length, hz = round ? len : o.height;
+    const r = round ? len / 2 - 0.01 : f.shape === 'rect' ? 0.3 : f.shape === 'rounded-rect' && f.cornerRadius !== undefined ? Math.max(0.05, Math.min(f.cornerRadius + (len - f.width) / 2, len / 2, hz / 2) - 0.01) : Math.min(hz, len) / 2 - 0.01;
+    if (side === 'left' || side === 'right') {
+      const x0 = side === 'right' ? Wc / 2 - 1 : -d.xL - 1;
+      cuts.push(sideSlotX(wasm, q, { x0, x1: x0 + (side === 'right' ? d.walls.right : d.walls.left) + 2, yc: f.x, zc, len, hz, r }));
+      continue;
+    }
+    const top = side === 'top';
+    cuts.push(sideSlotY(wasm, q, { y0: top ? Hc / 2 - 1 : -d.yB - 1, y1: top ? d.yT + 1 : -Hc / 2 + 1, xc: f.x, zc, len, hz, r }));
+    if (f.kind === 'usb-c' || f.kind === 'lightning') {
       // counterbore for cable overmolds (12.5 × 6.5 mm typical USB-C plug housing)
       const cb = Math.min(6.5, T + clr + B - 0.8);
-      cuts.push(sideSlotY(wasm, q, { y0: -Ho / 2 - 1, y1: -Ho / 2 + Math.max(0.4, t - 0.8), xc: f.x, zc: T / 2, len: 12.5, hz: cb, r: cb / 2 - 0.01 }));
+      const wall = top ? d.walls.top : d.walls.bottom;
+      cuts.push(top
+        ? sideSlotY(wasm, q, { y0: d.yT - Math.max(0.4, wall - 0.8), y1: d.yT + 1, xc: f.x, zc, len: 12.5, hz: cb, r: cb / 2 - 0.01 })
+        : sideSlotY(wasm, q, { y0: -d.yB - 1, y1: -d.yB + Math.max(0.4, wall - 0.8), xc: f.x, zc, len: 12.5, hz: cb, r: cb / 2 - 0.01 }));
     }
   }
 
@@ -422,13 +459,13 @@ export function buildCase(
     const sg = s.side === 'right' ? 1 : -1;
     const len = s.y1 - s.y0;
     const hz = Math.max(2, zTopCut - s.zFrom);
-    const x0 = sg > 0 ? Wc / 2 - 1.5 : -Wo / 2 - 1;
+    const x0 = sg > 0 ? Wc / 2 - 1.5 : -d.xL - 1;
     const slot = sideSlotX(wasm, q, { x0, x1: x0 + t + 2.5, yc: (s.y0 + s.y1) / 2, zc: s.zFrom + hz / 2, len, hz, r: Math.min(design.construction.relief.edgeRadius, len / 2 - 0.1, hz / 2 - 0.1) });
     cuts.push(slot);
-    helpers.push({ id: `relief-${s.side}-${s.y0.toFixed(0)}`, role: 'helper', region: 'relief', color: '#ff7a1a', printable: false, label: 'Removal relief', m: slot.intersect(box(wasm, [sg > 0 ? Wc / 2 : -Wo / 2, -Ho, -B], [sg > 0 ? Wo / 2 : -Wc / 2, Ho, zTop])) });
+    helpers.push({ id: `relief-${s.side}-${s.y0.toFixed(0)}`, role: 'helper', region: 'relief', color: '#ff7a1a', printable: false, label: 'Removal relief', m: slot.intersect(box(wasm, [sg > 0 ? Wc / 2 : -d.xL, -Ho, -B], [sg > 0 ? d.xR : -Wc / 2, Ho, zTop])) });
     if (design.construction.relief.reinforcement) {
       for (const yEnd of [s.y0 - 4, s.y1 + 4]) {
-        const rx0 = sg > 0 ? Wo / 2 - 0.4 : -Wo / 2 - 0.8;
+        const rx0 = sg > 0 ? d.xR - 0.4 : -d.xL - 0.8;
         adds.push(sideSlotX(wasm, q, { x0: rx0, x1: rx0 + 1.2, yc: yEnd, zc: (Math.max(0, s.zFrom - 1) + zTop - 0.6) / 2, len: 7, hz: Math.max(2, zTop - 0.6 - Math.max(0, s.zFrom - 1)), r: 1 }));
       }
     }
@@ -454,7 +491,7 @@ export function buildCase(
     const slot = wasm.CrossSection.square([ARM.slot, arm.y1 - 0.31 - arm.y0 - ARM.rootRadius], false).translate([sg * xs - ARM.slot / 2, arm.y0 + ARM.rootRadius])
       .add(wasm.CrossSection.circle(ARM.rootRadius, q.circle).translate([sg * xs, arm.y0 + ARM.rootRadius]));
     const floorCut = prism(slot, -B - 1, T * 0.4);
-    const xi = xs - ARM.slot / 2 - 0.17, xo = Wo / 2 + 2;
+    const xi = xs - ARM.slot / 2 - 0.17, xo = Math.max(d.xL, d.xR) + 2;
     const slit = box(wasm, [sg > 0 ? xi : -xo, yf, -B - 1], [sg > 0 ? xo : -xi, arm.y1, zTop + 1]);
     cuts.push(floorCut, slit);
     helpers.push({ id: `arm-${arm.side}`, role: 'helper', region: 'relief', color: '#ff7a1a', printable: false, label: 'Spring arm slot', m: floorCut.add(slit).intersect(box(wasm, [-Wo / 2, -Ho, -B], [Wo / 2, Ho, zTop])) });
@@ -466,19 +503,19 @@ export function buildCase(
     const sg = side === 'right' ? 1 : -1;
     const w = design.construction.relief.notchWidth;
     const dip = Math.min(w / 2, zTop - T * 0.45);
-    const notch = wasm.Manifold.cylinder(t + 4, 1, 1, q.circle, true).scale([dip, w / 2, 1]).rotate([0, 90, 0]).translate([sg * (Wo / 2 - t / 2), y, zTop]);
+    const notch = wasm.Manifold.cylinder(t + 4, 1, 1, q.circle, true).scale([dip, w / 2, 1]).rotate([0, 90, 0]).translate([sg * ((sg > 0 ? d.xR : d.xL) - (sg > 0 ? d.walls.right : d.walls.left) / 2), y, zTop]);
     cuts.push(notch);
     helpers.push({ id: 'notch', role: 'helper', region: 'relief', color: '#ff7a1a', printable: false, label: 'Removal notch', m: notch.intersect(box(wasm, [-Wo, -Ho, -B], [Wo, Ho, zTop])) });
   }
 
   // ---------- Grip ribs ----------
   if (p.grip === 'ribs') {
-    const busy = [...phone.buttons.map((b) => ({ side: b.side, y0: H / 2 - b.fromTop - b.length / 2 - 3, y1: H / 2 - b.fromTop + b.length / 2 + 3 })), ...k.reliefSpans.map((s) => ({ side: s.side, y0: s.y0 - 6, y1: s.y1 + 6 })), ...arms.map((s) => ({ side: s.side, y0: s.y0 - 2, y1: s.y1 + 2 }))];
+    const busy = [...phone.buttons.filter((b) => b.side === 'left' || b.side === 'right').map((b) => ({ side: b.side, y0: H / 2 - b.fromTop - b.length / 2 - 3, y1: H / 2 - b.fromTop + b.length / 2 + 3 })), ...k.reliefSpans.map((s) => ({ side: s.side, y0: s.y0 - 6, y1: s.y1 + 6 })), ...arms.map((s) => ({ side: s.side, y0: s.y0 - 2, y1: s.y1 + 2 }))];
     for (const side of ['left', 'right'] as const) {
       const sg = side === 'right' ? 1 : -1;
       for (let y = -H / 3; y <= H / 3; y += 2.6) {
         if (busy.some((b) => b.side === side && y >= b.y0 && y <= b.y1)) continue;
-        const x0 = sg > 0 ? Wo / 2 - 0.45 : -Wo / 2 - 1;
+        const x0 = sg > 0 ? d.xR - 0.45 : -d.xL - 1;
         cuts.push(box(wasm, [x0, y - 0.55, T * 0.2], [x0 + 1.45, y + 0.55, T * 0.8]));
       }
     }
@@ -647,13 +684,16 @@ export function buildCase(
   if (p.cornerReinforcement > 0.05) {
     const cr = p.cornerReinforcement;
     // radius offset so the corner arcs are not concentric with the shell's (avoids coincident hull edges on the bed plane)
-    const big = roundedSlab(wasm, q, { w: Wo + 2 * cr, h: Ho + 2 * cr, r: Ro + cr * 1.35 + 0.11, z0: -B, z1: zTop, eb: ebOuter + cr * 0.5, et: etOuter + cr * 0.3, profile: p.edgeShape });
+    const big = exact
+      ? roundedSlab(wasm, q, { w: 0, h: 0, r: 0, box: [-d.xL - cr, d.xR + cr, -d.yB - cr, d.yT + cr], corners: mapCorners(d.outerCorners, (r) => r + cr * 1.35 + 0.11), z0: -B, z1: zTop, eb: ebOuter + cr * 0.5, et: etOuter + cr * 0.3, profile: p.edgeShape })
+      : roundedSlab(wasm, q, { w: Wo + 2 * cr, h: Ho + 2 * cr, r: Ro + cr * 1.35 + 0.11, z0: -B, z1: zTop, eb: ebOuter + cr * 0.5, et: etOuter + cr * 0.3, profile: p.edgeShape });
     const s = Ro + 7.0137; // irrational-ish offset: box faces must not land on the shell's hull vertices
+    const { xL, xR, yT, yB } = d, fx = exact ? 2 * Math.max(xL, xR) : Wo, fy = exact ? 2 * Math.max(yT, yB) : Ho;
     const corners = wasm.Manifold.union([
-      box(wasm, [Wo / 2 - s, Ho / 2 - s, -B - 1], [Wo, Ho, zTop + 1]),
-      box(wasm, [-Wo, Ho / 2 - s, -B - 1], [-Wo / 2 + s, Ho, zTop + 1]),
-      box(wasm, [Wo / 2 - s, -Ho, -B - 1], [Wo, -Ho / 2 + s, zTop + 1]),
-      box(wasm, [-Wo, -Ho, -B - 1], [-Wo / 2 + s, -Ho / 2 + s, zTop + 1]),
+      box(wasm, [xR - s, yT - s, -B - 1], [fx, fy, zTop + 1]),
+      box(wasm, [-fx, yT - s, -B - 1], [-xL + s, fy, zTop + 1]),
+      box(wasm, [xR - s, -fy, -B - 1], [fx, -yB + s, zTop + 1]),
+      box(wasm, [-fx, -fy, -B - 1], [-xL + s, -yB + s, zTop + 1]),
     ]);
     const raw = big.intersect(corners);
     positives.push({ id: 'bumpers', role: 'accent', region: 'case', label: 'Corner bumpers', color: a.accentTargets.bumpers ? a.accent : a.primary, exact: raw.subtract(outer), overlap: raw });
@@ -665,15 +705,15 @@ export function buildCase(
     if (acc.kind !== 'lanyard-tab') continue;
     const sx = acc.anchor === 'left' ? 1 : -1; // back-frame left = front-frame +x
     const w = acc.hole + 6;
-    const x = sx * (Wo / 2 - Math.max(Ro, w / 2 + 2));
+    const x = sx * ((sx > 0 ? d.xR : d.xL) - Math.max(Ro, w / 2 + 2));
     // The tab must not share the shell's flat bottom face (coplanar overlap -> non-manifold edges): with a rounded
     // bottom edge it ends inside the rounding; with a flat edge it is lifted by a negligible 0.014 mm instead.
     const rounded = ebOuter > 1;
     const overlap = rounded ? ebOuter * 0.7 + 0.0137 : 4;
     const z0 = rounded ? -B : -B + 0.0137;
     const th = Math.min(acc.thickness, B + zTop - 0.5);
-    const tab = rrect(wasm, w, acc.length + overlap, Math.min(w / 2, 3), q, x, -Ho / 2 - acc.length / 2 + overlap / 2);
-    const hole = wasm.CrossSection.circle(acc.hole / 2, q.circle).translate([x, -Ho / 2 - acc.length + acc.hole / 2 + 2]);
+    const tab = rrect(wasm, w, acc.length + overlap, Math.min(w / 2, 3), q, x, -d.yB - acc.length / 2 + overlap / 2);
+    const hole = wasm.CrossSection.circle(acc.hole / 2, q.circle).translate([x, -d.yB - acc.length + acc.hole / 2 + 2]);
     adds.push(prism(tab.subtract(hole), z0, -B + th));
     helpers.push({ id: `acc-${acc.id}`, role: 'helper', region: 'case', color: '#3a6df0', printable: false, label: 'Lanyard hole', m: prism(hole, -B - 0.2, -B + th + 0.2) });
   }
@@ -706,7 +746,10 @@ export function buildCase(
   const combined = (nonInlay.length ? bodyUnion.add(wasm.Manifold.union(nonInlay)) : bodyUnion).subtract(cutSolid);
 
   // ---------- Phone (visual reference only) ----------
-  const phoneBody = roundedSlab(wasm, q, { w: W, h: H, r: R, z0: 0, z1: T, eb: e, et: e, profile: 'rounded' });
+  const pb = phone.body;
+  const phoneBody = exact || pb.sideCurve || pb.screenCurve
+    ? roundedSlab(wasm, q, { w: W, h: H, r: R, corners: d.corners, z0: 0, z1: T, eb: pb.backEdge ?? e, et: pb.frontEdge ?? e, profile: 'rounded', bulge: pb.sideCurve, topLongExtra: pb.screenCurve })
+    : roundedSlab(wasm, q, { w: W, h: H, r: R, z0: 0, z1: T, eb: e, et: e, profile: 'rounded' });
   // camera island plateau + individual lens rings reaching the full bump height (visual)
   const rings = cam.layout === 'rings';
   const plateau = rings ? 0 : cam.plateau ?? (cam.bump > 1 ? cam.bump - 0.6 : cam.bump);
@@ -717,7 +760,7 @@ export function buildCase(
     ])
     : null;
   // the phone's own side buttons (visual), so cutouts and covers line up with something real
-  const phoneButtons = phone.buttons.map((b) => {
+  const phoneButtons = phone.buttons.filter((x) => x.side === 'left' || x.side === 'right').map((b) => {
     const s = b.side === 'right' ? 1 : -1;
     const bh = Math.min(b.height, T - 2 * e + 0.6);
     const x0 = s > 0 ? W / 2 - 0.4 : -W / 2 - 0.45;

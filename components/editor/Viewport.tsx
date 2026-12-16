@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { categoryAvailable, categoryForLayer, useEditor } from '@/store/editor';
 import type { Selection } from '@/types/design';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { useCameraLayout } from '@/components/panels/cameraUi';
 import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
 import { load } from '@/services/load';
@@ -32,7 +32,7 @@ export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Pa
   const calibration = useEditor((s) => s.calibration);
   const showCalibration = category === 'calibration' && !!calibration?.result;
 
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const material = findMaterial(design.materialId);
   const printer = findPrinter(design.printerId);
 

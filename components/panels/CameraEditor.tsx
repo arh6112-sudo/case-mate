@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Combine, Focus, RotateCcw, Split } from 'lucide-react';
 import { useEditor } from '@/store/editor';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { cameraFieldRange, combineGroups } from '@/engine/camera/layout';
 import type { CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, Vec2 } from '@/types/camera';
 import { Button, Section, Slider, cx } from '@/components/glass-ui';
@@ -79,7 +79,7 @@ function FieldControl({ o, field, componentId, offset, value, overridden, disabl
   const range = useMemo(() => {
     let r = { min: lim.min, max: lim.max, reason: undefined as string | undefined };
     try {
-      const g = cameraFieldRange(design, findPhone(design.phoneId), findMaterial(design.materialId), findPrinter(design.printerId), o.id, field);
+      const g = cameraFieldRange(design, phoneOf(design), findMaterial(design.materialId), findPrinter(design.printerId), o.id, field);
       r = { min: Math.max(lim.min, g.min), max: Math.min(lim.max, g.max), reason: g.reason };
     } catch { /* fall back to schema limits */ }
     // a design loaded with a pre-existing conflict must still show (and be repairable from) its current value
@@ -220,7 +220,7 @@ function CombineOffers({ layout }: { layout: CameraLayoutResult }) {
     // merges with any existing group sharing a member (a component is never in two groups) and absorbs openings the
     // merged cut-out would conflict with, so the conflict is resolved rather than moved (QA-021)
     const d = useEditor.getState().design;
-    const r = setValue('camera.combined', combineGroups(d, findPhone(d.phoneId), findMaterial(d.materialId), findPrinter(d.printerId), ids));
+    const r = setValue('camera.combined', combineGroups(d, phoneOf(d), findMaterial(d.materialId), findPrinter(d.printerId), ids));
     setError(r.ok ? null : r.error);
   };
   return (

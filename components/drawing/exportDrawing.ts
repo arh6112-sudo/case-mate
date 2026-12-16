@@ -20,7 +20,7 @@ import { releaseState } from '@/store/release';
 import { sheetCategories, useDrawing } from '@/store/drawing';
 import { exportStep, trackExport } from '@/store/exports';
 import { requestExportAccess } from '@/store/paywall';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import type { Design } from '@/types/design';
 import type { EngineResult } from '@/types/engine';
 import { load } from '@/services/load';
@@ -102,7 +102,7 @@ export async function exportDrawing(format: DrawingFormat, a: ExportArgs): Promi
 export function currentDrawingArgs(design: Design, result: EngineResult, revision: number): ExportArgs {
   const d = useDrawing.getState();
   return {
-    ctx: { design, phone: findPhone(design.phoneId), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), result },
+    ctx: { design, phone: phoneOf(design), material: findMaterial(design.materialId), printer: findPrinter(design.printerId), result },
     revision, mode: { kind: 'all' }, allViews: true, section: d.section, detailPreset: d.detail.preset,
     settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
     sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },

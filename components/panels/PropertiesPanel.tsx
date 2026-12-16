@@ -2,7 +2,7 @@
 import { MousePointerClick, X } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import type { CaseRegion } from '@/types/design';
-import { findPhone } from '@/data/registry';
+import {  findPhone , phoneOf } from '@/data/registry';
 import { useFeature } from '@/store/release';
 import { LockedGroup } from '@/components/release';
 import { IconButton, Section, StatusDot } from '@/components/glass-ui';
@@ -55,7 +55,7 @@ const REGION_META: Record<CaseRegion, { title: string; blurb: string }> = {
 
 function RegionEditor({ region }: { region: CaseRegion }) {
   const style = useEditor((s) => s.design.style);
-  const phone = findPhone(useEditor((s) => s.design.phoneId));
+  const phone = phoneOf(useEditor((s) => s.design));
   const construction = useEditor((s) => s.geometry?.construction);
   const thickness = useFeature('shell.thickness');
   const edges = useFeature('shell.edges');

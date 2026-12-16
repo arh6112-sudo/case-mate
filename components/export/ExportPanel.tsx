@@ -14,7 +14,7 @@ import { CostSection, PrintPrepSection } from '@/components/panels/AdvancedPanel
 import { criticalIssues, waitForCurrentGeometry } from '@/components/panels/exportGuard';
 import { currentDrawingArgs, exportDrawing, type DrawingFormat } from '@/components/drawing/exportDrawing';
 import { EXPORT_GROUPS, MULTIPART, ONE_PIECE, OTHER, type ExportInfo } from '@/data/exports';
-import { findPhone, findPrinter } from '@/data/registry';
+import {  findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { estimateBytes, formatBytes } from '@/engine/export/estimate';
 import { parseProject } from '@/engine/export/project';
 import { deviceExportProblem, isAvailable, measuredProfile } from '@/engine/release/eligibility';
@@ -54,7 +54,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   const [importError, setImportError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const printer = findPrinter(design.printerId);
   const multipart = !!design.assembly?.enabled;
   const fails = g?.checks.filter((c) => c.status === 'fail') ?? [];

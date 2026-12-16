@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { EngineResult } from '@/types/engine';
 import type { Design } from '@/types/design';
 import { generateGeometry } from '@/services/geometryClient';
-import { findMaterial, findPhone } from '@/data/registry';
+import {  findMaterial, findPhone , phoneOf } from '@/data/registry';
 import { load } from '@/services/load';
 
 const CaseScene = dynamic(() => load(() => import('@/components/editor/CaseScene')), { ssr: false });
@@ -20,7 +20,7 @@ export function HeroCase({ design }: { design: Design }) {
     generateGeometry(design).then((r) => { if (live && r) setResult(r); }).catch(() => live && setFailed(true));
     return () => { live = false; };
   }, [design]);
-  const phone = useMemo(() => findPhone(design.phoneId), [design.phoneId]);
+  const phone = useMemo(() => phoneOf(design), [design.phoneId]);
   const material = findMaterial(design.materialId);
   return (
     <div className="relative h-full w-full">

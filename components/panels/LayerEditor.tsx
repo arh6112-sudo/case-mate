@@ -9,7 +9,7 @@ import { SHAPES, type ImageLayer, type Layer, type QRLayer, type ShapeLayer, typ
 import { encodeQR } from '@/engine/geometry/vector';
 import { Select } from '@/components/glass-ui';
 import { fonts } from '@/data/fonts';
-import { findPhone, findPrinter } from '@/data/registry';
+import {  findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { ColorField, FILAMENT_SWATCHES, IconButton, Section, Segmented, Slider, Toggle, StatusDot, cx } from '@/components/glass-ui';
 import { Note } from './controls';
 
@@ -66,7 +66,7 @@ function LayerHeader({ layer }: { layer: Layer }) {
 
 function TransformControls({ layer }: { layer: Layer }) {
   const updateLayer = useEditor((s) => s.updateLayer);
-  const phone = findPhone(useEditor((s) => s.design.phoneId));
+  const phone = phoneOf(useEditor((s) => s.design));
   const hu = Math.round(phone.body.width / 2), hv = Math.round(phone.body.height / 2);
   return (
     <Section title="Transform">

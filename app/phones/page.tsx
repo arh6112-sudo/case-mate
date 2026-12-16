@@ -52,8 +52,8 @@ export default function PhonesPage() {
               <VerificationBadge level={p.verification} short />
             </div>
             <div className="mt-auto flex gap-2">
-              {!isDeviceAvailable(p.id, release) ? <ComingSoonBadge>Coming soon · {formatUSD(STAGES[deviceStage(p.id, release)!].fundingTarget ?? 0)}</ComingSoonBadge> : <Button size="sm" variant="primary" onClick={() => { modifyAndOpen((d) => ({ ...d, phoneId: p.id })); router.push('/studio'); }}>Design</Button>}
-              {customPhones && <Link href={`/phones/new?from=${encodeURIComponent(p.id)}`}><Button size="sm"><Copy size={13} />{p.custom ? 'Edit' : 'Duplicate'}</Button></Link>}
+              {!isDeviceAvailable(p.id, release) ? <ComingSoonBadge>Coming soon · {formatUSD(STAGES[deviceStage(p.id, release)!].fundingTarget ?? 0)}</ComingSoonBadge> : <Button size="sm" variant="primary" onClick={() => { modifyAndOpen((d) => ({ ...d, phoneId: p.id, ...(p.custom ? { phone: p } : {}) })); router.push('/studio'); }}>Design</Button>}
+              {customPhones && isDeviceAvailable(p.id, release) && <Link href={`/phones/new?from=${encodeURIComponent(p.id)}`}><Button size="sm"><Copy size={13} />{p.custom ? 'Edit' : 'Duplicate'}</Button></Link>}
             </div>
           </div>
         ))}

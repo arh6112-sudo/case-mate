@@ -14,7 +14,7 @@ import type { Design } from '@/types/design';
 import type { DimensionDef, ViewId } from '@/types/drawing';
 import { useEditor } from '@/store/editor';
 import { sheetCategories, useDrawing } from '@/store/drawing';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { generateDimensions, dimsForFeature } from '@/engine/drawing/dimensions';
 import { composeDrawing, fmtScale, type PlacedDim } from '@/engine/drawing/compose';
 import { composeInput, modeSpec, type DrawingContext } from '@/engine/drawing/document';
@@ -82,7 +82,7 @@ export function DrawingWorkspace() {
   const geomDesign = designs.current.get(geometryRevision) ?? design;
 
   const ctx: DrawingContext | null = useMemo(() => geometry ? ({
-    design: geomDesign, phone: findPhone(geomDesign.phoneId), material: findMaterial(geomDesign.materialId), printer: findPrinter(geomDesign.printerId), result: geometry,
+    design: geomDesign, phone: phoneOf(geomDesign), material: findMaterial(geomDesign.materialId), printer: findPrinter(geomDesign.printerId), result: geometry,
   }) : null, [geometry, geomDesign]);
   const reliefSide = ctx ? resolveConstruction(ctx.design, ctx.phone, ctx.material).resolved.reliefSpans[0]?.side ?? null : null;
   const spec = useMemo(() => modeSpec(d.mode, d.section, d.detail.preset, reliefSide), [d.mode, d.section, d.detail.preset, reliefSide]);
@@ -109,7 +109,7 @@ export function DrawingWorkspace() {
   const release = useRelease((s) => s.state);
   // release management: a dimension whose parameter is not released yet is shown as a reference value
   const dims: DimensionDef[] = useMemo(() => (shownCtx ? generateDimensions(shownCtx) : []).map((d) => {
-    const lock = d.role === 'driving' && d.binding ? dimensionLock(d.binding.path, release) : null;
+    const lock = d.role === 'driving' && d.binding ? dimensionLock(d.binding.path, release, design) : null;
     return lock ? { ...d, role: 'reference' as const, readOnlyReason: lock } : d;
   }), [shownCtx, release]);
   const selectedFeature = selection?.kind === 'feature' ? selection.id : null;
@@ -140,7 +140,7 @@ export function DrawingWorkspace() {
     // a separate part is judged together with its pocket (store/assembly.ts)
     const part = /^assembly\.components\.([^.]+)\.(\w+)$/.exec(plan.path);
     if (part) {
-      const lock = dimensionLock(plan.path, useRelease.getState().state);
+      const lock = dimensionLock(plan.path, useRelease.getState().state, useEditor.getState().design);
       if (lock) return lock;
       editComponent(part[1], { [part[2]]: plan.value }, false);
       return null;
@@ -171,7 +171,7 @@ export function DrawingWorkspace() {
       const result = await waitForCurrentGeometry();
       const st = useEditor.getState();
       const r = await exportDrawing(f, {
-        ctx: { design: st.design, phone: findPhone(st.design.phoneId), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
+        ctx: { design: st.design, phone: phoneOf(st.design), material: findMaterial(st.design.materialId), printer: findPrinter(st.design.printerId), result }, revision: st.geometryRevision, mode: d.mode, allViews: d.exportOpts.allViews, section: d.section, detailPreset: d.detail.preset,
         settings: { convention: d.convention, showDims: d.showDims, dimCategories: sheetCategories(d.dimCategories), show: d.show, selectedFeature: null, labelOffsets: {}, detailPreset: d.detail.preset },
         sheet: { size: d.exportOpts.size, orientation: d.exportOpts.orientation, scale: d.exportOpts.scale, titleBlock: d.exportOpts.titleBlock },
       });
@@ -261,7 +261,7 @@ export function DrawingWorkspace() {
 
 function sectionExtent(ctx: DrawingContext, axis: 'x' | 'y' | 'z') {
   const { dims: D } = resolveConstruction(ctx.design, ctx.phone, ctx.material);
-  return axis === 'x' ? D.Wo / 2 : axis === 'y' ? D.Ho / 2 : D.zTop + 0.5;
+  return axis === 'x' ? Math.max(D.xL, D.xR) : axis === 'y' ? Math.max(D.yT, D.yB) : D.zTop + 0.5;
 }
 
 export default DrawingWorkspace;

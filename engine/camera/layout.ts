@@ -20,7 +20,8 @@ import type { MaterialProfile, PhoneProfile, PrinterProfile } from '@/types/prof
 import type { CameraComponent, CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, ValueRange, Vec2 } from '@/types/camera';
 import { cameraTop, lensLayout } from '@/engine/geometry/camera';
 import { computeDimensions, type Dimensions } from '@/engine/geometry/construction';
-import { area, bounds, circlePoly, clipConvex, containsConvex, convexHull, offsetConvex, roundConvex, rrectPoly, separation, signedDistConvex, transform } from './geom2d';
+import { cornerOutline, mapCorners } from '@/engine/geometry/shapes';
+import { SEG, area, bounds, circlePoly, clipConvex, containsConvex, convexHull, offsetConvex, roundConvex, rrectPoly, separation, signedDistConvex, transform } from './geom2d';
 
 /** Minimum clearance any opening keeps to its own hardware (mm). Matches the override schema minimum. */
 export const MIN_CLEARANCE = 0.05;
@@ -141,8 +142,9 @@ function ctxFromDims(design: Design, phone: PhoneProfile, d: Dimensions, minWall
  * complete and the case grows locally by at most this much, on a shoulder that fills the rounded edge under it.
  */
 export const CONTOUR_GROW = 1.2;
-/** outer case outline grown by `grow` (back frame; symmetric, so identical in the front frame) */
-export const caseOutlinePoly = (d: Pick<Dimensions, 'Wo' | 'Ho' | 'Ro'>, grow = 0) => rrectPoly(0, 0, d.Wo + 2 * grow, d.Ho + 2 * grow, d.Ro + grow, 0);
+/** real outer case outline grown by `grow`, back frame (u = -x): custom phones can have a radius per corner and a wall per side */
+export const caseOutlinePoly = (d: Dimensions, grow = 0): Vec2[] =>
+  cornerOutline(-d.xL - grow, d.xR + grow, -d.yB - grow, d.yT + grow, mapCorners(d.outerCorners, (r) => r + grow), SEG).map(([x, y]): Vec2 => [-x, y]).reverse();
 const contourClipPoly = (d: Dimensions) => caseOutlinePoly(d, CONTOUR_GROW);
 
 const ovFor = (ctx: Ctx, key: string): Ov => (ctx.individual ? ctx.design.camera?.openings?.[key] ?? {} : {});

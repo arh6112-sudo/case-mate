@@ -18,8 +18,9 @@ const WEB = 1.2;
 type Size = { length: number; height: number };
 const room = (design: Design, id: string, def: Size): Size => ({ ...def, ...design.openings?.[id] });
 
-export const buttonRoom = (design: Design, b: PhoneButton): Size => room(design, `btn:${b.id}`, DEFAULT_ROOM.button);
-export const portRoom = (design: Design, f: BottomFeature): Size => room(design, `port:${f.id}`, DEFAULT_ROOM.port);
+/** the profile's own clearance (custom phones) replaces the standard room; a design's edit still wins */
+export const buttonRoom = (design: Design, b: PhoneButton): Size => room(design, `btn:${b.id}`, b.clearance !== undefined ? { length: 2 * b.clearance, height: 2 * b.clearance } : DEFAULT_ROOM.button);
+export const portRoom = (design: Design, f: BottomFeature): Size => room(design, `port:${f.id}`, f.clearance !== undefined ? { length: 2 * f.clearance, height: 2 * f.clearance } : DEFAULT_ROOM.port);
 
 /** tallest opening that leaves wall above and below it (mm) */
 export const maxButtonHeight = (d: Pick<Dimensions, 'T' | 'c'>) => d.T + d.c - 0.6;
@@ -44,7 +45,7 @@ export function buttonOpening(design: Design, phone: PhoneProfile, b: PhoneButto
 }
 export function portOpening(design: Design, phone: PhoneProfile, f: BottomFeature, d: Pick<Dimensions, 'T' | 'c'>): Size {
   const r = portRoom(design, f), def = DEFAULT_ROOM.port;
-  const others = phone.bottom.filter((x) => x.id !== f.id).map((x) => ({ centre: x.x, length: x.width + Math.min(portRoom(design, x).length, def.length) }));
+  const others = phone.bottom.filter((x) => x.id !== f.id && (x.side ?? 'bottom') === (f.side ?? 'bottom')).map((x) => ({ centre: x.x, length: x.width + Math.min(portRoom(design, x).length, def.length) }));
   return { length: fitted(f.width + r.length, f.width + def.length, f.x, others), height: Math.min(f.height + r.height, maxPortHeight(d)) };
 }
 
@@ -74,9 +75,10 @@ export function buttonLengthRange(design: Design, phone: PhoneProfile, b: PhoneB
 }
 export function portLengthRange(design: Design, phone: PhoneProfile, f: BottomFeature, d: Dimensions): OpeningRange {
   const others = [
-    ...phone.bottom.filter((x) => x.id !== f.id).map((x) => { const l = portOpening(design, phone, x, d).length; return { lo: x.x - l / 2, hi: x.x + l / 2, name: 'the next opening' }; }),
-    { lo: d.W / 2 - d.R * 0.6, hi: Infinity, name: 'the corner' },
-    { lo: -Infinity, hi: -d.W / 2 + d.R * 0.6, name: 'the corner' },
+    ...phone.bottom.filter((x) => x.id !== f.id && (x.side ?? 'bottom') === (f.side ?? 'bottom')).map((x) => { const l = portOpening(design, phone, x, d).length; return { lo: x.x - l / 2, hi: x.x + l / 2, name: 'the next opening' }; }),
+    ...(['left', 'right'].includes(f.side ?? 'bottom')
+      ? [{ lo: d.H / 2 - d.R * 0.6, hi: Infinity, name: 'the corner' }, { lo: -Infinity, hi: -d.H / 2 + d.R * 0.6, name: 'the corner' }]
+      : [{ lo: d.W / 2 - d.R * 0.6, hi: Infinity, name: 'the corner' }, { lo: -Infinity, hi: -d.W / 2 + d.R * 0.6, name: 'the corner' }]),
   ];
   return grow(f.x, f.width, DEFAULT_ROOM.port.length, others);
 }

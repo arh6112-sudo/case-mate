@@ -4,8 +4,7 @@ import { ExportPanel } from '@/components/export/ExportPanel';
 import {
   Smartphone, Shapes, FlaskConical, Wrench, Palette, Type, ImageIcon, Layers, ShieldCheck, Download,
   Search, Plus, Upload, Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown, Copy, Trash2, Loader2,
-  Camera, Clock, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode,
-} from 'lucide-react';
+  Camera, Clock, Printer, Paperclip, Crosshair, Grid2x2, Star, ScanLine, Microscope, FlaskRound, QrCode, Ruler } from 'lucide-react';
 import { useEditor, type Category } from '@/store/editor';
 import { useFeature, useRelease } from '@/store/release';
 import { designViolations, deviceStage, measuredProfile, isAvailable, isDeviceAvailable, materialFeature, styleFeature } from '@/engine/release/eligibility';
@@ -25,6 +24,8 @@ import { FINISH_PARAMS } from '@/engine/rendering/materials';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
 import { ACCEPTED, importImage } from './imageImport';
 import { MagnetGuideSection } from './MagnetGuide';
+import { CustomPhonePanel, MyPhones } from '@/components/custom-phone/CustomPhonePanel';
+import { blankPhone, copyPhone, openCustomPhone } from '@/store/customPhone';
 
 export const CATEGORIES: { id: Category; label: string; icon: typeof Smartphone; group: 'device' | 'design' | 'content' | 'make' | 'inspect' | 'upcoming' }[] = [
   { id: 'phone', label: 'Phone', icon: Smartphone, group: 'device' },
@@ -51,11 +52,18 @@ export const CATEGORY_TITLE: Partial<Record<Category, string>> = { construction:
 
 // ---------------------------------------------------------------- Phone
 function PhonePanel() {
+  const custom = useEditor((s) => !!s.design.phone && s.design.phone.id === s.design.phoneId);
+  const [browse, setBrowse] = useState(false);
+  return custom && !browse ? <CustomPhonePanel onLeave={() => setBrowse(true)} /> : <PhoneList custom={custom} onCustom={() => setBrowse(false)} />;
+}
+
+function PhoneList({ onCustom, custom }: { onCustom: () => void; custom: boolean }) {
   const phoneId = useEditor((s) => s.design.phoneId);
   const update = useEditor((s) => s.update);
   const release = useRelease((s) => s.state);
   const customPhones = useFeature('devices.custom');
-  const all = useMemo(() => getPhones(), []);
+  // own phones have their own list above
+  const all = useMemo(() => getPhones().filter((p) => !p.custom), []);
   const phones = useMemo(() => all.filter((p) => isDeviceAvailable(p.id, release)), [all, release]);
   const soon = useMemo(() => all.filter((p) => !isDeviceAvailable(p.id, release) && deviceStage(p.id, release) !== null && !p.custom), [all, release]);
   const soonStages = [...new Set(soon.map((p) => deviceStage(p.id, release) as StageId))].sort((a, b) => a - b);
@@ -71,6 +79,17 @@ function PhonePanel() {
   const count = (b: string) => phones.filter((p) => p.brand === b).length;
   return (
     <div className="space-y-4">
+      {customPhones && (
+        <button type="button" data-testid="create-custom-phone" onClick={() => { if (!custom) openCustomPhone(blankPhone()); onCustom(); }}
+          className="field flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:bg-[var(--field-hover)]">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--color-accent)] text-white"><Ruler size={17} /></span>
+          <span className="min-w-0">
+            <span className="block text-[13.5px] font-semibold">{custom ? 'Back to my custom phone' : 'Create custom phone'}</span>
+            <span className="block text-[11.5px] ink-3">Enter your own measurements</span>
+          </span>
+        </button>
+      )}
+      {customPhones && <MyPhones current={phoneId} onOpen={onCustom} />}
       <div className="field flex items-center gap-2 rounded-xl px-3">
         <Search size={14} className="ink-3" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search models" aria-label="Search phone models" className="h-9 flex-1 bg-transparent text-[13px] outline-none" />
@@ -110,7 +129,7 @@ function PhonePanel() {
         </details>
       )}
       {current && <Note tone={current.verification === 'demonstration' ? 'warn' : 'info'}>{current.verification === 'print-tested' ? 'Print-tested profile (for the documented configuration only). ' : current.verification === 'dimension-verified' ? 'Dimension-verified profile; not print-tested. ' : measuredProfile(current) ? 'Measured from the manufacturer’s drawing; the fit has not been confirmed yet. ' : 'Demonstration profile: dimensions are from public specifications and have not been physically fit-tested. '}{current.sourceNote}</Note>}
-      {customPhones && <p className="text-[11.5px] ink-3">Phone not listed, or measured your own? Create a profile in the <a className="underline" href="/phones/new">custom phone editor</a>.</p>}
+      {customPhones && current && <Button size="sm" variant="ghost" onClick={() => { openCustomPhone(copyPhone(current)); onCustom(); }}>Start a custom phone from the {current.model}</Button>}
     </div>
   );
 }

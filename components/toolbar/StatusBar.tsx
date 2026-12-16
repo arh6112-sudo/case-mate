@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Ruler, Weight, ShieldCheck, Cpu, ChevronUp, Loader2, AlertTriangle } from 'lucide-react';
 import { useEditor } from '@/store/editor';
 import { useFeature } from '@/store/release';
-import { findMaterial, findPhone, findPrinter } from '@/data/registry';
+import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { StatusDot, VerificationBadge, cx } from '@/components/glass-ui';
 
 export function StatusBar({ className }: { className?: string }) {
@@ -16,7 +16,7 @@ export function StatusBar({ className }: { className?: string }) {
   const design = useEditor((s) => s.design);
   const setCategory = useEditor((s) => s.setCategory);
   const [open, setOpen] = useState(false);
-  const phone = findPhone(design.phoneId);
+  const phone = phoneOf(design);
   const material = findMaterial(design.materialId);
   const printer = findPrinter(design.printerId);
   const checks = g?.checks ?? [];

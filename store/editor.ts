@@ -4,16 +4,18 @@
  */
 import { create } from 'zustand';
 import { DEFAULT_CAMERA_DESIGN, newDesignId, type Design, type Layer, type Selection } from '@/types/design';
-import { findPhone } from '@/data/registry';
+import {  findPhone , phoneOf } from '@/data/registry';
 import { reconcileCameraDesign } from '@/engine/camera/layout';
 import type { DesignPatch, EngineResult } from '@/types/engine';
 import type { EditResult } from '@/types/drawing';
 import { setDesignValue, type DesignPath } from '@/engine/designPath';
 import { guardEdit } from '@/engine/validation/editGuard';
+import { specialPhoneEdit } from '@/engine/customPhone';
+import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { createDefaultDesign } from '@/data/defaults';
 import { caseStyles } from '@/data/case-styles';
 import type { CalibrationKind, CalibrationResult } from '@/engine/calibration';
-import { automaticParams, compatibleCopy, designViolations, releasedLayer, type Violation } from '@/engine/release/eligibility';
+import { automaticParams, compatibleCopy, leaveCustomPhone, designViolations, releasedLayer, type Violation } from '@/engine/release/eligibility';
 import { can, releaseState, showComingSoon, useRelease } from './release';
 
 /** Studio categories that are not simply public: the feature that unlocks them. */
@@ -181,6 +183,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     let next = fn(design);
     if (next === design) return;
     if (releaseReview) { showComingSoon(releaseReview.violations[0].featureId); return; }
+    // a library phone replaces a custom one: its profile and its freely set case dimensions do not stay behind
+    if (next.phoneId !== design.phoneId && next.phone && next.phone.id !== next.phoneId) next = leaveCustomPhone(next, releaseState());
     // locked parameters follow the chosen style and material
     if (next.materialId !== design.materialId || next.style !== design.style) next = { ...next, params: automaticParams(next, releaseState()) };
     // release gate: no edit (control, shortcut, quick fix, template, script) can introduce an unreleased feature
@@ -189,7 +193,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     // per-opening camera adjustments belong to one phone's hardware: a new phone starts from the global camera settings,
     // and fresh adjustments are stamped with the hardware signature they were made for
     if (next.phoneId !== design.phoneId && next.camera === design.camera) next = { ...next, camera: { ...DEFAULT_CAMERA_DESIGN } };
-    next = reconcileCameraDesign(next, findPhone(next.phoneId), 'stamp');
+    next = reconcileCameraDesign(next, phoneOf(next), 'stamp');
     if (!next.id) next = { ...next, id: design.id ?? newDesignId() };
     const now = Date.now();
     // slider edits coalesce while they keep coming; a drag gesture is always one undo step, however slow
@@ -207,8 +211,15 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   setValue: (path, value, coalesceKey) => {
     const before = get().design;
-    const r = setDesignValue(before, path, value);
+    // some measurements of a custom phone move others with them (engine/customPhone.ts)
+    const whole = before.phone && path.startsWith('phone.') ? specialPhoneEdit(before.phone, path, value) : null;
+    const r = whole ? setDesignValue(before, 'phone', whole) : setDesignValue(before, path, value);
     if (!r.ok) return { ok: false, error: r.error };
+    if (r.design.phone && path.startsWith('phone.')) {
+      const known = new Set(before.phone ? validatePhoneProfile(before.phone).errors : []);
+      const fresh = validatePhoneProfile(r.design.phone).errors.find((e) => !known.has(e));
+      if (fresh) return { ok: false, error: fresh };
+    }
     const guard = guardEdit(before, r.design);
     if (!guard.ok) return guard;
     const locked = designViolations(r.design, releaseState());
@@ -278,7 +289,7 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   // designs from storage: camera adjustments without a hardware signature (or for other hardware) are dropped
   load: (d, projectId = null) => {
-    const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, findPhone(d.phoneId), 'drop');
+    const design = reconcileCameraDesign(d.id ? d : { ...d, id: newDesignId() }, phoneOf(d), 'drop');
     const violations = designViolations(design, releaseState());
     set({ design, past: [], future: [], selection: null, projectId, dirty: false, lastKey: null, loadId: get().loadId + 1, designRevision: get().designRevision + 1, releaseReview: violations.length ? { violations } : null });
   },
