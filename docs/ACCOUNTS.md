@@ -85,6 +85,20 @@ You need a domain of your own. The current address (`…workers.dev`) belongs to
 
 Keep "Confirm email" switched on.
 
+## My phones (migration 007)
+
+Custom phones are saved in the account once `007_custom_phones.sql` is applied. Without it the website works and keeps phones in the browser. It creates one new table and changes nothing that exists; designs already carry their custom phone and do not need it.
+
+1. Supabase → SQL Editor → paste `supabase/migrations/007_custom_phones.sql` → Run. It can be run again.
+2. Check: Table Editor shows `custom_phones` with "RLS enabled" and four policies.
+3. Try it: sign in, Studio → Phone → Create custom phone → Save to My phones. The message must say "in your account". Sign in on a second device and open the phone there. A second account must not see it.
+
+A person who saved phones as a guest is offered to move them to the account after signing in. Account phones are never stored in the browser. Deleting the account deletes them. Limits: 100 phones per account, 100 KB per phone.
+
+**Undo**: run `supabase/rollback/007_custom_phones_rollback.sql`. The website goes back to phones in the browser; the stored phones stay in the table, and 007 can be applied again.
+
+Tests: `tests/custom-phones-sql.test.ts` (isolation, limits, deletion, rollback in a real Postgres) and "my phones" in `e2e/accounts.spec.ts`.
+
 ## Cloudflare
 
 The website stays a static export; there is no server code. Build command `npm run build`, output `out/`, configuration `wrangler.jsonc`. A push to `main` deploys.
