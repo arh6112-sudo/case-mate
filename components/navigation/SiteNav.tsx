@@ -48,8 +48,8 @@ export function SiteNav() {
     <header className="sticky top-3 z-40 mx-auto w-full max-w-6xl px-4">
       <nav className="glass flex h-14 items-center gap-2 rounded-full pl-5 pr-2">
         <Logo />
-        <PreviewBadge className="hidden md:inline" />
-        <div className="mx-auto hidden items-center gap-0.5 md:flex">
+        <PreviewBadge className="hidden xl:inline" />
+        <div className="mx-auto hidden items-center gap-0.5 whitespace-nowrap lg:flex">
           {LINKS.map((l) => {
             const active = path?.startsWith(l.href);
             return (
@@ -60,13 +60,14 @@ export function SiteNav() {
             );
           })}
         </div>
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <div className="ml-auto flex items-center gap-1 whitespace-nowrap lg:ml-0">
           <ThemeSwitch />
           <Link href="/account" data-testid="nav-account" className="rounded-full px-2 py-1.5 text-[13.5px] ink-2 hover:text-[var(--ink)] sm:px-3">{guest ? 'Sign in' : 'Account'}</Link>
+          {guest && <Link href="/account?new" data-testid="nav-signup" className="field hidden rounded-full px-3 py-1.5 text-[13.5px] hover:bg-[var(--field-hover)] sm:inline-flex">Sign up</Link>}
           <Link href="/studio"><Button variant="primary" size="sm"><Sparkles size={14} />Studio</Button></Link>
         </div>
       </nav>
-      <div className="scroll-thin mt-2 flex gap-1 overflow-x-auto md:hidden">
+      <div className="scroll-thin mt-2 flex gap-1 overflow-x-auto lg:hidden">
         <PreviewBadge className="self-center" />
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} className={cx('glass shrink-0 rounded-full px-3 py-1 text-[12.5px]', path?.startsWith(l.href) ? 'text-[var(--ink)]' : 'ink-2')}>{l.label}</Link>

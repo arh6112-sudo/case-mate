@@ -72,7 +72,7 @@ test('exports: one-piece case, every format, without an account', async ({ page 
   await store(page, `(s) => s.update((d) => ({ ...d, name: 'Öffnung / Test: <case>', phoneId: 'apple-iphone-16-pro', params: { ...d.params, pattern: 'hex' } }))`);
   await waitGeometry(page);
   await openCategory(page, 'Export');
-  await expect(page.getByTestId('export-panel').first()).toBeVisible();
+  await expect(page.getByTestId('export-panel').filter({ visible: true }).first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, 'export-panel.png') });
 
   const stl = await get(page, 'export-stl', 'one-piece');
@@ -125,7 +125,7 @@ test('exports: separate parts as ZIP, 3MF, STL per part, OBJ and GLB', async ({ 
   expect(parts.length).toBeGreaterThan(1);
   await expect(page.getByTestId('export-stl')).toHaveCount(0); // a single STL would fuse the parts
 
-  const announced = await page.getByTestId('package-files').first().locator('li .font-mono').allTextContents();
+  const announced = await page.getByTestId('package-files').filter({ visible: true }).first().locator('li .font-mono').allTextContents();
   const zip = await get(page, 'package-download', 'multipart');
   const files = unzipSync(zip.bytes);
   expect(Object.keys(files).sort()).toEqual([...announced].sort());
@@ -152,14 +152,14 @@ test('exports: one at a time, a failure is shown with its reason and can be repe
   let downloads = 0;
   page.on('download', () => { downloads++; });
   await page.evaluate(() => { const w = window as unknown as { keep: typeof URL.createObjectURL }; w.keep = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('The disk is full.'); }; });
-  await page.getByTestId('export-stl').first().click();
-  await expect(page.getByTestId('export-error').first()).toContainText('The disk is full.');
+  await page.getByTestId('export-stl').filter({ visible: true }).first().click();
+  await expect(page.getByTestId('export-error').filter({ visible: true }).first()).toContainText('The disk is full.');
   await expect(page.getByTestId('export-done')).toHaveCount(0); // never reported as a success
   expect(downloads).toBe(0);
   await page.evaluate(() => { URL.createObjectURL = (window as unknown as { keep: typeof URL.createObjectURL }).keep; });
-  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-error').first().getByRole('button', { name: 'Try again' }).click()]);
-  await expect(page.getByTestId('export-done').first()).toContainText('downloaded');
-  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-3mf').first().dblclick()]);
+  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-error').filter({ visible: true }).first().getByRole('button', { name: 'Try again' }).click()]);
+  await expect(page.getByTestId('export-done').filter({ visible: true }).first()).toContainText('downloaded');
+  await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.getByTestId('export-3mf').filter({ visible: true }).first().dblclick()]);
   await page.waitForTimeout(3000);
   expect(downloads).toBe(2);
 });
@@ -168,7 +168,7 @@ test('exports: a download started right after an edit contains the edit', async 
   await openStudio(page, { advanced: false });
   await openCategory(page, 'Export');
   await store(page, "(s) => s.update((d) => ({ ...d, phoneId: 'apple-iphone-16-pro-max' }))");
-  const [d] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId('export-stl').first().click()]);
+  const [d] = await Promise.all([page.waitForEvent('download', { timeout: 180_000 }), page.getByTestId('export-stl').filter({ visible: true }).first().click()]);
   const p = join(OUT, 'after-edit.stl');
   mkdirSync(OUT, { recursive: true });
   writeFileSync(p, await downloadBytes(d));
@@ -180,7 +180,7 @@ test('exports: safety blocks stay: no printing files for phones with estimated d
   await store(page, "(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s25-ultra' }))");
   await waitGeometry(page);
   await openCategory(page, 'Export');
-  await expect(page.getByTestId('export-device-locked').first()).toBeVisible();
-  for (const t of ['export-stl', 'export-3mf', 'package-download']) await expect(page.getByTestId(t).first(), t).toBeDisabled();
-  for (const t of ['export-glb', 'export-png', 'export-project', 'export-drawing-pdf']) await expect(page.getByTestId(t).first(), t).toBeEnabled();
+  await expect(page.getByTestId('export-device-locked').filter({ visible: true }).first()).toBeVisible();
+  for (const t of ['export-stl', 'export-3mf', 'package-download']) await expect(page.getByTestId(t).filter({ visible: true }).first(), t).toBeDisabled();
+  for (const t of ['export-glb', 'export-png', 'export-project', 'export-drawing-pdf']) await expect(page.getByTestId(t).filter({ visible: true }).first(), t).toBeEnabled();
 });

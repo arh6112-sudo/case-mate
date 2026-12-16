@@ -25,8 +25,8 @@ export function Message({ ok, children }: { ok: boolean; children: ReactNode }) 
 
 type Mode = 'signin' | 'signup' | 'reset';
 
-export function AuthForm({ onSignedIn }: { onSignedIn?: () => void }) {
-  const [mode, setMode] = useState<Mode>('signin');
+export function AuthForm({ onSignedIn, initial = 'signin' }: { onSignedIn?: () => void; initial?: 'signin' | 'signup' }) {
+  const [mode, setMode] = useState<Mode>(initial);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);

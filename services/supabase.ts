@@ -29,8 +29,11 @@ export function getSupabase(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (url && key) linkResult = readLink();
-  client = url && key ? createClient(url, key) : null;
+  client = url && key ? createClient(url, key, { global: { fetch: send } }) : null;
   return client;
 }
+
+/** The note about a finished download is sent to the end, also when the page is left right after it. */
+const send: typeof fetch = (url, init) => fetch(url, init?.method === 'POST' && String(url).includes('/export_history') ? { ...init, keepalive: true } : init);
 
 export const isCloudConfigured = () => getSupabase() !== null;

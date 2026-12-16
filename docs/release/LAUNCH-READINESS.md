@@ -54,19 +54,21 @@ Live payments are off. One package counts as one export (proposed, not approved)
 - **Legal:** business details, VAT, texts approved by a lawyer (D). The pages exist; that does not make the site compliant.
 - **Physical:** test prints, six Samsung phones, part fit (E).
 
-## Tests run on the integrated code
+## Tests of the version on main (91f2732, 15 December 2026)
 
 | Suite | Result |
 | --- | --- |
-| Typecheck | clean |
-| Unit tests (36 files) | 1298 passed, 0 failed, 3 skipped (optional fixture export) |
-| Browser, public preview (production build) | 9 / 9 passed |
-| Browser, launch stages and administrator page (simulated server) | 12 / 12 passed |
-| Browser, payments (simulated Supabase and Stripe) | 3 / 3 passed |
-| Browser, camera audit, features, separate parts (internal build) | 17 / 17 passed |
-| Production build | succeeds (Next.js 15.5 static export) |
+| Typecheck, production build | clean |
+| Unit tests (on c245bc8; after it only one style class, examples and documents changed) | 1621 passed, 0 failed, 4 skipped |
+| Accounts, with a real local Supabase (imitated file storage) | Firefox 9 / 9, WebKit 9 / 9, Edge 9 / 9, Chrome 8 / 9 |
+| Downloads, public preview, failed scripts | Firefox, WebKit, Edge and Chrome 19 / 19 each |
+| Phone size in Chrome | downloads and failed scripts 9 / 9, accounts 7 / 9 |
+| Launch stages, payments (simulated services), features, separate parts (Chrome, on c245bc8) | 12 / 12, 3 / 3, 13 / 13, 1 / 1 |
+| Live site after the deployment | pages, guest STL and 3MF, sign-in, saving, second browser, separate accounts: passed in Chrome, Firefox or WebKit |
 
-The two camera audit tests that failed before now pass. They were older than the camera engine and clicked shapes it had disabled; two real camera defects found on the way were fixed (docs/MULTIPART.md).
+- Chrome 8 / 9: the note under "Recent downloads" was lost when the page was left right after a download (the file was not). Fixed after 91f2732.
+- Phone size 7 / 9: two mistakes in the tests (a hidden button, an export sheet left open). Both functions work at phone size on the live site.
+- Not tested: a real iPhone or Android phone, emails through Resend. Phone size in WebKit gives no useful result on the test computer, which draws about 2 frames a second there.
 
 ## Fixed on the way
 
