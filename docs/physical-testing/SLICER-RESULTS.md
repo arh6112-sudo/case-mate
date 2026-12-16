@@ -52,9 +52,10 @@ goes in from outside: glued in PLA and PETG, snapped in TPU.
 
 | Files | Result |
 |---|---|
-| 10 pieces of the [ring joint kit](../RING-JOINTS.md) | 10 of 10 sliced |
+| 14 pieces of the [ring joint kit](../RING-JOINTS.md), prototype 2 | 14 of 14 sliced |
 | Parts of three packages (iPhone 15, iPhone 16 Pro, Galaxy S26 Ultra) as STL | 6 of 6 sliced |
 | Print plate 3MF of the iPhone 15 package | opens and slices with one filament profile. With two or three profiles the command line crashes; in the program's window several filaments work, see [SLICERS.md](../SLICERS.md) |
 | Cura | not installed on this computer, not tested |
 
-PrusaSlicer 2.8.1 sliced the hook and plate sets (J1 and J3) at 0.1 and 0.2 mm layers and the press fit set (J2) at 0.1 mm, all without a warning. Nothing was printed.
+PrusaSlicer 2.8.1 sliced all 14 kit pieces at 0.1 and 0.2 mm layers. One remark: at 0.1 mm layers the two long Pixel plates are reported as unstable on the bed; use a brim.
+Nothing was printed.

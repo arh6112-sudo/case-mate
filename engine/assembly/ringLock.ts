@@ -77,7 +77,8 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
   const bb = H.bounds(), cx = (bb.min[0] + bb.max[0]) / 2, cy = (bb.min[1] + bb.max[1]) / 2, hx = (bb.max[0] - bb.min[0]) / 2, hy = (bb.max[1] - bb.min[1]) / 2;
 
   // ------------------------------------------------ which sides have room for a plate on the flat floor
-  const wall = R.plateOuter + R.slide + R.side, earOut = wall + R.earReach, pocketOut = earOut + R.slide + R.side;
+  // at the bend of an angled plate the recess is wider: the plate slides diagonally there
+  const wall = R.plateOuter + R.slide + R.side, reachOf = (angled: boolean) => R.plateOuter + R.side + R.slide * (angled ? Math.SQRT2 : 1) + R.earReach, pocketOut = reachOf(true) + R.slide * Math.SQRT2 + R.side;
   const need = pocketOut + 0.6, fil = d.eBack + 0.2;
   const room = { l: cx - hx + d.Wc / 2 - fil > need, r: d.Wc / 2 - fil - cx - hx > need, b: cy - hy + d.Hc / 2 - fil > need, t: d.Hc / 2 - fil - cy - hy > need };
   const sx = room.l === room.r ? 0 : room.l ? -1 : 1, sy = room.b === room.t ? 0 : room.b ? -1 : 1;
@@ -114,7 +115,7 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
       const L = 2 * (nx ? hy - r : hx - r);
       for (const k of L > 24 ? [-0.3, 0, 0.3] : [0]) strips.push(nx ? rect(span(cx, cx + nx * far), [cy + k * L - R.ear / 2, cy + k * L + R.ear / 2]) : rect([cx + k * L - R.ear / 2, cx + k * L + R.ear / 2], span(cy, cy + ny * far)));
     }
-    const earZone = union(strips);
+    const earZone = union(strips), earOut = reachOf(!!nx && !!ny);
     const tongue2 = grow(R.plateOuter).subtract(grow(R.neck + R.play)).intersect(grip(0.6));
     const rail2 = tongue2.subtract(grow(R.collar + rc + 0.15));
     const ear2 = grow(earOut).subtract(grow(R.plateOuter - 0.5)).intersect(earZone);
@@ -185,7 +186,7 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
   const [ringX, ringZ] = strengthOf(main.material), [bodyX] = strengthOf(material);
   const support = R.collar + rc + 0.1, pull = (R.neck + R.play + R.collar) / 2, lever = support - pull;
   const strip = (sig: number, L: number, t: number, arm: number) => (sig * L * t * t) / 6 / arm;
-  const earShare = lever / (earOut - 0.2 - support), ears = plateSides.reduce((n, x) => n + (x.length > 1 ? 1 : 2 * (kind === 'side' ? hx - r : hx - r) > 24 ? 3 : 1), 0);
+  const earShare = lever / (reachOf(kind === 'corner') - 0.2 - support), ears = plateSides.reduce((n, x) => n + (x.length > 1 ? 1 : 2 * (kind === 'side' ? hx - r : hx - r) > 24 ? 3 : 1), 0);
   const hold = [
     { part: 'thin wall under the plate', newton: strip(bodyX, length, R.ledge, wall - support) },
     { part: 'tongue of the plate', newton: strip(bodyX, length, R.tongue, lever) },

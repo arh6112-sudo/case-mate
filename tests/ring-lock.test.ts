@@ -7,10 +7,10 @@ import { scoped, type M } from '@/engine/geometry/manifold';
 import { prism } from '@/engine/geometry/shapes';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildRingLock, buildPressRing, pressRingMeshes, ringLockMeshes, RING_LOCK } from '@/engine/assembly/ringLock';
+import { buildRingLock, buildPressRing, cropAround, pressRingMeshes, ringLockMeshes, RING_LOCK } from '@/engine/assembly/ringLock';
 import { dropToBed } from '@/engine/assembly/testPieces';
+import { toMeshData } from '@/engine/geometry/mesh';
 import { toBinarySTL } from '@/engine/export/stl';
-import { DENSITY } from '@/engine/cost';
 import type { MeshData } from '@/types/engine';
 // @ts-expect-error untyped ESM helper (plain JS, intentionally independent of the product code)
 import { validateBytes } from '../scripts/validate-mesh.mjs';
@@ -109,17 +109,20 @@ describe('ring lock', () => {
   it('test kit: every piece is a clean, closed solid and the kit stays small', async () => {
     const wasm = await wasmP;
     const kit: [string, MeshData, number][] = [];
-    for (const [id, name, materialId] of [['apple-iphone-15', 'iPhone_15', 'pla'], ['apple-iphone-air', 'iPhone_Air', 'petg']] as const) {
-      const n = materialId === 'pla' ? 'J1' : 'J3', mat = materialId.toUpperCase();
-      const m = ringLockMeshes(wasm, input(createDefaultDesign({ phoneId: id, materialId }), 'final'));
-      const g = DENSITY[mat as 'PLA' | 'PETG'] ?? 1.24;
-      kit.push([`${n}-1_lock_case_${name}_${mat}.stl`, m.body, g], [`${n}-2_lock_ring_${name}_${mat}.stl`, m.ring, g], ...m.plates.map((p, x): [string, MeshData, number] => [`${n}-${3 + x}_lock_plate_${name}_${mat}.stl`, p, g]));
-    }
+    const gram = { pla: 1.24, petg: 1.27, 'tpu-95a': 1.21 } as const, label = { pla: 'PLA', petg: 'PETG', 'tpu-95a': 'TPU95A' } as const;
+    const lock = (n: string, id: string, name: string, body: 'pla' | 'petg', ring: 'pla' | 'petg' | 'tpu-95a') => {
+      const m = ringLockMeshes(wasm, input(createDefaultDesign({ phoneId: id, materialId: body, assembly: { enabled: true, components: { 'main-contour': { materialId: ring } } } }), 'final'));
+      kit.push([`${n}-1_case_${name}_${label[body]}.stl`, m.body, gram[body]], [`${n}-2_ring_${name}_${label[ring]}.stl`, m.ring, gram[ring]],
+        ...m.plates.map((p, x): [string, MeshData, number] => [`${n}-${3 + x}_plate${m.plates.length > 1 ? (x ? '_bottom' : '_top') : ''}_${name}_${label[body]}.stl`, p, gram[body]]));
+    };
+    lock('J1', 'apple-iphone-15', 'iPhone_15', 'pla', 'pla');
     [0.05, 0.1, 0.15].forEach((crush, k) => {
       const m = pressRingMeshes(wasm, input(createDefaultDesign({ phoneId: 'apple-iphone-15', materialId: 'pla' }), 'final'), crush, k + 1);
       if (!k) kit.push(['J2-0_press_case_iPhone_15_PLA.stl', m.body, 1.24]);
       kit.push([`J2-${k + 1}_press_ring_${crush.toFixed(2)}mm_iPhone_15_PLA.stl`, m.ring, 1.24]);
     });
+    lock('J3', 'google-pixel-8', 'Pixel_8', 'petg', 'petg');
+    lock('J4', 'apple-iphone-15', 'iPhone_15', 'pla', 'tpu-95a');
     const files: Record<string, Uint8Array> = {}; const grams: string[] = []; let total = 0;
     for (const [name, mesh, g] of kit) {
       const data = new Uint8Array(toBinarySTL(dropToBed(mesh), name));
@@ -128,10 +131,23 @@ describe('ring lock', () => {
       files[name] = data; const w = (r.objects[0].volume / 1000) * g; total += w; grams.push(`${name},${w.toFixed(1)}`);
     }
     if (log) console.log(grams.join('\n'), '\ntotal', total.toFixed(1));
-    expect(total).toBeLessThan(25);
+    expect(total).toBeLessThan(16);
     if (process.env.RING_KIT === '1') {
       const dir = join(__dirname, '..', 'docs', 'physical-testing', 'ring-joints'); mkdirSync(dir, { recursive: true });
       for (const [n, b] of Object.entries(files)) writeFileSync(join(dir, n), b);
+      // pictures of the steps are rendered from these (scripts/render-stl.cjs)
+      if (process.env.POSES) scoped(() => {
+        const k = buildRingLock(wasm, input(createDefaultDesign({ phoneId: 'apple-iphone-15', materialId: 'pla' }), 'final'));
+        const u = unit(k.info.slides[0]), piece = cropAround(wasm, k.body, k.ring), out = (n: string, m: M) => writeFileSync(join(process.env.POSES!, n + '.stl'), new Uint8Array(toBinarySTL(toMeshData(m, false), n)));
+        mkdirSync(process.env.POSES!, { recursive: true });
+        out('case', piece); out('ring', k.ring); out('plate', k.plates[0]);
+        out('ring-tilted', turn(k.ring, k.info.tilt!, -0.35, u, -14).translate([u[0] * 1.2, u[1] * 1.2, -0.8]));
+        out('plate-out', k.plates[0].translate([u[0] * 11, u[1] * 11, 7])); out('plate-start', k.plates[0].translate([k.info.slides[0][0], k.info.slides[0][1], 0]));
+        // section through the ear, straight across the ring and the plate
+        const c = k.info.tilt!, phi = (Math.atan2(u[1], u[0]) * 180) / Math.PI;
+        for (const [n, m] of [['cut-case', k.body], ['cut-ring', k.ring], ['cut-plate', k.plates[0]], ['cut-phone', k.phone]] as const)
+          out(n, m.translate([-c[0], -c[1], 0]).rotate([0, 0, -phi]).intersect(wasm.Manifold.cube([9.5, 1.2, 6.5], false).translate([45, -0.6, -5])));
+      });
       writeFileSync(join(dir, 'Filament.csv'), ['file,grams', ...grams, `Total,${total.toFixed(1)}`].join('\n') + '\n');
     }
   }, 120000);
