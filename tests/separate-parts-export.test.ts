@@ -8,11 +8,14 @@ import { strFromU8, unzipSync } from 'fflate';
 import { exportMeshes, generate, getWasm } from '@/engine/pipeline';
 import { createDefaultDesign } from '@/data/defaults';
 import { findMaterial, phoneOf } from '@/data/registry';
-import { packageFromMeshes, planPackage } from '@/services/multipartExport';
+import { buildMultipartFiles, multipartBlockers, packageFromMeshes, planPackage } from '@/services/multipartExport';
 import { buildOBJ } from '@/services/download';
 import { materialCode } from '@/engine/export/printPlan';
-import { NOTHING_SEPARATE, packageProblem } from '@/engine/export/package';
+import { buildPackage, NOTHING_SEPARATE, packageProblem } from '@/engine/export/package';
 import { packPlates } from '@/engine/export/multipart';
+import { parseProject, serializeProject } from '@/engine/export/project';
+import { caseSummary } from '@/services/caseSummary';
+import { estimateCost, DEFAULT_COST } from '@/engine/cost';
 import { blankPhone } from '@/store/customPhone';
 import type { Design } from '@/types/design';
 import type { M, Wasm } from '@/engine/geometry/manifold';
@@ -77,6 +80,17 @@ describe('the ZIP holds what the chosen construction says', () => {
     expect(inFolder('Printable_Parts_STL/')).toEqual(man.components.map((c) => c.file).sort());
     expect(inFolder('Printable_Parts_3MF/')).toEqual(man.components.map((c) => c.file3mf).sort());
     const info = strFromU8(zip['Component_Information.txt']);
+    // the 3D view (assembled and exploded) draws exactly these solids: same parts, same size, same volume
+    const drawn = preview.parts.filter((p) => p.printable);
+    expect([...new Set(drawn.map((p) => p.componentId ?? 'main-body'))].sort()).toEqual(man.components.map((c) => c.id).sort());
+    for (const c of preview.assembly!.components) {
+      const v = drawn.filter((p) => (p.componentId ?? 'main-body') === c.id).flatMap((p) => { const q = p.mesh.positions, out: number[][] = []; for (let i = 0; i < q.length; i += 3) out.push([q[i], q[i + 1], q[i + 2]]); return out; });
+      const size = [0, 1, 2].map((k) => v.reduce((m, p) => Math.max(m, p[k]), -Infinity) - v.reduce((m, p) => Math.min(m, p[k]), Infinity));
+      const file = man.components.find((x) => x.id === c.id)!;
+      size.forEach((x, k) => expect(Math.abs(x - file.size[k]), `${c.id}: size ${k} on screen and in the file`).toBeLessThan(0.1));
+      expect(meshes.assembly!.components.find((x) => x.id === c.id)!.volume / c.volume, `${c.id}: volume on screen and in the file`).toBeCloseTo(1, 2);
+      if (c.id !== 'main-body') expect(c.explode, `${c.id} moves in the exploded view`).not.toBe(0);
+    }
     const solids = man.components.map((c) => {
       const want = c.id === 'main-body' ? body : d.assembly!.components[c.id].materialId!;
       expect(c.material).toBe(want); expect(c.quantity).toBe(1); expect(c.color).toMatch(/^#/);
@@ -135,7 +149,50 @@ describe('separate parts are never replaced by something else', () => {
     expect(p).toContain(NOTHING_SEPARATE); expect(p).toContain('No room.');
     const d = createDefaultDesign({ phoneId: 'apple-iphone-16-pro', assembly: { enabled: true, components: { 'main-contour': { enabled: false } } } });
     const g = generate(wasm, inp(d, 'preview'));
-    if (g.assembly && g.assembly.components.length === 1) expect(planPackage(d, g).ready).toBe(false);
-    if (!g.assembly || g.assembly.components.length === 1) expect(() => packageFromMeshes(d, exportMeshes(wasm, inp(d, 'final')))).toThrow();
+    const m = exportMeshes(wasm, inp(d, 'final'));
+    expect(g.assembly!.components.map((c) => c.id)).toEqual(['main-body']);
+    const plan = planPackage(d, g);
+    expect(plan.ready).toBe(false); expect(plan.problems.join(' ')).toMatch(/No part of this case.*Main camera contour: Kept in the main body.*one-piece case/);
+    expect(multipartBlockers(d, g).join(' ')).toContain(NOTHING_SEPARATE);
+    expect(() => packageFromMeshes(d, m)).toThrow(NOTHING_SEPARATE);
+    for (const mode of ['separate', 'assembled'] as const) expect(() => buildMultipartFiles(d, m.assembly!, { kind: '3mf', mode })).toThrow(NOTHING_SEPARATE);
+    expect(() => buildOBJ(d, m)).toThrow(NOTHING_SEPARATE);
+  }, 120_000);
+});
+
+describe('the construction belongs to the design', () => {
+  it.each([true, false])('separate parts = %s survives a project file, with the materials of the parts', (enabled) => {
+    const d = createDefaultDesign({ phoneId: 'apple-iphone-16-pro', assembly: { enabled, components: { 'main-contour': { materialId: 'petg', color: '#3a6df0' } } } });
+    const r = parseProject(serializeProject(d));
+    expect(r.ok && r.design.assembly).toEqual(d.assembly);
+  });
+});
+
+/** Not a feature: a made-up kind of part only proves that files, plates and documents follow from the component list. */
+describe('a kind of part that does not exist yet', () => {
+  it.each(['attached', 'loose'])('%s: gets its files, plate, parts list and manifest without a change to the export', (how) => {
+    const d = createDefaultDesign({ phoneId: 'apple-iphone-16-pro', assembly: { enabled: true, components: {} } });
+    const a = exportMeshes(wasm, inp(d, 'final')).assembly!, ring = a.components[1];
+    const extra = { ...ring, id: 'future-part', type: 'future-kind' as typeof ring.type, name: 'Future part', materialId: 'pla', color: '#00aa88', ...(how === 'loose' ? { attachment: null, tolerance: null } : {}) };
+    const pkg = buildPackage({ ...a, components: [...a.components, extra] }, { project: 'T', brand: 'Apple', model: 'iPhone 16 Pro', phoneId: d.phoneId, materialName: (id) => findMaterial(id).name, material: findMaterial, printer: null, bed: null }, 'separate-parts');
+    const zip = unzipSync(pkg.data), man = JSON.parse(strFromU8(zip['manifest.json'])), n = String(a.components.length + 1).padStart(2, '0');
+    for (const f of [`Printable_Parts_STL/${n}_Future_Part_PLA.stl`, `Printable_Parts_3MF/${n}_Future_Part_PLA.3mf`, 'Print_Plates/Print_Plate_PLA.3mf']) { expect(Object.keys(zip)).toContain(f); expect((validateBytes(zip[f], f.endsWith('.stl') ? 'stl' : '3mf') as Rep).ok, f).toBe(true); }
+    expect(man.components.at(-1)).toMatchObject({ id: 'future-part', material: 'pla', color: '#00aa88', quantity: 1 });
+    expect(strFromU8(zip['Component_Information.txt'])).toContain('Future part');
+    expect(strFromU8(zip['Assembly_Guide.pdf'].slice(0, 5))).toBe('%PDF-');
+  }, 120_000);
+});
+
+describe('the summaries describe the parts that are exported', () => {
+  it('mass, cost and materials add up over the parts, and go back with the one-piece case', () => {
+    const of = (enabled: boolean) => { const d = createDefaultDesign({ phoneId: 'apple-iphone-16-pro', materialId: 'tpu-95a', assembly: { enabled, components: { 'main-contour': { materialId: 'petg' } } } }); return { d, g: generate(wasm, inp(d, 'preview')) }; };
+    const sep = of(true), one = of(false);
+    const sum = sep.g.assembly!.components.reduce((s, c) => s + c.massGrams, 0);
+    expect(sep.g.stats.massGrams).toBeCloseTo(sum, 6);
+    expect(sep.g.stats.massGrams).toBeCloseTo(planPackage(sep.d, sep.g).massGrams!, 6);
+    expect(estimateCost(sep.g.stats.volume, 'TPU', DEFAULT_COST, sep.g.stats.massGrams).grams).toBeCloseTo(sum, 6);
+    expect(caseSummary(sep.d, sep.g)).toEqual({ printedAs: '2 separate parts', materials: `${findMaterial('tpu-95a').name} + ${findMaterial('petg').name}` });
+    expect(one.g.stats.massGrams).toBeCloseTo((one.g.stats.volume / 1000) * 1.21, 6);
+    expect(caseSummary(one.d, one.g)).toEqual({ printedAs: 'One piece', materials: findMaterial('tpu-95a').name });
   }, 120_000);
 });
