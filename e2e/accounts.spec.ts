@@ -476,3 +476,19 @@ test('accounts: my phones: saved privately, the same on another device, moved fr
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Work phone');
   for (const c of [ctx, other, stranger]) await c.close();
 });
+
+test('accounts: the material and colour of every part are saved and open on another device', async ({ page }) => {
+  await startServer(); await account('ada@example.com');
+  await prepare(page); await signIn(page, 'ada@example.com'); await expect(page.getByTestId('dashboard')).toBeVisible();
+  await studio(page); await rename(page, 'Mixed materials');
+  await store(page, `(s) => s.update((d) => ({ ...d, materialId: 'tpu-95a', assembly: { enabled: true, components: { 'main-contour': { materialId: 'petg', color: '#3a6df0' } } } }))`);
+  await saved(page);
+  const { page: p2, context } = await second(page);
+  await prepare(p2); await signIn(p2, 'ada@example.com'); await expect(p2.getByTestId('dashboard')).toBeVisible();
+  await p2.goto('/projects'); await p2.getByTestId('design-card').filter({ hasText: 'Mixed materials' }).getByRole('button').first().click();
+  await p2.waitForURL(/studio/);
+  await p2.goto('/studio?debug'); await waitGeometry(p2);
+  expect(await store(p2, `(s) => [s.design.materialId, s.design.assembly.components['main-contour']]`)).toEqual(['tpu-95a', { materialId: 'petg', color: '#3a6df0' }]);
+  expect(await store(p2, `(s) => s.geometry.assembly.components.find((c) => c.id === 'main-contour').materialId`)).toBe('petg');
+  await context.close();
+});

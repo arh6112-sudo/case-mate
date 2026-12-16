@@ -185,3 +185,36 @@ test('custom phone: camera parts and openings are dragged and resized in the 2D 
   await settled();
   expect(d.pageErrors).toEqual([]);
 });
+
+test('custom phone: dragging works with a finger, survives a reload and is in the exported file', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errs: string[] = []; page.on('pageerror', (e) => errs.push(e.message));
+  await openStudio(page);
+  await page.evaluate(() => (window as any).__casestudio.getState().setCategory('phone'));
+  await page.getByTestId('create-custom-phone').filter({ visible: true }).first().click();
+  await waitGeometry(page);
+  await page.evaluate(() => (window as any).__casestudio.getState().setWorkspaceView('2d'));
+  await expect(page.getByTestId('drawing-workspace')).toHaveAttribute('data-stale', 'false', { timeout: 60_000 });
+  // the USB opening: 2 mm to the right, measured on the screen
+  const h = page.getByTestId('handle-port-0').first(), b = (await h.boundingBox())!;
+  const width = (await design(page)).phone.bottom[0].width, pxPerMm = b.width / width;
+  const cdp = await ctx.newCDPSession(page);
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
+  await touch('touchStart', x);
+  for (let i = 1; i <= 6; i++) await touch('touchMove', x + (2 * pxPerMm * i) / 6);
+  await touch('touchEnd');
+  await expect.poll(async () => (await design(page)).phone.bottom[0].x).toBeCloseTo(2, 0);
+  const at = (await design(page)).phone.bottom[0].x;
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await page.waitForFunction(() => !!(window as unknown as { __casestudio?: unknown }).__casestudio);
+  await expect.poll(async () => (await design(page)).phone?.bottom[0].x, { timeout: 30_000 }).toBe(at);
+  await waitGeometry(page);
+  // the hole in the printed solid sits where the finger left it
+  const hole = await page.evaluate(() => { const f = (window as any).__casestudio.getState().geometry.features.find((q: { id: string }) => q.id === 'port:usb'); return (f.min[0] + f.max[0]) / 2; });
+  expect(hole).toBeCloseTo(at, 3);
+  expect(errs).toEqual([]);
+  await ctx.close();
+});
