@@ -8,12 +8,13 @@ Every file is built in the browser from the current design. Nothing is uploaded,
 
 | Format | Group | Contents | Code |
 | --- | --- | --- | --- |
-| ZIP, complete case | Printing | one STL per part, the print plate as 3MF, component information, assembly guide (PDF) | `services/multipartExport.ts`, `engine/export/package.ts` |
+| ZIP, one-piece case | Printing | the case as one STL and one 3MF, information, guide (PDF) | `services/multipartExport.ts`, `engine/export/package.ts` |
+| ZIP, separate parts | Printing | every part as its own STL and 3MF, print plates, assembly reference, information, guide ([MULTIPART.md](MULTIPART.md)) | `services/multipartExport.ts`, `engine/export/package.ts` |
 | 3MF | Printing | one-piece case: one object with one named part per filament colour ([SLICERS.md](SLICERS.md)) | `engine/export/threemf.ts` |
 | STL | Printing | one-piece case, one closed solid in mm | `engine/export/stl.ts` |
-| 3MF, parts laid out / assembled | Printing | separate parts with colour and material, on the plate or in place | `engine/export/multipart.ts` |
-| STL per part | Printing | one part, turned for printing | `engine/export/multipart.ts` |
-| OBJ + MTL (ZIP) | 3D models | final geometry with colours; separate parts also one by one | `engine/export/obj.ts` |
+| 3MF, print plates / assembly reference | Printing / 3D models | separate parts on one plate per material, or in place to look at | `engine/export/multipart.ts` |
+| STL or 3MF per part | Printing | one part, turned for printing | `engine/export/multipart.ts` |
+| OBJ + MTL (ZIP) | 3D models | final geometry with colours; a case with separate parts gives one file per part | `engine/export/obj.ts` |
 | GLB | 3D models | assembled case with materials, for viewing | `engine/export/glb.ts` |
 | PDF, SVG, DXF, PNG | Drawings | dimensioned views; DXF is 1:1 in mm | `components/drawing/exportDrawing.ts`, `engine/drawing/export/` |
 | PNG | Images | the 3D view as it is on screen | `engine/rendering/bridge.ts` |

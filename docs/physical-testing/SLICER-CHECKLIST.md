@@ -9,7 +9,7 @@ Package: ______________________  Slicer and version: ______________________  Pri
 - [ ] Every STL opens without a repair or "non-manifold" message.
 - [ ] Sizes are in mm. The main body is about 3 mm wider than the phone, not 10 or 25 times larger or smaller.
 - [ ] The number of STL files matches the list in `Component_Information.txt`. No part appears twice.
-- [ ] `Complete_Print_Plate.3mf` opens as separate objects, not as one merged body.
+- [ ] `Print_Plates/Complete_Print_Plate.3mf` opens as separate objects, not as one merged body.
 - [ ] Parts on the plate do not touch, lie inside the bed and sit on it.
 - [ ] Part names and colours arrive. If not, note the slicer: the files still work.
 
@@ -20,7 +20,7 @@ Package: ______________________  Slicer and version: ______________________  Pri
 | Galaxy S25 Ultra, PETG | 3 |
 | Galaxy S25, PLA | 3 |
 
-- [ ] `Assembled_Reference.3mf` shows the assembled case. Use it only to look at, not to print: parts touch and may fuse.
+- [ ] `Assembly_Reference/Assembled_Reference.3mf` shows the assembled case. Use it only to look at, not to print: parts touch and may fuse.
 
 ## Preview with 0.2 mm layers, 0.4 mm nozzle, 3 walls or more
 

@@ -20,10 +20,10 @@ import { assertMultipart } from './multipartAccess';
 import { requestExportAccess, type ExportPermit } from '@/store/paywall';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { DENSITY } from '@/engine/cost';
-import { assertClosed, componentFile, componentSTL, layoutPlates, multipart3MF } from '@/engine/export/multipart';
-import { buildPackage, onePieceAssembly, packageName, planFromComponents, type PackageInfo } from '@/engine/export/package';
+import { assertClosed, component3MF, componentFile, componentSTL, layoutPlates, multipart3MF } from '@/engine/export/multipart';
+import { buildPackage, onePieceAssembly, packageName, planFromComponents, type Construction, type PackageFile, type PackageInfo } from '@/engine/export/package';
 
-export type MultipartTarget = { kind: 'stl'; componentId: string } | { kind: '3mf'; mode: 'assembled' | 'separate' } | { kind: 'zip' };
+export type MultipartTarget = { kind: 'stl' | 'part-3mf'; componentId: string } | { kind: '3mf'; mode: 'assembled' | 'separate' } | { kind: 'zip' };
 
 export class MultipartExportError extends Error {}
 
@@ -46,13 +46,18 @@ const save = (data: Uint8Array, name: string, type: string) => saveBlob(data, na
 
 export interface PackagePlan {
   parts: { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; /** case-frame size (mm) */ size?: [number, number, number]; ok: boolean; problem?: string }[];
-  files: { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; detail: string }[];
+  files: { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; role: PackageFile['role']; detail: string }[];
+  construction: Construction;
+  /** camera and flash areas that stay in the main body, with the reason */
+  notSeparate: { name: string; reason: string }[];
   massGrams: number | null;
   ready: boolean;
   problems: string[];
   /** the ZIP's file name */
   archive: string;
 }
+
+export const constructionOf = (design: Pick<Design, 'assembly'>): Construction => (design.assembly?.enabled ? 'separate-parts' : 'one-piece');
 
 function packageInfo(design: Design): PackageInfo {
   const phone = phoneOf(design);
@@ -70,7 +75,7 @@ function previewParts(design: Design, g: EngineResult | null) {
   const b = g.stats.bbox;
   const blockers = exportBlockers(g);
   return [{
-    id: 'main-body', name: 'Main case body', type: 'main-body' as const, materialId: design.materialId, color: design.appearance.primary,
+    id: 'main-body', name: 'One-piece case', type: 'main-body' as const, materialId: design.materialId, color: design.appearance.primary,
     size: [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]] as [number, number, number], massGrams: g.stats.massGrams,
     exportable: !blockers.length, checks: blockers.map((detail) => ({ id: 'export', label: 'Export check', status: 'fail' as const, detail })),
   }];
@@ -79,18 +84,20 @@ function previewParts(design: Design, g: EngineResult | null) {
 /** The exact files a package download writes for the current preview geometry (shown before downloading). */
 export function planPackage(design: Design, geometry: EngineResult | null): PackagePlan {
   const info = packageInfo(design);
-  const archive = packageName(info);
+  const construction = constructionOf(design);
+  const archive = packageName(info, construction);
+  const notSeparate = (construction === 'separate-parts' ? geometry?.assembly?.unavailable ?? [] : []).map(({ name, reason }) => ({ name, reason }));
   const parts = previewParts(design, geometry);
-  if (!parts) return { parts: [], files: [], massGrams: null, ready: false, problems: ['The parts have not been generated yet.'], archive };
-  const p = planFromComponents(parts, info.bed, info.materialName);
+  if (!parts) return { parts: [], files: [], massGrams: null, ready: false, problems: ['The parts have not been generated yet.'], archive, construction, notSeparate };
+  const p = planFromComponents(parts, info.bed, info.materialName, construction, notSeparate);
   const problems = [...(geometry ? exportBlockers(geometry) : []), ...(p.error ? [p.error] : [])];
   return {
-    parts: parts.map((c) => ({ id: c.id, name: c.name, materialId: c.materialId, materialName: info.materialName(c.materialId), color: c.color, massGrams: c.massGrams ?? null, size: c.size, ok: c.exportable, ...(c.exportable ? {} : { problem: p.skipped.find((s) => s.id === c.id)?.reason ?? c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') }) })),
-    files: p.files.map((f) => ({ name: f.name, kind: f.kind === 'manifest' ? 'info' : f.kind, detail: f.detail })),
+    parts: parts.map((c) => ({ id: c.id, name: c.name, materialId: c.materialId, materialName: info.materialName(c.materialId), color: c.color, massGrams: c.massGrams ?? null, size: c.size, ok: c.exportable, ...(c.exportable ? {} : { problem: c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ') }) })),
+    files: p.files.map((f) => ({ name: f.name, kind: f.kind === 'manifest' ? 'info' : f.kind, role: f.role, detail: f.detail })),
     massGrams: parts.filter((c) => c.exportable).reduce((s, c) => s + (c.massGrams ?? 0), 0),
     ready: !problems.length,
     problems,
-    archive,
+    archive, construction, notSeparate,
   };
 }
 
@@ -102,7 +109,13 @@ export function packageFromMeshes(design: Design, meshes: { combined: import('@/
     ? meshes.assembly
     : onePieceAssembly(meshes, { color: design.appearance.primary, materialId: design.materialId, densityGcm3: DENSITY[material.family] ?? 1.2 });
   if (!a) throw new MultipartExportError('The parts could not be generated.');
-  try { return buildPackage(a, info); } catch (e) { throw new MultipartExportError((e as Error).message); }
+  try { return buildPackage(a, info, constructionOf(design)); } catch (e) { throw new MultipartExportError((e as Error).message); }
+}
+
+/** The files hold exactly the parts the 3D view and the parts list showed; anything else is an error, never a smaller package. */
+function assertSameParts(shown: string[], a: AssemblyExport | undefined) {
+  const made = a?.components.map((c) => c.id) ?? [];
+  if (shown.length !== made.length || shown.some((id) => !made.includes(id))) throw new MultipartExportError('Not exported: the parts in final quality are not the parts shown in the 3D view. Change the camera contour width or clearance slightly and try again.');
 }
 
 /** Downloads the complete-case package. Returns the bytes written (0 when access was not granted). */
@@ -115,6 +128,7 @@ async function packageDownload(design: Design, deps: MultipartDeps): Promise<num
   if (!plan.ready) throw new MultipartExportError(plan.problems.join(' '));
   exportStep('Generating every part in final quality');
   const meshes = await finalMeshes(design);
+  if (plan.construction === 'separate-parts') assertSameParts(plan.parts.map((p) => p.id), meshes.assembly);
   exportStep('Writing the print files and the guide');
   const pkg = packageFromMeshes(design, meshes);
   const permit = await permitFor('package', plan.parts.filter((p) => p.ok).length);
@@ -148,21 +162,21 @@ export function multipartBlockers(design: Design, geometry: EngineResult | null)
 /** Builds and downloads the requested file. Returns the bytes written. */
 export function exportMultipart(design: Design, target: MultipartTarget, deps: MultipartDeps): Promise<number> {
   if (target.kind === 'zip') return downloadPackage(design, deps);
-  return trackExport(target.kind === 'stl' ? 'part' : `3mf-${target.mode}`, () => multipartDownload(design, target, deps));
+  return trackExport(target.kind === '3mf' ? `3mf-${target.mode}` : 'part', () => multipartDownload(design, target, deps));
 }
 async function multipartDownload(design: Design, target: Exclude<MultipartTarget, { kind: 'zip' }>, deps: MultipartDeps): Promise<number> {
   assertMultipart('multipart.export');
   assertExportable(design, 'multipart.export');
   exportStep('Checking the design');
   const geometry = await deps.current();
-  const blockers = target.kind === 'stl' ? singlePartBlockers(design, geometry, target.componentId) : multipartBlockers(design, geometry);
+  const blockers = target.kind !== '3mf' ? singlePartBlockers(design, geometry, target.componentId) : multipartBlockers(design, geometry);
   if (blockers.length) throw new MultipartExportError(blockers.join(' '));
   exportStep('Generating the parts in final quality');
   const a = (await finalMeshes(design)).assembly;
   if (!a) throw new MultipartExportError('The parts could not be generated.');
   exportStep('Writing the file');
-  const files = bundle(buildMultipartFiles(design, a, target), `${fileBase(design)}__separate-parts.zip`);
-  const permit = target.kind === 'stl' ? await permitFor('part') : await permitFor('package', a.components.filter((c) => c.exportable).length);
+  const files = bundle(buildMultipartFiles(design, a, target), `${fileBase(design)}__print-plates.zip`);
+  const permit = target.kind !== '3mf' ? await permitFor('part') : await permitFor('package', a.components.filter((c) => c.exportable).length);
   if (!permit) return 0;
   try {
     for (const f of files) save(f.data, f.name, f.type);
@@ -196,17 +210,20 @@ export function buildMultipartFiles(design: Design, a: AssemblyExport, target: E
   const bed = findPrinter(design.printerId)?.buildVolume ?? null;
   const materialName = (id: string) => findMaterial(id).name;
   const title = design.name;
-  if (target.kind === 'stl') {
+  if (target.kind !== '3mf') {
     const c = a.components.find((k) => k.id === target.componentId);
     if (!c) throw new MultipartExportError(`There is no part "${target.componentId}" in this design.`);
     if (!c.exportable) throw new MultipartExportError(`${c.name} cannot be printed: ${c.checks.filter((k) => k.status === 'fail').map((k) => k.detail).join(' ')}`);
     closed([c]);
-    return [{ name: `${base}__${componentFile(phoneSlug(design), c.id).replace(/\.stl$/, `_${materialCode(findMaterial(c.materialId))}.stl`)}`, type: 'model/stl', data: new Uint8Array(componentSTL(c)) }];
+    const stem = `${base}__${componentFile(phoneSlug(design), c.id).replace(/\.stl$/, '')}_${materialCode(findMaterial(c.materialId))}`;
+    return target.kind === 'stl' ? [{ name: `${stem}.stl`, type: 'model/stl', data: new Uint8Array(componentSTL(c)) }]
+      : [{ name: `${stem}.3mf`, type: 'model/3mf', data: component3MF(a, c, { title: `${c.name}, ${title}`, bed: bed ?? undefined, materialName }) }];
   }
-  const parts: AssemblyExport = { ...a, components: a.components.filter((c) => c.exportable) };
+  const parts = a;
+  if (!a.components.every((c) => c.exportable)) throw new MultipartExportError('Not exported: one of the parts does not pass its checks.');
   closed(parts.components);
-  if (target.mode === 'assembled') return [{ name: `${base}__assembled.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'assembled', bed: bed ?? undefined, materialName }) }];
+  if (target.mode === 'assembled') return [{ name: `${base}__assembly-reference.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'assembled', bed: bed ?? undefined, materialName }) }];
   const plates = layoutPlates(parts, bed ?? undefined);
   if (plates.oversize.length) throw new MultipartExportError(`Too large for the build plate: ${plates.oversize.join(', ')}.`);
-  return plates.plates.map((plate, i) => ({ name: `${base}__separate-parts${plates.plates.length > 1 ? `-plate-${i + 1}` : ''}.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'separate', plate, bed: bed ?? undefined, materialName }) }));
+  return plates.plates.map((plate, i) => ({ name: `${base}__print-plate${plates.plates.length > 1 ? `-${i + 1}-${materialCode(findMaterial(a.components.find((c) => c.id === plate[0].id)!.materialId))}` : ''}.3mf`, type: 'model/3mf', data: multipart3MF(parts, { title, mode: 'separate', plate, bed: bed ?? undefined, materialName }) }));
 }

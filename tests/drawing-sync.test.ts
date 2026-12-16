@@ -54,7 +54,7 @@ describe('2D dimension edits drive the real geometry', () => {
     expect(bw(r1) - bw(r0)).toBeCloseTo(0.6, 1);
     // the package written from the accepted design has the geometry's width
     const pkg = packageFromMeshes(d1, exportMeshes(wasm, input(d1, 'final')));
-    const stl = unzipSync(pkg.data)['01_Main_Case_Body.stl'];
+    const stl = Object.entries(unzipSync(pkg.data)).find(([n]) => n.endsWith('.stl'))![1];
     const rep = validateBytes(stl, 'stl') as { ok: boolean; objects: { bbox: { size: number[] } }[] };
     expect(rep.ok).toBe(true);
     expect(rep.objects[0].bbox.size[0]).toBeCloseTo(bw(r1), 1);

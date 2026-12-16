@@ -17,7 +17,7 @@ export function estimateBytes(format: string, g: EngineResult | null): number | 
   const final = tris * FINAL;
   switch (format) {
     case 'stl': return 84 + final * 50;
-    case 'package': return 20_000 + final * (multi ? 37 : 32);
+    case 'package': return 20_000 + final * (multi ? 48 : 32);
     case '3mf': case '3mf-separate': case '3mf-assembled': return 1_000 + final * 11;
     case 'obj': return 1_000 + final * (multi ? 14 : 8.5);
     case 'glb': return 2_000 + parts.reduce((s, p) => s + p.mesh.positions.length * 8 + p.mesh.indices.length * 4, 0);

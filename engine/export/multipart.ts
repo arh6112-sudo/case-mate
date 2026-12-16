@@ -48,6 +48,13 @@ const printMesh = (c: Pick<Comp, 'mesh' | 'print'>): MeshData => transformMesh(c
 /** STL of one component in print orientation. */
 export const componentSTL = (c: Comp): ArrayBuffer => toBinarySTL(printMesh(c), `CASEVO ${c.name}`);
 
+/** 3MF of one component alone: print orientation, in the middle of the bed, with its colours and material. */
+export function component3MF(a: AssemblyExport, c: Comp, opts: { title: string; bed?: [number, number, number]; materialName?: (id: string) => string }): Uint8Array {
+  const bed = opts.bed ?? DEFAULT_BED, t = stlTransform(c);
+  t[9] += bed[0] / 2; t[10] += bed[1] / 2;
+  return multipart3MF(a, { ...opts, mode: 'separate', plate: [{ id: c.id, transform: t, rect: [0, 0, bed[0], bed[1]] }] });
+}
+
 /** Last check on the meshes about to be written: throws when a part, or one of its colour volumes, is not closed. */
 export function assertClosed(components: Pick<Comp, 'name' | 'mesh' | 'print' | 'volumes'>[]) {
   const open = components.filter((c) => [printMesh(c), ...c.volumes.map((v) => v.mesh)].some((m) => !m.indices.length || fileDefects(m).openEdges > 0));
@@ -90,6 +97,11 @@ export function packPlates(items: { id: string; size: [number, number, number]; 
     spot.p.items.push({ id: it.c.id, turn: it.turn, rect: [spot.x, spot.y, spot.x + it.w, spot.y + it.h] });
     spot.p.x = spot.x + it.w + SPACING;
     spot.p.row = Math.max(spot.p.row, it.h);
+  }
+  // the parts of a plate stand together in the middle of the bed: some printers keep a corner free (Bambu Lab: front left)
+  for (const p of plates) {
+    const dx = (bed[0] - Math.min(...p.items.map((i) => i.rect[0])) - Math.max(...p.items.map((i) => i.rect[2]))) / 2, dy = (bed[1] - Math.min(...p.items.map((i) => i.rect[1])) - Math.max(...p.items.map((i) => i.rect[3]))) / 2;
+    for (const i of p.items) i.rect = [i.rect[0] + dx, i.rect[1] + dy, i.rect[2] + dx, i.rect[3] + dy];
   }
   return { plates: plates.map((p) => p.items), oversize };
 }

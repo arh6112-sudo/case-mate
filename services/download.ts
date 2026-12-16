@@ -7,7 +7,7 @@ import { to3MF } from '@/engine/export/threemf';
 import { toOBJ } from '@/engine/export/obj';
 import { toGLB } from '@/engine/export/glb';
 import { fileProblem } from '@/engine/export/verify';
-import { partFileNames } from '@/engine/export/package';
+import { FOLDER, partFileNames } from '@/engine/export/package';
 import { findMaterial } from '@/data/registry';
 import { assertClosed, assertMeshClosed } from '@/engine/export/multipart';
 import { exportBlockers } from '@/engine/validation/exportBlockers';
@@ -57,21 +57,22 @@ export interface BuiltFile { name: string; type: string; data: string | Uint8Arr
 export function buildOBJ(design: Design, meshes: Awaited<ReturnType<typeof exportGeometry>>): BuiltFile {
   const name = fileBase(design);
   const files: Record<string, Uint8Array> = {};
-  const add = (stem: string, groups: Parameters<typeof toOBJ>[0]['groups']) => {
+  const add = (stem: string, groups: Parameters<typeof toOBJ>[0]['groups'], folder = '') => {
     const { obj, mtl } = toOBJ({ groups }, stem);
-    files[`${stem}.obj`] = strToU8(obj);
-    files[`${stem}.mtl`] = strToU8(mtl);
+    files[`${folder}${stem}.obj`] = strToU8(obj);
+    files[`${folder}${stem}.mtl`] = strToU8(mtl);
   };
-  const parts = design.assembly?.enabled ? meshes.assembly?.components.filter((c) => c.exportable) : null;
+  const parts = design.assembly?.enabled ? meshes.assembly?.components : null;
   if (design.assembly?.enabled && !parts?.length) throw new Error('The parts could not be generated.');
   if (parts) {
+    if (!parts.every((c) => c.exportable)) throw new Error('Not exported: one of the parts does not pass its checks.');
     assertClosed(parts);
     const groupsOf = (c: (typeof parts)[number]) => c.volumes.map((v, i) => ({ color: v.color, name: c.volumes.length > 1 ? `${c.name} ${i + 1}` : c.name, mesh: v.mesh }));
-    add(name, parts.flatMap(groupsOf));
     const names = partFileNames(parts, (id) => findMaterial(id).name);
-    parts.forEach((c, i) => add(names[i].replace(/\.stl$/, ''), groupsOf(c)));
+    parts.forEach((c, i) => add(names[i].replace(/\.stl$/, ''), groupsOf(c), 'Parts_OBJ/'));
+    add(`${name}_assembled`, parts.flatMap(groupsOf), FOLDER.reference);
   } else add(name, meshes.groups);
-  return { name: `${name}-obj.zip`, type: 'application/zip', data: zipSync(files) };
+  return { name: `${name}${parts ? '-separate-parts' : ''}-obj.zip`, type: 'application/zip', data: zipSync(files) };
 }
 
 /** The visual model: the printable parts as they sit on the phone, with the chosen finish. */

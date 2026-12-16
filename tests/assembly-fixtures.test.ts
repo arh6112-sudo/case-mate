@@ -169,9 +169,11 @@ describe('example manufacturing ZIPs', () => {
     expect(mf.length).toBeGreaterThan(0);
     // the print plates (one or more per material) together, and the assembled reference, hold the same parts once each: same total volume as the STL files
     const volume = (n: string) => { const r = validateBytes(zip[n], '3mf') as Rep; expect(r.ok, n).toBe(true); return r.objects.reduce((s, o) => s + o.volume, 0); };
-    const plates = mf.filter((n) => n !== 'Assembled_Reference.3mf');
+    const plates = mf.filter((n) => n.startsWith('Print_Plates/')), own = mf.filter((n) => n.startsWith('Printable_Parts_3MF/'));
+    expect(own).toHaveLength(stl.length);
+    expect(own.reduce((s, n) => s + volume(n), 0) / sum, 'single 3MF files').toBeCloseTo(1, 2);
     expect(plates.reduce((s, n) => s + volume(n), 0) / sum, 'all plates').toBeCloseTo(1, 2);
-    expect(volume('Assembled_Reference.3mf') / sum, 'assembled').toBeCloseTo(1, 2);
+    expect(volume('Assembly_Reference/Assembled_Reference.3mf') / sum, 'assembled').toBeCloseTo(1, 2);
     expect(plates.length).toBeGreaterThanOrEqual(new Set(m.assembly!.components.map((c) => c.materialId)).size);
     expect(names.some((n) => /\.pdf$/i.test(n))).toBe(true);
     expect(names.some((n) => /information/i.test(n))).toBe(true);

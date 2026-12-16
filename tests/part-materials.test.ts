@@ -122,7 +122,7 @@ describe('package', () => {
     }
     // one plate per material, and no plate mixes materials
     const mats = new Set(man.components.map((c: { material: string }) => c.material));
-    const plates = Object.keys(zip).filter((n) => n.startsWith('Print_Plate_'));
+    const plates = Object.keys(zip).filter((n) => n.startsWith('Print_Plates/Print_Plate_'));
     expect(plates.length).toBe(mats.size);
     for (const n of plates) expect((validateBytes(zip[n], '3mf') as { ok: boolean }).ok, n).toBe(true);
     expect(man.printJobs.together).toBe(false);
@@ -130,11 +130,11 @@ describe('package', () => {
     for (const m of mats) expect(info).toContain(M(m as string).name);
     expect(info).toContain('Print jobs'); expect(info).toContain('not slicer results'); expect(info).toContain('Physically tested: no');
   }, 240_000);
-  it('a case in one material keeps its familiar files', () => {
+  it('a case in one material still has a file for every part', () => {
     const d = createDefaultDesign({ phoneId: 'apple-iphone-16-pro', assembly: { enabled: true, components: {} } });
     const names = Object.keys(unzipSync(packageFromMeshes(d, exportMeshes(wasm, input(d, 'final'))).data));
-    expect(names).toContain('Complete_Print_Plate.3mf'); expect(names).toContain('01_Main_Case_Body_TPU95A.stl');
+    expect(names).toContain('Print_Plates/Complete_Print_Plate.3mf'); expect(names).toContain('Printable_Parts_STL/01_Main_Case_Body_TPU95A.stl'); expect(names).toContain('Printable_Parts_STL/02_Main_Camera_Contour_TPU95A.stl');
     const one = createDefaultDesign({ phoneId: 'apple-iphone-16-pro' });
-    expect(Object.keys(unzipSync(packageFromMeshes(one, exportMeshes(wasm, input(one, 'final'))).data))).toContain('01_Main_Case_Body.stl');
+    expect(Object.keys(unzipSync(packageFromMeshes(one, exportMeshes(wasm, input(one, 'final'))).data))).toContain('One_Piece_Case_TPU95A.stl');
   }, 120_000);
 });

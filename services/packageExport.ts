@@ -14,8 +14,8 @@ import { findMaterial } from '@/data/registry';
 import { can, showComingSoon } from '@/store/release';
 
 export interface PackagePart { id: string; name: string; materialId: string; materialName: string; color: string; massGrams: number | null; size?: [number, number, number]; ok: boolean; problem?: string }
-export interface PackageFile { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; detail: string }
-export interface PackagePlan { parts: PackagePart[]; files: PackageFile[]; massGrams: number | null; ready: boolean; problems: string[]; /** the ZIP's file name */ archive?: string }
+export interface PackageFile { name: string; kind: 'stl' | '3mf' | 'info' | 'guide'; role?: 'part' | 'plate' | 'reference' | 'document'; detail: string }
+export interface PackagePlan { parts: PackagePart[]; files: PackageFile[]; massGrams: number | null; ready: boolean; problems: string[]; /** areas that stay in the main body, with the reason */ notSeparate?: { name: string; reason: string }[]; /** the ZIP's file name */ archive?: string }
 
 export interface PackageBuilder {
   /** the exact file list the builder will write (replaces the description below) */

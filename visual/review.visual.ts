@@ -220,7 +220,7 @@ test.describe('3D views', () => {
     }
     const MODES: [string, string, string][] = [
       ['Case-only view', 'case-only', 'Case-only: phone hidden, showing the inside of the case.'],
-      ['Exploded view', 'exploded', 'Exploded: the phone lifted out of the case.'],
+      ['Lift the phone out', 'exploded', 'Exploded: the phone lifted out of the case.'],
       ['Wireframe', 'wireframe', 'Wireframe: mesh inspection of the generated geometry.'],
       ['Print preview: printable geometry only, simulated layer lines', 'print-preview', 'Print preview: only printable geometry, with simulated layer lines.'],
     ];
@@ -372,7 +372,7 @@ test.describe('interactive controls', () => {
     await page.getByRole('button', { name: 'Redo (Ctrl+Shift+Z)' }).click();
     await expect.poll(() => store<number[]>(page, 's => s.design.layers[0].position')).toEqual(moved);
     // toolbar toggles change the view state
-    for (const [label, key] of [['Auto-rotate', 'autoRotate'], ['Exploded view', 'exploded'], ['Wireframe', 'wireframe']] as const) {
+    for (const [label, key] of [['Auto-rotate', 'autoRotate'], ['Lift the phone out', 'exploded'], ['Wireframe', 'wireframe']] as const) {
       await page.getByRole('button', { name: label }).click();
       await expect.poll(() => store<boolean>(page, `s => s.view.${key}`)).toBe(true);
       await page.getByRole('button', { name: label }).click();
