@@ -5,7 +5,7 @@
 import { ARM, notchPosition } from './springArms';
 import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
-import { box, mapCorners, prism, roundedSlab, rrect, rrectCorners, sideSlotX, sideSlotY, type Quality, type Vec2 } from './shapes';
+import { box, mapCorners, prism, roundedSlab, rrect, rrectCorners, sideSlotX, sideSlotY, QUALITY, type Quality, type Vec2 } from './shapes';
 import { CONTOUR_GROW, layoutExtras, resolveCameraLayoutForDims, hwPoly, isFurtherIsland } from '@/engine/camera/layout';
 import { cameraTop, lensLayout } from './camera';
 import { circlePoly, insetConvex, offsetConvex, rrectPoly, signedDistConvex } from '@/engine/camera/geom2d';
@@ -202,7 +202,7 @@ export function buildCase(
     ? roundedSlab(wasm, q, { w: 0, h: 0, r: 0, box: [-Wc / 2, Wc / 2, -Hc / 2, Hc / 2], corners: d.cavityCorners, z0: 0, z1: d.zCav, eb: d.eBack, et: d.eFront, profile: 'rounded' })
     : roundedSlab(wasm, q, { w: Wc, h: Hc, r: R + clr, z0: 0, z1: d.zCav, eb: Math.min(e + clr, 3), et: Math.min(e + clr, 3), profile: 'rounded' });
   /** real outer outline of the case (a radius per corner and a wall per side on custom phones), grown by `g` */
-  const caseOutline = (g: number) => rrectCorners(wasm, -d.xL - g, d.xR + g, -d.yB - g, d.yT + g, mapCorners(d.outerCorners, (r) => Math.max(0.05, r + g)), q);
+  const caseOutline = (g: number, quality: Quality = q) => rrectCorners(wasm, -d.xL - g, d.xR + g, -d.yB - g, d.yT + g, mapCorners(d.outerCorners, (r) => Math.max(0.05, r + g)), quality);
   const ov = d.lipOverhang;
   // Corner radius deliberately NOT concentric with the cavity's hull slices (R - ov would share arc
   // centres and vertex rays with them, making the boolean cut exactly along hull edges → pinches).
@@ -284,17 +284,20 @@ export function buildCase(
   let assembly: AssemblyPlan | undefined;
   if (design.assembly?.enabled && profiles) {
     const cavityEdge = Math.min(e + clr, 3) + 0.2;
+    // Which parts exist and how they are joined is decided on the curves of the exported case in the preview as well. With the
+    // coarser preview curves a borderline part could be glued in the preview and missing, or pushed in from inside, in the files.
+    const fine = QUALITY.final;
     assembly = planAssembly({
-      wasm, q, design, phone, d, ...profiles, layout, holes: camHoleCS, csOf,
-      lipClip: flatBack(c, ebOuter).offset(-0.5371, 'Round'),
-      contourClip: caseOutline(CONTOUR_GROW),
-      shoulderClip: caseOutline(SHOULDER_GROW),
+      wasm, q: fine, design, phone, d, ...profiles, layout, holes: camHoleCS, csOf,
+      lipClip: flatBack({ ...c, q: fine }, ebOuter).offset(-0.5371, 'Round'),
+      contourClip: caseOutline(CONTOUR_GROW, fine),
+      shoulderClip: caseOutline(SHOULDER_GROW, fine),
       cavity: (() => {
         const x = Math.min(Wc / 2 - 0.05, W / 2 - ov), y = Math.min(Hc / 2 - 0.05, H / 2 - ov);
-        return rrectCorners(wasm, -x, x, -y, y, mapCorners(d.corners, (r) => Math.max(1, Math.min(r + clr - 0.05, r - ov * 0.6))), q);
+        return rrectCorners(wasm, -x, x, -y, y, mapCorners(d.corners, (r) => Math.max(1, Math.min(r + clr - 0.05, r - ov * 0.6))), fine);
       })(),
       cavityFillet: d.eBack,
-      floor: rrect(wasm, Wc - 2 * cavityEdge, Hc - 2 * cavityEdge, Math.max(1, R + clr - cavityEdge) + 0.613, q),
+      floor: rrect(wasm, Wc - 2 * cavityEdge, Hc - 2 * cavityEdge, Math.max(1, R + clr - cavityEdge) + 0.613, fine),
       islandPocket, pocketDepth,
     });
     if (assembly.components.length) {
@@ -347,7 +350,7 @@ export function buildCase(
     const zTopS = -B + Math.max(ebOuter, 0.6) + 0.25;
     adds.push(wasm.Manifold.hull([prism(S, -B + 0.0137, -B + 0.6), prism(inside.isEmpty() ? S : inside, zTopS - 0.02, zTopS)]));
     // how far it stands out past the case outline (0.05 mm steps)
-    for (let g = shoulderGrowth; g < SHOULDER_GROW + 0.05 && S.subtract(caseOutline(g)).area() > 0.01; g += 0.05) shoulderGrowth = g + 0.05;
+    for (let g = shoulderGrowth; g < SHOULDER_GROW + 0.05 && S.subtract(caseOutline(g, QUALITY.final)).area() > 0.01; g += 0.05) shoulderGrowth = Math.round((g + 0.05) * 100) / 100;
   }
 
   // ---------- Back openings (bumper / lattice) ----------

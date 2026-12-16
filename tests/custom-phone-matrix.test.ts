@@ -58,6 +58,8 @@ describe.each(CASES)('%s', (_n, p, body, part, shell) => {
     expect(fileDefects(x.combined)).toMatchObject({ openEdges: 0, degenerate: 0 });
     if (!parts) return;
     expect(x.assembly!.components.length).toBeGreaterThan(0);
+    const joints = (l: { id: string; attachment?: { method: string } }[]) => l.map((c) => `${c.id}: ${c.attachment?.method}`);
+    expect(joints(x.assembly!.components)).toEqual(joints(r.assembly!.components)); // the files hold what the preview showed
     for (const c of x.assembly!.components) expect(fileDefects(c.mesh), c.id).toMatchObject({ openEdges: 0, degenerate: 0 });
     const zip = unzipSync(packageFromMeshes(d, x).data), manifest = JSON.parse(strFromU8(zip['manifest.json']));
     const stl = Object.keys(zip).filter((n) => n.endsWith('.stl'));

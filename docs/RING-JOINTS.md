@@ -1,12 +1,12 @@
 # Camera rings without glue
 
-Status 2026-12-16: **prototype, not in the app.** Everything here is calculated or checked on the 3D model. Nothing has been printed.
+Status 2026-12-16: **prototype 2, not in the app.** All forces here are **calculated**, not measured. Nothing has been printed.
 
 ## The problem
 
 On 34 phones the camera sits next to the edge of the case. A separate ring does not fit through from the inside there, so it goes in from outside.
-In a TPU body it snaps in. A hard back (PLA, PETG, ABS, ASA, nylon) cannot bend over a snap bead, so today the ring is glued. The app, the parts
-list, the assembly guide and the manifest say so before anyone prints.
+In a TPU body it snaps in. A hard back (PLA, PETG, ABS, ASA, nylon) cannot bend over a snap bead, so today the ring is glued. In nylon this also
+applies to the iPhone 12 and the Galaxy S26+, because nylon gets a larger gap. The app, the parts list, the assembly guide and the manifest say so before anyone prints.
 
 ### Galaxy S26+ and iPhone 12 in nylon
 
@@ -19,70 +19,87 @@ no other phone changes between materials like this. Not printed.
 
 ## Options compared
 
-The back is 1.4 mm thick. That decides most of it. Forces are estimates from data sheet values for PLA, upper bounds for a good print.
+The back is 1.4 mm thick. That decides most of it.
 
-| Idea | Result | Verdict |
+| Idea | Calculated result | Verdict |
 |---|---|---|
 | Snap hooks through the back | Hooks of 2.8 mm have to bend 6 %. PLA allows 1.5 %, nylon 4.5 % | Ruled out |
 | Spring beam cut into the back beside the ring | Bends easily (0.8 %), but a pull of about 5 N breaks it | Ruled out |
 | Slide the whole ring sideways into a dovetail | Needs as much free space beside the ring as the dovetail is deep, visible as a gap | Ruled out |
-| Press fit with crush ribs | Holds well when new. Hard plastics relax, mostly PLA in a warm car | Test as a cheap comparison |
-| **Hook and locking plate** | Nothing bends. About 50 N at the hook and 100 N at the plate | **Best candidate** |
+| Press fit with crush ribs | Holds when new. Hard plastics relax, mostly PLA in a warm car | Test as a cheap comparison |
+| **Hook and locking plate** | Nothing bends much | **Best candidate** |
 
 ## Hook and locking plate
 
-![Case from inside, ring with plate, assembled](images/ring-lock-iphone-15.png)
+![Four assembly steps and a cross-section](images/ring-lock-steps.png)
 
-1. Tilt the ring, push its hook under the case at the outer corner, lay it down.
-2. Turn the case over. Put the plate into the recess and slide it 0.6 mm towards the ring until it drops behind the low ridge.
-3. Insert the phone. Its back covers the plate, so the plate cannot come out.
+To take it apart: remove the phone, lift both ends of the plate with a needle over the stops, push the plate away from the ring and lift it out.
 
-Checked on the model (`tests/ring-lock.test.ts`, six phone and material combinations): no overlap in place; the ring is blocked by both plate and hook; a free path
-exists for the ring at every angle from 8° to 0° and for the plate; lenses and flash stay free; the visible ring is the same closed ring as today.
+### What changed from prototype 1
 
-| | |
-|---|---|
-| Works for | 28 of the 34 phones that need glue today |
-| Not yet | Pixel 7, 7 Pro, 7a, 8, 8 Pro and 8a: their camera bar needs one plate above and one below |
-| Needs | a back of at least 1.4 mm. Slim style has 1.2 mm |
-| Weak point | only 0.5 mm of case is left under the plate. The usual rule is 0.6 mm, so a 1.6 mm back may be needed |
-| Local bulge | at the outer corner only: iPhone 15 0.25 mm, iPhone 16 Pro 0.25 mm, Galaxy S21 1.0 mm |
-| Extra part | plate of 0.2 g; one more step for the customer |
+The first estimate of 50 to 100 N was wrong. The ring pulls at the inner edge of the plate, the case supports it 0.4 mm further out, so the plate tips up. In
+prototype 1 only the phone would have stopped that. The thin wall and the hook were weaker than stated as well. **Do not print files of prototype 1** (names with "lock").
 
-### Materials
+| | Prototype 1 | Prototype 2 |
+|---|---|---|
+| Tipping of the plate | held down by the phone | ear under a 0.4 mm roof in the case |
+| Thin wall (0.5 mm) under the plate | 3.9 mm wide, fails at about 20 N | 2.0 mm wide with a bevelled root, about 59 N |
+| Hook | 9 mm long, 0.45 mm thick, about 24 N | 14 mm long, 0.6 mm thick, stepped, about 58 N |
+| Against unlocking | ridge of 0.2 mm, loose | stops of 0.4 mm. With the phone in, the plate can rise 0.2 mm at most |
+| Distance to the phone | 0.1 mm, less when pulled | 0.2 mm, at least 0.1 mm with all the play there is |
+| Plate | 0.2 g | 0.1 g |
 
-| Body / ring | Joint |
-|---|---|
-| TPU body | snap joint, as today, no glue |
-| Hard body, hard ring (PLA, PETG, ABS, ASA, nylon in any pair) | hook and plate, once tested. Plate in the material of the body. The gap follows `pairClearance` (0.15 mm; 0.18 mm with ABS, ASA or nylon) |
-| Hard body, TPU ring | stays glued: a soft ring peels out of the hook |
-| Lens rings on a camera plate | stay glued: there is no room for a plate |
+The back keeps its 1.4 mm. The thin wall was made narrower instead of the whole back thicker.
+
+### Calculated hold
+
+The pull on the ring at which the first part fails, for a good print: PLA 49 to 126 N, PETG 44 to 113 N, nylon 44 to 115 N, ASA 40 to 102 N, ABS 38 to 97 N, depending on the phone.
+The low values are phones with one plate. These are upper bounds from data sheet strength. Layers that bond badly, notches and wear lower them, often by half. No figure for TPU
+rings: they bend out of shape before they break, and only a test can tell when they let go.
+
+Repeated use: the ends of the plate bend 0.9 % at most when they pass the stops (PLA allows 1.5 %), everything else slides. The test repeats it 25 times.
+
+### What it fits
+
+| Configuration | Joint | State |
+|---|---|---|
+| Camera at the corner (iPhone 12 mini to 17, Galaxy S21, S22) | one angled plate, hook at the corner | prototype, all pass on the model |
+| Camera bar with room below (iPhone Air, 17 Pro, 17 Pro Max) | one straight plate, hook above | prototype, passes on the model |
+| Camera bar with room above and below (Pixel 7 and 8 series) | two straight plates, no hook | prototype, passes on the model |
+| TPU ring in a hard case, same phones | same plates, hook along the whole outer edge, because a soft ring would peel off between single hooks | prototype, weakest knowledge: needs set J4 |
+| Single lens rings on a camera plate | none yet, still glued | next step: a quarter-turn lock |
+| Back thinner than 1.4 mm (Slim style) | none, still glued | |
+
+325 of 326 combinations of phone, case material and ring material that need glue were built: parts do not overlap, are in one piece each, and hold each other. The one left out (iPhone 15 Pro Max,
+nylon case, TPU ring) has no separate ring at all: with nylon's larger gap too little of the ring's lip rests on the case, so it stays part of the case. On eleven of them the whole sequence was checked: the ring goes in at every angle from 8° to 0°, the plate from 25° to 0°, the stops still catch when the plate is
+lifted 0.2 mm, and lenses and flash stay free (`tests/ring-lock.test.ts`). The visible ring is the same closed ring as today. Local bulge at the corner: iPhone 15 0.30 mm, Galaxy S21 1.05 mm.
 
 ## Test kit
 
-`docs/physical-testing/ring-joints`, 10 pieces, 10.5 g in total. No phone is needed. 0.4 mm nozzle, **0.1 mm layers**, first layer 0.2 mm, 4 walls, solid, no supports.
-The files are already turned for printing.
+`docs/physical-testing/ring-joints`, 14 pieces, 12.2 g in total. No phone is needed. 0.4 mm nozzle, **0.1 mm layers**, first layer 0.2 mm, 4 walls, solid, no supports.
+The files are already turned for printing. The plates weigh 0.1 g: print two or three, and give the long Pixel plates a brim.
 
 | Set | Pieces | Weight | Question |
 |---|---|---|---|
-| J1 | case piece, ring, plate (iPhone 15, PLA) | 2.3 g | Does the hook and plate joint hold? **Print this first** |
-| J2 | case piece, three press rings with 1, 2 and 3 notches: 0.05, 0.10, 0.15 mm (PLA) | 4.3 g | Is the simple press fit enough? |
-| J3 | the same joint for a camera bar (iPhone Air, PETG) | 3.7 g | Does it work with the plate on one side only? |
+| **J1, print first** | case piece, ring, plate (iPhone 15, PLA) | 2.4 g | Does hook and plate hold? |
+| J2 | case piece, three press rings with 1, 2, 3 notches: 0.05, 0.10, 0.15 mm (PLA) | 4.3 g | Is the simple press fit enough? |
+| J3 | case piece, ring, two plates (Pixel 8, PETG) | 2.9 g | Do two plates hold a camera bar? |
+| J4 | case piece and plate in PLA, ring in TPU 95A (iPhone 15) | 2.5 g | Does a soft ring stay in? |
 
 | Step | Do | Passed when |
 |---|---|---|
-| 1 | Put the parts together without tools. Do not force them | All parts go in; nothing cracks or turns white |
-| 2 | Lay a ruler across the inside of the case piece | Nothing stands above the inside face |
-| 3 | Shake hard 20 times | Ring and plate stay in place |
-| 4 | Tie a string around the ring through the opening, hold the case piece, hang 1 kg on it for 10 s, then 2 kg | Holds 1 kg (about 10 N); note whether it holds 2 kg |
-| 5 | Pull the ring outwards with a fingernail at the hook, then at the opposite side | No gap wider than 0.3 mm stays |
-| 6 | Take it apart and put it together 10 times, then repeat step 4 | Still holds 1 kg |
-| 7 | Leave it assembled for 24 hours, if possible once at about 50 °C, then repeat step 4 | Still holds 1 kg. This is where the press fit is expected to fail |
+| 1 | Put it together as in the picture, without tools | Less than 2 minutes, nothing cracks or turns white, the plate ends click |
+| 2 | Lay a steel ruler across the inside | It lies flat on the case: the plate is nowhere higher |
+| 3 | Try to push the plate back with a fingertip. Shake hard 20 times | The plate does not move |
+| 4 | Tie a string around the ring through the opening, hold the case piece, hang a bottle on it for 10 s: 1 kg, 2 kg, 3 kg | Holds 2 kg (about 20 N). Write down the highest weight held |
+| 5 | Pull the ring with a fingernail at the hook, then opposite | No gap over 0.3 mm stays (J4: 0.5 mm) |
+| 6 | Take it apart and put it together 25 times, then repeat steps 3 and 4 | Still holds 2 kg, plate still clicks |
+| 7 | Leave it assembled for 24 hours, if possible once at about 50 °C, then repeat step 4 | Still holds 2 kg. The press fit is expected to fail here |
 
-Write the results into [Results.csv](physical-testing/ring-joints/Results.csv). Stop at the first broken part and note where it broke.
+Write the measured values into [Results.csv](physical-testing/ring-joints/Results.csv). Only these are measured holding forces. Stop at the first broken part and note where it broke.
 
-**Before this joint goes into the app:** J1 and J3 pass all steps, one complete case passes with a phone in it, the Pixel version exists, and the layer height
-question is settled (customers usually print 0.2 mm layers).
+**Before this joint goes into the app:** J1 and J3 pass all steps, one complete case passes with a phone in it (no mark on the phone after a week), and it also works at the 0.2 mm layers
+most customers print. J4 decides about soft rings separately.
 
 ## Local bulges beside the camera
 
