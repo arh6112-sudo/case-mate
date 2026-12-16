@@ -83,7 +83,7 @@ test('custom phone: create, edit, refuse impossible values, undo, save, reload a
     mkdirSync(OUT, { recursive: true });
     const path = join(OUT, f.suggestedFilename());
     writeFileSync(path, await downloadBytes(f));
-    if (/\.(stl|3mf)$/.test(path)) expect(validateFile(path).ok, path).toBe(true);
+    if (/\.(stl|3mf)$/.test(path)) { expect(validateFile(path).ok, path).toBe(true); expect(f.suggestedFilename()).toContain('workshop-phone'); }
   }
   await shot(page, 'export');
 

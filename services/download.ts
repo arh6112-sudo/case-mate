@@ -39,9 +39,12 @@ export function saveBlob(data: string | ArrayBuffer | Uint8Array, filename: stri
 export const slug = (s: string) => s.replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'case';
 
 /** File base name: the project name, or phone + material while the project still has the default name (QA-012). */
-export function fileBase(design: Pick<Design, 'name' | 'phoneId' | 'materialId'>): string {
+/** Custom phones have a random id: their files carry the name the user gave the phone. */
+export const phoneSlug = (d: Pick<Design, 'phoneId' | 'phone'>) => (d.phone && d.phone.id === d.phoneId ? slug(`${d.phone.brand}-${d.phone.model}`) : d.phoneId);
+
+export function fileBase(design: Pick<Design, 'name' | 'phoneId' | 'materialId' | 'phone'>): string {
   const n = slug(design.name);
-  return n === 'case' || n === 'untitled-case' ? slug(`${design.phoneId}-${design.materialId}-case`) : n;
+  return n === 'case' || n === 'untitled-case' ? slug(`${phoneSlug(design)}-${design.materialId}-case`) : n;
 }
 
 export type ExportFormat = 'stl' | '3mf' | 'obj' | 'glb' | 'png' | 'project';
