@@ -35,4 +35,16 @@ The command lines of these programs read files differently from their windows, s
 
 ## Cases with a material per part
 
-16 December 2026, PrusaSlicer 2.8.1 by command line (0.4 mm nozzle, 0.2 mm layers, 3 walls): iPhone 16 Pro (TPU with PETG, PETG with TPU), Galaxy S26 Ultra (TPU with PLA, PLA with ASA) and a custom phone (ABS with nylon). All 25 files, every STL, every plate and the assembled references, opened without repairs and were sliced. Each plate holds the parts of one material only. "Print stability" is reported for `Assembled_Reference.3mf`, which is for looking at and not for printing. Nothing was printed. OrcaSlicer and Bambu Studio were not checked with these files.
+16 December 2026, by command line, with the closed camera contours. Five cases: iPhone 16 Pro (TPU with PETG, PETG with TPU), Galaxy S26 Ultra (TPU with PLA, PLA with ASA) and a custom phone (ABS with nylon): 25 files.
+
+| Check | PrusaSlicer 2.8.1 | OrcaSlicer 2.5.4 | Bambu Studio |
+| --- | --- | --- | --- |
+| Opens, closed surface, no repair | 25 of 25 (files before the contour fix) | 25 of 25 | no file report by command line |
+| Size equals the parts list | – | 25 of 25 (within 0.06 mm) | 20 of 20, measured on the printed outlines |
+| Sliced without an error | 25 of 25 | 20 of 20 printable files | 20 of 20, "Success" |
+
+- Every plate holds the parts of one material only. Orca and Bambu were run with one PLA profile for all files: **the material is in the file name and the parts list; choose the filament yourself in the slicer.**
+- `Assembled_Reference.3mf` is for looking at, not for printing. PrusaSlicer reports "print stability" for it.
+- `tests/exported-fit.test.ts` puts the exported STL files of six cases back together: no part overlaps the case or another part, each has room within the stated gap, and each is held beyond it.
+
+This is computed. **Nothing was printed or assembled**, so hold, real tolerances and glue are not confirmed.

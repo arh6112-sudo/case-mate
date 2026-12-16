@@ -36,12 +36,14 @@ export function meshBounds(mesh: MeshData) {
   return { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] as [number, number, number] };
 }
 
-/** Mesh of one component in print orientation, standing on z = 0 and centred: exactly what its STL holds. */
-function printMesh(c: Pick<Comp, 'mesh' | 'print'>): MeshData {
-  const m = transformMesh(c.mesh, c.print);
-  const b = meshBounds(m);
-  return transformMesh(m, [1, 0, 0, 0, 1, 0, 0, 0, 1, -(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2, -b.min[2]]);
+/** From the place in the case to the place in the STL file: print orientation, standing on z = 0 and centred. */
+export function stlTransform(c: Pick<Comp, 'mesh' | 'print'>): Transform {
+  const b = meshBounds(transformMesh(c.mesh, c.print)), t = [...c.print] as Transform;
+  t[9] -= (b.min[0] + b.max[0]) / 2; t[10] -= (b.min[1] + b.max[1]) / 2; t[11] -= b.min[2];
+  return t;
 }
+/** Mesh of one component exactly as its STL holds it. */
+const printMesh = (c: Pick<Comp, 'mesh' | 'print'>): MeshData => transformMesh(c.mesh, stlTransform(c));
 
 /** STL of one component in print orientation. */
 export const componentSTL = (c: Comp): ArrayBuffer => toBinarySTL(printMesh(c), `CASEVO ${c.name}`);

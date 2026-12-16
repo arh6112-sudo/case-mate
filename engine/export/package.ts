@@ -12,7 +12,7 @@
 import { strToU8, zipSync, zlibSync, type Zippable } from 'fflate';
 import type { AssemblyComponent, AssemblyExport, AssemblyResult, Transform } from '@/types/assembly';
 import type { ExportMeshes, MeshData } from '@/types/engine';
-import { assertClosed, DEFAULT_BED, componentSTL, explodedScene, layoutPlates, multipart3MF, packPlates, type Plates } from './multipart';
+import { assertClosed, DEFAULT_BED, componentSTL, explodedScene, layoutPlates, multipart3MF, packPlates, stlTransform, type Plates } from './multipart';
 import { textWidth, winAnsi } from '@/engine/drawing/export/pdf';
 import { checkPair, PAIR_LABEL } from '@/engine/assembly/compatibility';
 import type { MaterialProfile, PrinterProfile } from '@/types/profiles';
@@ -441,7 +441,7 @@ export function buildPackage(full: AssemblyExport, info: PackageInfo): BuiltPack
     components: a.components.map((c) => ({ id: c.id, name: c.name, type: c.type, quantity: 1, materialName: info.materialName(c.materialId),
       ...(info.material ? { printSettings: printSettings(info.material(c.materialId), info.printer ?? null, c), printerNotes: printerIssues(info.material(c.materialId), info.printer ?? null).map((x) => x.text),
         ...(c.attachment ? { materialPair: checkPair(info.material(a.components[0].materialId), info.material(c.materialId), c.attachment.method), assembly: c.attachment.instructions } : {}) } : {}),
-      file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print })),
+      file: stls.find((f) => f.componentId === c.id)!.name, material: c.materialId, color: c.color, size: c.size.map((v) => +v.toFixed(2)), massGrams: +c.massGrams.toFixed(2), attachment: c.attachment?.method ?? null, tolerance: c.tolerance, assembledTransform: c.assembled, printTransform: c.print, /** from the assembled position to the STL file (row-major 3x4, mm) */ stlTransform: stlTransform(c).map((v) => +v.toFixed(5)) })),
     notSeparate: a.unavailable, leftOut: sel.skipped,
     files: files.map((f) => f.name),
   }, null, 2));
