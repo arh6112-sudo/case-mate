@@ -629,12 +629,12 @@ export function buildCase(
       ? roundedSlab(wasm, q, { w: 0, h: 0, r: 0, box: [-d.xL - cr, d.xR + cr, -d.yB - cr, d.yT + cr], corners: mapCorners(d.outerCorners, (r) => r + cr * 1.35 + 0.11), z0: -B, z1: zTop, eb: ebOuter + cr * 0.5, et: etOuter + cr * 0.3, profile: p.edgeShape })
       : roundedSlab(wasm, q, { w: Wo + 2 * cr, h: Ho + 2 * cr, r: Ro + cr * 1.35 + 0.11, z0: -B, z1: zTop, eb: ebOuter + cr * 0.5, et: etOuter + cr * 0.3, profile: p.edgeShape });
     const s = Ro + 7.0137; // irrational-ish offset: box faces must not land on the shell's hull vertices
-    const { xL, xR, yT, yB } = d, far = Math.max(xL, xR, yT, yB) * 2;
+    const { xL, xR, yT, yB } = d, fx = exact ? 2 * Math.max(xL, xR) : Wo, fy = exact ? 2 * Math.max(yT, yB) : Ho;
     const corners = wasm.Manifold.union([
-      box(wasm, [xR - s, yT - s, -B - 1], [far, far, zTop + 1]),
-      box(wasm, [-far, yT - s, -B - 1], [-xL + s, far, zTop + 1]),
-      box(wasm, [xR - s, -far, -B - 1], [far, -yB + s, zTop + 1]),
-      box(wasm, [-far, -far, -B - 1], [-xL + s, -yB + s, zTop + 1]),
+      box(wasm, [xR - s, yT - s, -B - 1], [fx, fy, zTop + 1]),
+      box(wasm, [-fx, yT - s, -B - 1], [-xL + s, fy, zTop + 1]),
+      box(wasm, [xR - s, -fy, -B - 1], [fx, -yB + s, zTop + 1]),
+      box(wasm, [-fx, -fy, -B - 1], [-xL + s, -yB + s, zTop + 1]),
     ]);
     const raw = big.intersect(corners);
     positives.push({ id: 'bumpers', role: 'accent', region: 'case', label: 'Corner bumpers', color: a.accentTargets.bumpers ? a.accent : a.primary, exact: raw.subtract(outer), overlap: raw });
