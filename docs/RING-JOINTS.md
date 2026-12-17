@@ -58,16 +58,27 @@ Repeated use: the ends of the plate bend 0.9 % at most when they pass the stops 
 | Camera bar with room below (iPhone Air, 17 Pro, 17 Pro Max) | one straight plate, hook above | prototype, passes on the model |
 | Camera bar with room above and below (Pixel 7 and 8 series) | two straight plates, no hook | prototype, passes on the model |
 | TPU ring in a hard case, same phones | same plates, hook along the whole outer edge, because a soft ring would peel off between single hooks | prototype, weakest knowledge: needs set J4 |
-| Single lens rings on a camera plate | none yet, still glued | next step: a quarter-turn lock |
+| Single round lens rings, at least 3.9 mm apart (10 of the 16 phones that can have them) | lock with three lugs, see below | prototype, passes on the model |
+| Single lens rings closer together (iPhone 11 Pro and Pro Max, Galaxy S25 Edge, S23, S22 and S21 Ultra) | none, still glued | no wall would be left between two recesses |
 | Back thinner than 1.4 mm (Slim style) | none, still glued | |
 
 325 of 326 combinations of phone, case material and ring material that need glue were built: parts do not overlap, are in one piece each, and hold each other. The one left out (iPhone 15 Pro Max,
 nylon case, TPU ring) has no separate ring at all: with nylon's larger gap too little of the ring's lip rests on the case, so it stays part of the case. On eleven of them the whole sequence was checked: the ring goes in at every angle from 8° to 0°, the plate from 25° to 0°, the stops still catch when the plate is
 lifted 0.2 mm, and lenses and flash stay free (`tests/ring-lock.test.ts`). The visible ring is the same closed ring as today. Local bulge at the corner: iPhone 15 0.30 mm, Galaxy S21 1.05 mm.
 
+## Single lens rings: turn to lock
+
+![Three steps: line up, push in, turn](images/lens-twist-steps.png)
+
+Three lugs go through slots in the camera plate and are turned 48° under it. In the last degrees a 0.2 mm bump clicks into a notch in each lug, so the ring does not turn back by itself.
+The lugs stay inside the plate and never touch the camera. The visible ring is 0.35 mm wider all round than the glued one, because it covers the slots.
+
+Works on the model for iPhone Air, Xiaomi 14 Ultra and 15 Ultra, Redmi Note 13 Pro and Pro+, OnePlus 11, 12, 12R, 13 and 13R, each in PLA, PETG and ASA (`tests/lens-twist.test.ts`): the rings
+go in, turn, stop, cannot be pulled out, and do not touch their neighbours. **Calculated** hold: 44 to 77 N, upper bound. 4.9 to 6.4 mm² of lug carry the pull.
+
 ## Test kit
 
-`docs/physical-testing/ring-joints`, 14 pieces, 12.2 g in total. No phone is needed. 0.4 mm nozzle, **0.1 mm layers**, first layer 0.2 mm, 4 walls, solid, no supports.
+`docs/physical-testing/ring-joints`, 16 pieces, 12.9 g in total. No phone is needed. 0.4 mm nozzle, **0.1 mm layers**, first layer 0.2 mm, 4 walls, solid, no supports.
 The files are already turned for printing. The plates weigh 0.1 g: print two or three, and give the long Pixel plates a brim.
 
 | Set | Pieces | Weight | Question |
@@ -76,6 +87,7 @@ The files are already turned for printing. The plates weigh 0.1 g: print two or 
 | J2 | case piece, three press rings with 1, 2, 3 notches: 0.05, 0.10, 0.15 mm (PLA) | 4.3 g | Is the simple press fit enough? |
 | J3 | case piece, ring, two plates (Pixel 8, PETG) | 2.9 g | Do two plates hold a camera bar? |
 | J4 | case piece and plate in PLA, ring in TPU 95A (iPhone 15) | 2.5 g | Does a soft ring stay in? |
+| J5 | piece of a camera plate, lens ring (OnePlus 12, PLA) | 0.7 g | Does the lens ring lock and stay locked? Steps 1, 3, 4, 6 and 7; in step 3 try to turn it back |
 
 | Step | Do | Passed when |
 |---|---|---|
