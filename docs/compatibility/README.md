@@ -72,3 +72,8 @@ Printable, but not durable enough to recommend.
   or to the flash. On the phones whose part goes in from outside this is the collar hidden in the back; the visible ring is 1.6 mm wide.
 * Recommendation: 0.4 mm nozzle only. PETG or TPU for such parts, not PLA. Where the camera may take knocks, use the
   one-piece rim, which is joined to the back along its whole length. A wall of 1.2 mm (three lines) is the target for any new contour shape.
+
+## Separate camera rings
+
+Which joint each phone and material pair gets, whether it needs glue, and what is not supported: [ring-joints.md](ring-joints.md), all 5292 pairs in
+[ring-joints.csv](ring-joints.csv). Physical validation: Not tested, for all of them.

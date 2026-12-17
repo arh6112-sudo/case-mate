@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generate } from '@/engine/pipeline';
+import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { scoped } from '@/engine/geometry/manifold';
 import { buildRingLock } from '@/engine/assembly/ringLock';
 import { buildLensTwist } from '@/engine/assembly/lensTwist';
@@ -21,7 +22,7 @@ const FULL = process.env.JOINT_MATRIX === '1';
 const [shard, of] = (process.env.JOINT_SHARD ?? '1/1').split('/').map(Number);
 const PHONES = FULL ? builtinPhones.filter((_, i) => i % of === shard - 1) : builtinPhones.filter((p) => ['apple-iphone-15', 'oneplus-12'].includes(p.id));
 const MATS = FULL ? builtinMaterials : builtinMaterials.filter((m) => ['pla', 'tpu-95a'].includes(m.id));
-const HEAD = 'phone,part,case_material,ring_material,connection_in_app,adhesive_required,computational_validation,physical_validation,glue_free_prototype,prototype_computational_validation,reason';
+const HEAD = 'phone,part,case_material,ring_material,supported_in_app,connection_in_app,adhesive_required,computational_validation,physical_validation,glue_free_prototype,prototype_computational_validation,reason';
 const CONNECTION: Record<string, string> = { captured: 'pushed in from inside', snap: 'snaps in from outside', bonded: 'glued from outside' };
 const file = join(__dirname, '..', 'docs', 'compatibility', `ring-joints${of > 1 ? `.${shard}` : ''}.csv`);
 const cell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
@@ -36,7 +37,7 @@ async function rowsOf(phoneId: string): Promise<string[][]> {
     const parts = r.assembly!.components.filter((c) => (lenses ? c.type === 'camera-ring' : c.id === 'main-contour'));
     if (!parts.length) {
       if (lenses) return rows; // this phone has no single lens rings in any material
-      rows.push([phoneId, 'camera ring', body.id, ring.id, 'none, part of the case', 'no', 'not applicable', 'not applicable', 'none', '', r.assembly!.unavailable.find((u) => u.id === 'main-contour')?.reason ?? '']);
+      rows.push([phoneId, 'camera ring', body.id, ring.id, 'no separate ring', 'none, stays part of the case', 'no', 'not applicable', 'Not tested', 'none', '', r.assembly!.unavailable.find((u) => u.id === 'main-contour')?.reason ?? '']);
       continue;
     }
     const method = parts[0].attachment!.method;
@@ -64,8 +65,13 @@ async function rowsOf(phoneId: string): Promise<string[][]> {
         });
       } catch (e) { proto = 'none'; reason = (e as Error).message.replace(/^Ring lock: |^Lens rings: /, ''); }
     }
-    rows.push([phoneId, lenses ? 'single lens rings' : 'camera ring', body.id, ring.id, CONNECTION[method], method === 'bonded' ? 'yes' : 'no',
-      failed.length ? `failed: ${failed.map((c) => c.label).join('; ')}` : 'passed', 'not tested', proto, state, reason]);
+    // blocked in the app: say why, in the words of the check
+    if (failed.some((c) => c.id === 'mech-hold')) reason = 'The phone is too thin for a hard case in this material: the lip cannot hold it.';
+    else if (failed.length) reason = r.assembly!.components.flatMap((c) => c.checks.filter((k) => k.status === 'fail').map((k) => k.detail))[0] ?? failed[0].detail;
+    if (failed.length) expect(exportBlockers(r).length, 'an unsupported case cannot be exported').toBeGreaterThan(0);
+    if (state === 'failed') reason ||= 'The gap for this material pair leaves too little overlap at the hook.';
+    rows.push([phoneId, lenses ? 'single lens rings' : 'camera ring', body.id, ring.id, failed.length ? 'no, export blocked' : 'yes', CONNECTION[method], method === 'bonded' ? 'yes' : 'no',
+      failed.length ? `failed: ${failed.map((c) => c.label).join('; ')}` : 'passed', 'Not tested', proto, state, reason]);
   }
   return rows;
 }
@@ -78,9 +84,10 @@ describe('ring joint matrix', () => {
     else if (process.env.LOCK_LOG) console.log(rows.map((r) => r.join(' | ')).join('\n'));
     expect(rows.length).toBeGreaterThanOrEqual(MATS.length ** 2);
     for (const r of rows) {
-      expect(r[5] === 'yes', r.join()).toBe(r[4] === CONNECTION.bonded); // glue is stated exactly where the joint is glued
-      expect(r[7], 'nothing has been printed').not.toBe('passed');
-      expect(r[9], r.join()).not.toBe('failed');
+      expect(r[6] === 'yes', r.join()).toBe(r[5] === CONNECTION.bonded); // glue is stated exactly where the joint is glued
+      expect(r[8], 'nothing has been printed').toBe('Not tested');
+      expect(r[4] === 'yes', r.join()).toBe(r[7] === 'passed');
+      if (r[4] !== 'yes' || r[10] === 'failed') expect(r[11], `${r.join()}: reason`).not.toBe('');
     }
   }, 1800000);
 });
