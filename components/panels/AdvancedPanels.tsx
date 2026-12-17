@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Plus, Ruler, Trash2, CheckCircle2, Scissors, Eye } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useViewer, viewerProblem } from '@/store/viewer';
 import { DEFAULT_FIT, type Accessory, type Fit } from '@/types/design';
 import type { PrinterProfile } from '@/types/profiles';
 import {  findMaterial, findPhone, findPrinter, getPrinters, writeCustom , phoneOf } from '@/data/registry';
@@ -209,6 +210,7 @@ export function EngineeringPanel() {
   const removeMeasurement = useEditor((s) => s.removeMeasurement);
   const clearMeasurements = useEditor((s) => s.clearMeasurements);
   const presetCamera = useEditor((s) => s.presetCamera);
+  const no3D = useViewer((s) => viewerProblem(s.status));
   const bb = g?.stats.bbox;
   const axisRange = (a: 'x' | 'y' | 'z') => {
     const i = a === 'x' ? 0 : a === 'y' ? 1 : 2;
@@ -218,7 +220,8 @@ export function EngineeringPanel() {
   const setSection = (v: Partial<typeof view.section>) => setView({ section: { ...view.section, ...v } });
   const dist = (m: (typeof measurements)[number]) => Math.hypot(m.a[0] - m.b[0], m.a[1] - m.b[1], m.a[2] - m.b[2]);
   return (
-    <div className="space-y-6">
+    <fieldset disabled={!!no3D} className={cx('min-w-0 space-y-6', no3D && '[&_input]:opacity-50')}>
+      {no3D && <Note tone="warn">{no3D} Sections and dimensions are also in the 2D view.</Note>}
       <Section title="Cross-section" aside={<Scissors size={14} className="ink-3" />}>
         <Toggle label="Section view" hint="Non-destructive: only the view is cut, never the geometry." checked={view.section.enabled} onChange={(enabled) => setSection({ enabled, pos: enabled && view.section.pos === 0 && bb ? 0 : view.section.pos })} />
         {view.section.enabled && (
@@ -276,7 +279,7 @@ export function EngineeringPanel() {
         <Toggle label="Orthographic camera" checked={view.ortho} onChange={(ortho) => setView({ ortho })} />
         <Toggle label="Reference grid (5 / 50 mm)" checked={view.grid} onChange={(grid) => setView({ grid })} />
       </Section>
-    </div>
+    </fieldset>
   );
 }
 

@@ -13,6 +13,7 @@ import { AlertTriangle, Boxes, ChevronDown, Download, Eye, EyeOff, Focus, Lock, 
 import { Badge, Button, ColorField, FILAMENT_SWATCHES, IconButton, Segmented, Select, Slider, StatusDot, Toggle, cx, spring } from '@/components/glass-ui';
 import { useEditor } from '@/store/editor';
 import { editComponent, useAssemblyView } from '@/store/assembly';
+import { useViewer } from '@/store/viewer';
 import { getMaterials } from '@/data/registry';
 import { multipartAllowed } from '@/services/multipartAccess';
 import { useRelease } from '@/store/release';
@@ -60,6 +61,7 @@ function ComponentRow({ c, parts, open, onOpen }: { c: AssemblyComponent; parts:
   const ov = useEditor((s) => s.design.assembly?.components?.[c.id]) ?? {};
   const dims = multipartAllowed('multipart.dimensions');
   const body = c.type === 'main-body';
+  const no3D = useViewer((s) => s.status === 'unavailable');
   const fails = c.checks.filter((k) => k.status === 'fail');
   return (
     <div className={cx('rounded-2xl transition-colors', open ? 'bg-[var(--glass-strong)] ring-2 ring-inset ring-[var(--color-accent)]' : 'field')}>
@@ -73,9 +75,9 @@ function ComponentRow({ c, parts, open, onOpen }: { c: AssemblyComponent; parts:
             </span>
           </span>
         </button>
-        <IconButton label={hidden ? `Show ${c.name}` : `Hide ${c.name}`} onClick={() => view.toggleHidden(c.id)}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</IconButton>
+        {!no3D && <><IconButton label={hidden ? `Show ${c.name}` : `Hide ${c.name}`} onClick={() => view.toggleHidden(c.id)}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</IconButton>
         <IconButton label={`Show only ${c.name}`} active={view.show === 'isolate' && view.isolate === c.id}
-          onClick={() => view.set(view.show === 'isolate' && view.isolate === c.id ? { show: 'all', isolate: null } : { show: 'isolate', isolate: c.id, selected: c.id })}><Focus size={15} /></IconButton>
+          onClick={() => view.set(view.show === 'isolate' && view.isolate === c.id ? { show: 'all', isolate: null } : { show: 'isolate', isolate: c.id, selected: c.id })}><Focus size={15} /></IconButton></>}
       </div>
       <AnimatePresence initial={false}>
         {open && (
@@ -152,7 +154,8 @@ function Exports() {
   );
 }
 
-export function ComponentsPanel() {
+export function ComponentsPanel({ flat }: { /** at the lower edge of the 2D view, when there is no 3D view */ flat?: boolean } = {}) {
+  const no3D = useViewer((s) => s.status === 'unavailable');
   const [open, setOpen] = useState(false);
   const enabled = useEditor((s) => !!s.design.assembly?.enabled);
   const geometry = useEditor((s) => s.geometry);
@@ -165,8 +168,8 @@ export function ComponentsPanel() {
   if (!multipartAllowed('multipart.view')) return null;
   const partsOf = (id: string) => (geometry?.parts ?? []).filter((p) => p.printable && (id === 'main-body' ? !p.componentId : p.componentId === id));
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[106px] z-20 flex justify-center px-3 lg:top-[84px]">
-      <div className="pointer-events-auto w-[min(380px,100%)]">
+    <div className={cx('pointer-events-none absolute z-20 flex', flat ? 'bottom-9 right-2 sm:bottom-1.5' : 'inset-x-0 top-[106px] justify-center px-3 lg:top-[84px]')}>
+      <div className={cx('pointer-events-auto', !flat && 'w-[min(380px,100%)]')}>
         <button onClick={() => setOpen(!open)} aria-expanded={open}
           className="glass mx-auto flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium">
           <Boxes size={14} />
@@ -189,12 +192,14 @@ export function ComponentsPanel() {
               <ConstructionChoice />
               {enabled && (
                 <>
+                  {no3D ? <p className="text-[12px] ink-3" data-testid="parts-no-3d">The exploded view and the view of a single part need the 3D preview, which is unavailable in this browser.</p> : <>
                   <Segmented value={view.exploded ? 'exploded' : 'assembled'} onChange={(v) => view.set({ exploded: v === 'exploded' })} options={[{ value: 'assembled', label: 'Assembled' }, { value: 'exploded', label: 'Exploded' }]} />
                   <Segmented value={view.show === 'isolate' ? 'all' : view.show} onChange={(show) => view.set({ show, isolate: null })} options={[{ value: 'all', label: 'All' }, { value: 'body', label: 'Body' }, { value: 'components', label: 'Contours' }]} />
                   <div className="grid grid-cols-2 gap-3">
                     <Toggle label="Phone" checked={showPhone} onChange={(v) => setView({ showPhone: v })} />
                     <Toggle label="Inspect joints" checked={view.inspect} onChange={(inspect) => view.set({ inspect })} />
                   </div>
+                  </>}
                   {view.notice && <p className="flex gap-1.5 rounded-xl bg-[var(--color-warn)]/12 p-2 text-[12px]" role="alert"><AlertTriangle size={13} className="mt-0.5 shrink-0 text-[var(--color-warn)]" />{view.notice}</p>}
                   <AdhesiveNote components={a?.components} />
                   {!a ? <p className="text-[12px] ink-3">{status === 'working' ? 'Generating parts…' : 'No parts yet.'}</p> : (

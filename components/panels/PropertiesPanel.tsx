@@ -4,6 +4,7 @@ import { useEditor } from '@/store/editor';
 import type { CaseRegion } from '@/types/design';
 import {  findPhone , phoneOf } from '@/data/registry';
 import { useFeature } from '@/store/release';
+import { useViewer } from '@/store/viewer';
 import { LockedGroup } from '@/components/release';
 import { IconButton, Section, StatusDot } from '@/components/glass-ui';
 import { AccentTarget, CameraControls, ConstructionControls, ConstructionSummary, Note, ParamSegmented, ParamSelect, ParamSlider, SurfaceControls } from './controls';
@@ -145,6 +146,7 @@ export function PropertiesPanel() {
   const select = useEditor((s) => s.select);
   const checks = useEditor((s) => s.geometry?.checks) ?? [];
   const report = useFeature('reports.manufacturing');
+  const no3D = useViewer((s) => s.status === 'unavailable');
 
   if (selection?.kind === 'layer') {
     const layer = layers.find((l) => l.id === selection.id);
@@ -175,7 +177,7 @@ export function PropertiesPanel() {
       </div>
       <Section title="Construction"><ConstructionSummary /></Section>
       <Section title="Needs attention">
-        {issues.length === 0 ? <p className="text-[12.5px] ink-2">No open issues.</p> : issues.slice(0, 6).map((c) => (
+        {issues.length === 0 ? <p className="text-[12.5px] ink-2">No open issues.{no3D && ' This is about the case: the 3D preview is unavailable, your files are not affected.'}</p> : issues.slice(0, 6).map((c) => (
           <div key={c.id} className="flex items-start gap-2 text-[12.5px]"><span className="mt-1.5"><StatusDot status={c.status} /></span><span><b className="font-medium">{c.label}.</b> <span className="ink-2">{c.detail}</span></span></div>
         ))}
       </Section>

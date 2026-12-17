@@ -50,7 +50,7 @@ export async function patchDesign(page: Page, patch: Record<string, unknown>) {
 }
 
 export async function openCategory(page: Page, label: string) {
-  await page.locator('nav[aria-label="Customisation categories"]').getByRole('button', { name: label, exact: true }).first().click();
+  await page.locator('nav[aria-label="Customisation categories"]').getByRole('button', { name: label, exact: true }).filter({ visible: true }).first().click();
   await page.waitForTimeout(300);
 }
 

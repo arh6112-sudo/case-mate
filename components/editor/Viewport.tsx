@@ -1,5 +1,4 @@
 'use client';
-import dynamic from 'next/dynamic';
 import { useCallback } from 'react';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { categoryAvailable, categoryForLayer, useEditor } from '@/store/editor';
@@ -7,12 +6,13 @@ import type { Selection } from '@/types/design';
 import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { useCameraLayout } from '@/components/panels/cameraUi';
 import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
-import { load } from '@/services/load';
-
-const CaseScene = dynamic(() => load(() => import('./CaseScene')), { ssr: false });
+import { useViewer } from '@/store/viewer';
+import { SceneHost } from './SceneHost';
+import { ViewerNotice } from './ViewerNotice';
 
 /** Store-connected studio viewport. Fills its parent; `paused` stops rendering while it is hidden. */
-export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Parts panel (studio only) */ parts?: boolean } = {}) {
+export function Viewport({ paused, parts, onOpen2D }: { paused?: boolean; /** offer the Parts panel (studio only) */ parts?: boolean; /** way to the 2D editor when the 3D preview is unavailable */ onOpen2D?: () => void } = {}) {
+  const viewer = useViewer((s) => s.status);
   const cameraLayout = useCameraLayout();
   const design = useEditor((s) => s.design);
   const result = useEditor((s) => s.geometry);
@@ -49,7 +49,13 @@ export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Pa
     <div className="absolute inset-0">
       {/* soft stage glow behind the model so dark filaments never disappear into a dark page */}
       <div aria-hidden className="pointer-events-none absolute inset-0 [background:radial-gradient(ellipse_42%_48%_at_50%_48%,var(--stage-glow),transparent_70%)]" />
-      <CaseScene
+      <SceneHost
+        viewer={useViewer}
+        fallback={paused ? null : (
+          <div className="absolute inset-0 grid place-items-center p-3">
+            <div className="glass-strong w-full max-w-md rounded-[var(--radius-glass)]"><ViewerNotice onOpen2D={onOpen2D} /></div>
+          </div>
+        )}
         result={result}
         partsOverride={showCalibration ? calibration!.result!.parts : null}
         measurements={measurements}
@@ -74,6 +80,11 @@ export function Viewport({ paused, parts }: { paused?: boolean; /** offer the Pa
       <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2" aria-live="polite">
         {showCalibration && (
           <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">Calibration preview · {calibration!.result!.pieces.length} coupons</div>
+        )}
+        {viewer === 'lost' && (
+          <div data-testid="viewer-lost" className="glass mb-2 flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] ink-2">
+            <Loader2 size={13} className="shrink-0 animate-spin" /> The 3D preview was interrupted and is being restored. Your design is safe.
+          </div>
         )}
         {!showCalibration && status === 'working' && (
           <div className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] ink-2">

@@ -1,9 +1,9 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronsLeft, ChevronsRight, PanelRightOpen, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { BASIC_CATEGORIES, CATEGORY_FEATURE, readWorkspace, useEditor } from '@/store/editor';
+import { BASIC_CATEGORIES, CATEGORY_FEATURE, readWorkspace, useEditor, type WorkspaceView } from '@/store/editor';
 import { useRelease } from '@/store/release';
 import { isAvailable } from '@/engine/release/eligibility';
 import { PreviewBadge, ReleaseReview } from '@/components/release';
@@ -21,6 +21,9 @@ import { StatusBar } from '@/components/toolbar/StatusBar';
 import { CATEGORIES, CATEGORY_TITLE, CategoryPanel } from '@/components/panels/CategoryPanels';
 import { PropertiesPanel } from '@/components/panels/PropertiesPanel';
 import { Viewport } from './Viewport';
+import { ViewerNotice } from './ViewerNotice';
+import { ComponentsPanel } from '@/components/panels/ComponentsPanel';
+import { useViewer } from '@/store/viewer';
 import { load } from '@/services/load';
 
 // the 2D drawing workspace is only loaded when it is first shown
@@ -48,6 +51,18 @@ function useStored(key: string, initial: boolean) {
   return [v, set] as const;
 }
 
+/** Without a 3D preview the 2D editor opens by itself; once the preview works again, the view from before comes back. */
+function useViewerFallback() {
+  const status = useViewer((s) => s.status);
+  const back = useRef<WorkspaceView | null>(null);
+  useEffect(() => {
+    const { workspaceView, setWorkspaceView } = useEditor.getState();
+    if (status === 'unavailable' && workspaceView !== '2d') { back.current = workspaceView; setWorkspaceView('2d'); }
+    if (status === 'ready' && back.current) { if (workspaceView === '2d') setWorkspaceView(back.current); back.current = null; }
+  }, [status]);
+  return useCallback(() => { back.current ??= '3d'; useViewer.getState().retry(); }, []);
+}
+
 /**
  * The stage: one 3D viewport (never remounted, so camera and scene state survive switching) and, in 2D / split
  * view, the drawing workspace. In 3D view the canvas stays full-bleed behind the glass panels; in 2D / split the
@@ -57,6 +72,11 @@ function Stage({ insets, desktop, overlay }: { insets: { top: number; left: numb
   const mode = useEditor((s) => s.workspaceView);
   const ratio = useEditor((s) => s.splitRatio);
   const setRatio = useEditor((s) => s.setSplitRatio);
+  const setView = useEditor((s) => s.setWorkspaceView);
+  const retry = useViewerFallback();
+  const viewer = useViewer();
+  const no3D = viewer.status === 'unavailable';
+  const notice = mode === '2d' && viewer.noticeOpen && (no3D || viewer.retrying);
   const GAP = 8;
   const { top, left, right, bottom } = insets;
   const horizontal = desktop; // side by side on desktop, stacked on narrow screens
@@ -82,9 +102,9 @@ function Stage({ insets, desktop, overlay }: { insets: { top: number; left: numb
   return (
     <>
       <div className={cx(mode === '3d' ? 'absolute' : cx(box, 'glass'))} style={viewStyle} aria-hidden={mode === '2d'}>
-        <Viewport parts paused={mode === '2d'} />
+        <Viewport parts paused={mode === '2d'} onOpen2D={() => setView('2d')} />
         {/* 3D view controls: centred between the side panels (3D view) or inside the 3D pane (split view) */}
-        {overlay && mode !== '2d' && (
+        {overlay && mode !== '2d' && !no3D && (
           <div className="pointer-events-none absolute z-20 flex justify-center"
             style={mode === 'split' ? { left: 8, right: 8, bottom: 10 } : desktop ? { left: insets.left, right: insets.right, bottom: insets.bottom + 6 } : { left: 12, right: 12, bottom: insets.bottom - 18 }}>
             <div className="pointer-events-auto max-w-full">{overlay}</div>
@@ -92,8 +112,13 @@ function Stage({ insets, desktop, overlay }: { insets: { top: number; left: numb
         )}
       </div>
       {mode !== '3d' && (
-        <div className={cx(box, 'glass-strong')} style={drawingStyle}>
-          <DrawingWorkspace />
+        <div className="absolute flex flex-col gap-2" style={drawingStyle}>
+          {notice && <ViewerNotice onRetry={retry} onClose={() => viewer.setNoticeOpen(false)} className="glass-strong scroll-thin max-h-[45%] shrink-0 overflow-y-auto rounded-[var(--radius-glass)]" />}
+          <div className="glass-strong relative min-h-0 flex-1 overflow-hidden rounded-[var(--radius-glass)]">
+            <DrawingWorkspace />
+            {/* the parts are otherwise edited on top of the 3D view */}
+            {mode === '2d' && no3D && <ComponentsPanel flat />}
+          </div>
         </div>
       )}
       {mode === 'split' && (
@@ -156,6 +181,7 @@ export function StudioShell() {
   const [rightCollapsed, setRightCollapsed] = useStored('casestudio.rightCollapsed', false);
   const desktop = useIsDesktop();
   const workspaceView = useEditor((s) => s.workspaceView);
+  const no3D = useViewer((s) => s.status === 'unavailable');
   const setWorkspace = useEditor((s) => s.setWorkspace);
   useEffect(() => { setWorkspace(readWorkspace()); }, [setWorkspace]);
   useEffect(() => {
@@ -260,7 +286,7 @@ export function StudioShell() {
 
       {/* floating toolbar + status bar */}
       {/* pure 2D in focus mode: keep a way out of focus mode */}
-      {workspaceView === '2d' && focus && (
+      {(workspaceView === '2d' || no3D) && focus && (
         <div className="absolute bottom-3 right-3 z-20"><div className="glass rounded-full p-1"><IconButton label="Exit focus mode (F)" onClick={toggleFocus}><X size={16} /></IconButton></div></div>
       )}
       {!focus && <div className="absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 lg:block" style={{ width: 'min(860px, calc(100vw - 720px))', minWidth: 380 }}><StatusBar /></div>}

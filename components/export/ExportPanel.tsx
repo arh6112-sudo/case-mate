@@ -23,6 +23,7 @@ import { exportMultipart, multipartBlockers } from '@/services/multipartExport';
 import { useEditor } from '@/store/editor';
 import { useExports } from '@/store/exports';
 import { useRelease } from '@/store/release';
+import { useViewer, viewerProblem } from '@/store/viewer';
 
 const current = () => waitForCurrentGeometry();
 
@@ -50,6 +51,7 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
   const load = useEditor((s) => s.load);
   const stale = useEditor((s) => s.geometryRevision < s.designRevision || s.geometryStatus === 'working');
   const { busy, step } = useExports();
+  const no3D = useViewer((s) => viewerProblem(s.status));
   const [pending, setPending] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -92,7 +94,8 @@ export function ExportPanel({ compact }: { compact?: boolean }) {
       </button>
     );
   };
-  const info = (f: ExportInfo) => row(f.id, f.title, f.desc, !!f.manufacturing);
+  // the only download made from the 3D view; every other file comes from the geometry
+  const info = (f: ExportInfo) => row(f.id, f.title, f.desc, !!f.manufacturing, { reason: f.id === 'png' && no3D ? `${no3D} All other downloads work.` : null });
 
   const importButton = (
     <Section title="Import">

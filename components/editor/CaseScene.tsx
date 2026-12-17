@@ -46,6 +46,13 @@ export interface CaseSceneProps {
   cameraLayout?: CameraLayoutResult | null;
   /** stop the render loop (canvas hidden, e.g. pure 2D workspace); manual renders (PNG, thumbnails) still work */
   paused?: boolean;
+  /** rises when the browser restored the graphics context: what exists only on the graphics card is drawn again */
+  epoch?: number;
+  /** the renderer draws / could not be created / lost its graphics context / has it back */
+  onReady?: () => void;
+  onInitError?: (error: Error) => void;
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
 type Props = Omit<CaseSceneProps, 'view'> & { view: ViewState };
@@ -243,11 +250,12 @@ function layerSize(layer: Layer): [number, number] {
 }
 
 function ImageVisual({ layer, size }: { layer: ImageLayer; size: [number, number] }) {
+  const invalidate = useThree((s) => s.invalidate);
   const texture = useMemo(() => {
-    const t = new THREE.TextureLoader().load(layer.preview);
+    const t = new THREE.TextureLoader().load(layer.preview, () => invalidate());
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
-  }, [layer.preview]);
+  }, [layer.preview, invalidate]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={[0, 0, 0.02]}>
@@ -432,9 +440,9 @@ const lastCamera = { pos: null as THREE.Vector3 | null };
  * model) and are driven by elapsed time, so they always complete, even at low frame rates.
  */
 function CameraRig({ preset, initial, focus }: { preset?: { name: string; nonce: number } | null; initial: string; focus?: THREE.Vector3 }) {
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
-  const anim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromZoom: number; toZoom: number; t: number } | null>(null);
+  const anim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromZoom: number; toZoom: number; t: number; started?: boolean } | null>(null);
   useEffect(() => {
     // switching perspective <-> orthographic keeps the current viewpoint
     if (lastCamera.pos) camera.position.copy(lastCamera.pos);
@@ -463,7 +471,10 @@ function CameraRig({ preset, initial, focus }: { preset?: { name: string; nonce:
     lastCamera.pos = camera.position.clone();
     const a = anim.current;
     if (!a) return;
-    a.t = Math.min(1, a.t + Math.min(dt, 0.25) / 0.75);
+    // the first dt covers the time in which the still view was not drawn
+    a.t = Math.min(1, a.t + (a.started ? Math.min(dt, 0.25) : 0) / 0.75);
+    a.started = true;
+    invalidate();
     const e = 1 - Math.pow(1 - a.t, 3);
     const mix = (x: number, y: number) => x + (y - x) * e;
     const s = new THREE.Spherical(mix(a.from.radius, a.to.radius), mix(a.from.phi, a.to.phi), mix(a.from.theta, a.to.theta));
@@ -486,6 +497,33 @@ function Bridge() {
     registerRenderBridge({ gl, scene, camera });
     return () => registerRenderBridge(null);
   }, [gl, scene, camera]);
+  return null;
+}
+
+/**
+ * Reports what happens to the graphics context. three.js brings its own state back after a restored context; its listeners
+ * are older than these, so `onContextRestored` runs when it is ready again.
+ */
+function ContextGuard({ onReady, onContextLost, onContextRestored }: Pick<CaseSceneProps, 'onReady' | 'onContextLost' | 'onContextRestored'>) {
+  const gl = useThree((s) => s.gl);
+  const on = useRef({ onReady, onContextLost, onContextRestored });
+  useEffect(() => { on.current = { onReady, onContextLost, onContextRestored }; });
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (e: Event) => { e.preventDefault(); on.current.onContextLost?.(); }; // without preventDefault it never comes back
+    const restored = () => on.current.onContextRestored?.();
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
+    if (gl.getContext().isContextLost()) on.current.onContextLost?.(); else on.current.onReady?.();
+    return () => { canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', restored); };
+  }, [gl]);
+  return null;
+}
+
+/** The view is drawn on demand: every change of the scene asks for enough frames for the shadows (40) to settle. */
+function DrawAfterChange() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => { invalidate(60); });
   return null;
 }
 
@@ -564,7 +602,7 @@ function SceneContent(props: Props) {
 
   return (
     <>
-      <Studio preset={view.lighting} />
+      <Studio key={`studio-${props.epoch ?? 0}`} preset={view.lighting} />
       <Exposure value={view.exposure} clipping={planes.length > 0} />
       <ambientLight intensity={L.ambient} />
       {/* shadow camera sized to the scene in mm: three's default ±5 box shadowed only a 10 mm patch at the centre */}
@@ -590,8 +628,10 @@ function SceneContent(props: Props) {
       </group>
       <CameraRig preset={props.cameraPreset} initial={props.initialView ?? 'three-quarter'} focus={focus} />
       {view.grid && <Grid position={[0, floorY + 0.05, 0]} args={[400, 400]} cellSize={5} sectionSize={50} cellColor="#6b7280" sectionColor="#ff7a1a" cellThickness={0.6} sectionThickness={1} fadeDistance={700} infiniteGrid />}
-      {ready && <ContactShadows position={[0, floorY, 0]} opacity={0.38} scale={360} blur={2.6} far={120} resolution={512} frames={view.autoRotate ? Infinity : 40} />}
+      {ready && <ContactShadows key={`shadows-${props.epoch ?? 0}`} position={[0, floorY, 0]} opacity={0.38} scale={360} blur={2.6} far={120} resolution={512} frames={view.autoRotate ? Infinity : 40} />}
       {props.registerBridge && <Bridge />}
+      <ContextGuard onReady={props.onReady} onContextLost={props.onContextLost} onContextRestored={props.onContextRestored} />
+      <DrawAfterChange />
     </>
   );
 }
@@ -599,16 +639,31 @@ function SceneContent(props: Props) {
 export function CaseScene(input: CaseSceneProps) {
   const props: Props = { ...input, view: { ...DEFAULT_VIEW, showHelpers: false, ...input.view } as ViewState };
   const start = VIEW_PRESETS[props.initialView ?? 'three-quarter'];
+  const initError = useRef(props.onInitError);
+  useEffect(() => { initError.current = props.onInitError; });
+  // Canvas creates the renderer in a promise nobody waits for and tries again on every render, so an error thrown there is
+  // never seen by React. Here it is reported once, and the promise stays open until the owner removes this component.
+  const createRenderer = useMemo(() => {
+    const made = new WeakMap<object, THREE.WebGLRenderer | null>();
+    return (defaults: { canvas: unknown }): THREE.WebGLRenderer => {
+      const canvas = defaults.canvas as HTMLCanvasElement;
+      if (!made.has(canvas)) {
+        try { made.set(canvas, new THREE.WebGLRenderer({ ...defaults, canvas, antialias: true, preserveDrawingBuffer: true, alpha: true })); }
+        catch (e) { made.set(canvas, null); initError.current?.(e as Error); }
+      }
+      return made.get(canvas) ?? (new Promise(() => {}) as unknown as THREE.WebGLRenderer); // Canvas awaits the result
+    };
+  }, []);
   return (
     <Canvas
       // switching projection remounts the canvas; CameraRig restores the previous viewpoint
       key={props.view.ortho ? 'ortho' : 'persp'}
       shadows
-      frameloop={props.paused ? 'never' : 'always'}
+      frameloop={props.paused ? 'never' : props.view.autoRotate ? 'always' : 'demand'}
       dpr={[1, 2]}
       orthographic={props.view.ortho}
       camera={props.view.ortho ? { position: lastCamera.pos?.toArray() ?? start, zoom: 2.6, near: -2000, far: 5000 } : { position: lastCamera.pos?.toArray() ?? start, fov: 32, near: 1, far: 5000 }}
-      gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}
+      gl={createRenderer}
       onPointerMissed={() => props.onSelect?.(null)}
       style={{ touchAction: 'none' }}
     >

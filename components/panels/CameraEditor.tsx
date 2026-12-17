@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Combine, Focus, RotateCcw, Split } from 'lucide-react';
 import { useEditor } from '@/store/editor';
+import { useViewer, viewerProblem } from '@/store/viewer';
 import {  findMaterial, findPhone, findPrinter , phoneOf } from '@/data/registry';
 import { cameraFieldRange, combineGroups } from '@/engine/camera/layout';
 import type { CameraConflict, CameraLayoutResult, CameraOpening, CameraOpeningField, Vec2 } from '@/types/camera';
@@ -114,6 +115,7 @@ export function CameraOpeningEditor({ opening: o, layout }: { opening: CameraOpe
   const setValue = useEditor((s) => s.setValue);
   const select = useEditor((s) => s.select);
   const presetCamera = useEditor((s) => s.presetCamera);
+  const no3D = useViewer((s) => viewerProblem(s.status));
   const [error, setError] = useState<string | null>(null);
   const individual = design.camera?.adjust === 'individual';
   const componentId = componentIdOf(o);
@@ -155,7 +157,7 @@ export function CameraOpeningEditor({ opening: o, layout }: { opening: CameraOpe
           <h3 className="text-[14px] font-semibold">{openingLabel(o)}</h3>
           <p className="text-[11.5px] ink-3">{o.shape === 'circle' ? 'Round opening' : o.shape === 'polygon' ? 'Shaped opening' : o.shape === 'pill' ? 'Pill opening' : 'Rounded-rectangle opening'} · {o.componentIds.length} component{o.componentIds.length === 1 ? '' : 's'}</p>
         </div>
-        <Button size="sm" variant="soft" onClick={() => presetCamera('camera-detail')} title="Frame the camera region closely (orthographic back view works best)"><Focus size={13} />Zoom</Button>
+        <Button size="sm" variant="soft" disabled={!!no3D} onClick={() => presetCamera('camera-detail')} title={no3D ?? 'Frame the camera region closely (orthographic back view works best)'}><Focus size={13} />Zoom</Button>
       </div>
 
       <div className="field grid grid-cols-2 gap-x-3 gap-y-1 rounded-2xl p-3 text-[11.5px]">

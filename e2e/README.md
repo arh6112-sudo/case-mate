@@ -11,6 +11,7 @@ All commands run from the repository root with Node on the PATH (`export PATH="/
 | Live audit | `E2E_LIVE=1 node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=live -g audit` | Same audit against the deployed site (`E2E_LIVE_URL` to override). |
 | Feature e2e | `node node_modules/@playwright/test/cli.js test -c e2e/playwright.config.ts --project=local -g "workspace|camera editing"` | 2D viewer, dimension editing, sync, drawing exports and camera editing. Written against the test ids in `docs/CONTRACT.md`. |
 | Preview | `E2E_RELEASE=preview … -c e2e/playwright.config.ts --project=local preview.spec exports.spec` | The public preview, and every download saved to disk, opened and checked. |
+| WebGL | `E2E_RELEASE=preview … --project=local webgl.spec` (other browsers: `-c e2e/browsers.config.ts --project=firefox`) | Studio without a 3D preview, failed renderer, lost and restored graphics context, same files with and without WebGL. See docs/WEBGL.md. |
 | Accounts | `E2E_RELEASE=accounts … --project=local accounts.spec` | Sign-up, sign-in, reset, saving, offline, conflicts, copying, isolation. Needs a build with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4399 NEXT_PUBLIC_SUPABASE_ANON_KEY=anon`; `e2e/supabase-stub.mjs` starts by itself. |
 
 Build first: `node node_modules/next/dist/bin/next build`. Set `E2E_PORT` to use another port, and `E2E_NO_SERVER=1` to reuse a server you started yourself.
