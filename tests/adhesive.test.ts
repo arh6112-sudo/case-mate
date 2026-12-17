@@ -11,6 +11,7 @@ const design = (phoneId: string, materialId: string, ring?: string) => createDef
 const CASES: [string, string, string | undefined, boolean][] = [
   ['apple-iphone-15', 'pla', undefined, true], ['apple-iphone-15', 'petg', 'pla', true], ['apple-iphone-15', 'asa', 'tpu-95a', true], // camera next to the edge, hard body
   ['apple-iphone-15', 'tpu-95a', undefined, false], ['apple-iphone-15', 'tpu-95a', 'pla', false], // snaps into the soft body
+  ['samsung-galaxy-s26-plus', 'petg', undefined, false], ['samsung-galaxy-s26-plus', 'pa', undefined, true], ['apple-iphone-12', 'pla', undefined, false], ['apple-iphone-12', 'pa', undefined, true], // known limit: nylon needs more clearance, so the flange no longer fits (docs/RING-JOINTS.md)
   ['samsung-galaxy-s26-ultra', 'pla', undefined, false], ['samsung-galaxy-s25-ultra', 'petg', undefined, false], // pushed in from inside
 ];
 describe('glue notice', () => {

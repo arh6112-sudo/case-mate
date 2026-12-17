@@ -4,6 +4,7 @@
  * changing or deleting one there never changes a design.
  */
 import { phoneOf } from '@/data/registry';
+import { fitLensArea } from '@/engine/customPhone';
 import { validatePhoneProfile } from '@/engine/validation/phoneProfile';
 import { phoneProfileSchema, type PhoneProfile } from '@/types/profiles';
 import { useDrawing } from './drawing';
@@ -51,7 +52,7 @@ export function editPhone(fn: (p: PhoneProfile) => PhoneProfile, key?: string): 
   const st = useEditor.getState();
   const cur = st.design.phone;
   if (!cur || cur.id !== st.design.phoneId) return 'This design does not use a custom phone.';
-  const next = fn(structuredClone(cur));
+  const next = fitLensArea(fn(structuredClone(cur)));
   const before = new Set(validatePhoneProfile(cur).errors);
   const check = validatePhoneProfile(next);
   const fresh = check.errors.find((e) => !before.has(e));

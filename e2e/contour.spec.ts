@@ -58,6 +58,7 @@ test('glue: said in the parts panel and in the export window, only when the case
     // known limit, docs/RING-JOINTS.md; neither phone is in the public list yet
     ...(INTERNAL ? [['samsung-galaxy-s26-plus', 'petg', false], ['samsung-galaxy-s26-plus', 'pa', true], ['apple-iphone-12', 'pa', true]] as const : [])] as const) {
     await patchDesign(page, { phoneId, materialId, assembly: PARTS });
+    await openCategory(page, 'Material'); // the export window of the round before shows the same notice
     await page.getByRole('button', { name: /^\d+ parts$/ }).first().click();
     await expect(page.getByRole('dialog', { name: 'Parts of the case' })).toBeVisible();
     await expect(note).toHaveCount(needed ? 1 : 0);

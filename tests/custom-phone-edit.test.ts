@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { generate, getWasm } from '@/engine/pipeline';
 import { generateDimensions } from '@/engine/drawing/dimensions';
 import { planDimensionEdit } from '@/engine/drawing/edit';
+import { exportBlockers } from '@/engine/validation/exportBlockers';
 import { resizeBody } from '@/engine/customPhone';
 import { findMaterial, phoneOf } from '@/data/registry';
 import { createDefaultDesign } from '@/data/defaults';
@@ -42,6 +43,37 @@ describe('2D drawing of a custom phone', () => {
       const after = dimsOf(useEditor.getState().design).find((d) => d.id === dim.id)!;
       expect(after.value, dim.id).toBeCloseTo(want, 1);
       expect(dimensionLock(plan.path, BASELINE, useEditor.getState().design), dim.id).toBeNull();
+    }
+  });
+
+  it('without an island a lens can go anywhere on the back, typed or dragged, and the case follows', () => {
+    fresh();
+    expect(editPhone((p) => ({ ...p, camera: { ...p.camera, layout: 'rings' } }))).toBeNull();
+    const move = (i: number, u: number, v: number) => editPhone((p) => ({ ...p, camera: { ...p.camera, lenses: p.camera.lenses!.map((l, j) => (j === i ? { ...l, u, v } : l)) } }));
+    expect(move(0, 20, 60)).toBeNull();
+    expect(useEditor.getState().setValue('phone.camera.lenses.1.v', -20)).toEqual({ ok: true });
+    const d = useEditor.getState().design, c = d.phone!.camera;
+    for (const l of c.lenses!) { expect(Math.abs(l.u - c.u) + l.d / 2).toBeLessThanOrEqual(c.width / 2 + 0.01); expect(Math.abs(l.v - c.v) + l.d / 2).toBeLessThanOrEqual(c.height / 2 + 0.01); }
+    expect(exportBlockers(run(d))).toEqual([]);
+    expect(move(0, 45, 60)).toMatch(/back|edge|body/i); // past the phone is still refused
+    expect(useEditor.getState().design.phone).toEqual(d.phone);
+    // a raised island keeps its size: there the message is right
+    fresh();
+    expect(move(0, 20, 60)).toMatch(/outside the camera island/);
+  });
+
+  it('also with several islands, ovals and turned parts', () => {
+    fresh();
+    expect(editPhone((p) => ({ ...p, extraIslands: [{ u: 18, v: 52, width: 15, height: 30, cornerRadius: 5, rotation: -10, bump: 2, lenses: [{ id: 'lens-3', u: 18, v: 52, d: 10, w: 7, h: 10, shape: 'ellipse', rotation: 30 }] }], backFeatures: [{ id: 'flash-1', kind: 'flash', u: 16, v: 25, d: 10, w: 10, h: 4, shape: 'pill', rotation: 40 }] }))).toBeNull();
+    const start = useEditor.getState().design;
+    const list = dimsOf(start).filter((d) => d.role === 'driving' && /extraIslands|backFeatures/.test(d.binding!.path));
+    expect(list.length).toBe(12);
+    for (const dim of list) {
+      useEditor.getState().load(start);
+      const plan = planDimensionEdit(useEditor.getState().design, dim, dim.value + 0.2);
+      if (!plan.ok) throw new Error(`${dim.id}: ${plan.error}`);
+      expect(useEditor.getState().setValue(plan.path, plan.value), dim.id).toEqual({ ok: true });
+      expect(dimsOf(useEditor.getState().design).find((d) => d.id === dim.id)!.value, dim.id).toBeCloseTo(dim.value + 0.2, 1);
     }
   });
 

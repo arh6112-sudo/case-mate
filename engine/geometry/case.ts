@@ -6,7 +6,7 @@ import { ARM, notchPosition } from './springArms';
 import { buttonOpening, portOpening } from './openings';
 import type { CS, M, Wasm } from './manifold';
 import { box, mapCorners, prism, roundedSlab, rrect, rrectCorners, sideSlotX, sideSlotY, QUALITY, type Quality, type Vec2 } from './shapes';
-import { CONTOUR_GROW, layoutExtras, resolveCameraLayoutForDims } from '@/engine/camera/layout';
+import { CONTOUR_GROW, layoutExtras, resolveCameraLayoutForDims, hwPoly, isFurtherIsland } from '@/engine/camera/layout';
 import { cameraTop, lensLayout } from './camera';
 import { circlePoly, insetConvex, offsetConvex, rrectPoly, signedDistConvex } from '@/engine/camera/geom2d';
 import type { CameraLayoutResult } from '@/types/camera';
@@ -269,8 +269,9 @@ export function buildCase(
     const g = Math.min(p.cameraClearance, 0.6);
     const pocketPolys = cam.layout === 'rings'
       ? layout.components.filter((m) => m.kind === 'lens' && !(phone.backFeatures ?? []).some((f) => f.kind === 'lens' && f.u === m.center[0] && f.v === m.center[1]))
-        .map((l) => circlePoly(l.center[0], l.center[1], l.width / 2 + g + camProt))
-      : [rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
+        .filter((l) => !l.moduleId || l.moduleId === 'module')
+        .map((l) => (l.shape === 'circle' ? circlePoly(l.center[0], l.center[1], l.width / 2 + g + camProt) : hwPoly(l, g + camProt)))
+      : [cam.shape === 'ellipse' || cam.rotation ? hwPoly(layout.components.find((x) => x.id === 'module')!, g) : rrectPoly(cam.u, cam.v, cam.width + 2 * g, cam.height + 2 * g, cam.cornerRadius + g, 0)];
     pocketOutlines = pocketPolys;
     const pocket = unionCS(pocketPolys.map(csOf));
     islandPocket = pocket;
@@ -564,16 +565,19 @@ export function buildCase(
     intended.push({ id: 'camera-ring', label: 'Camera surround', openings: layout.openings.filter((o) => signedDistConvex(o.center, lx.plate!.outline) < 0), top: -B - cameraLipHeight, base: plateBase() });
     intendPocketWall();
   }
+  let ringsDone: CS = emptyCS(wasm);
   for (const o of layout.openings) {
     if (!o.surround || o.surround.height <= 0.05 || assembly?.replaced.has(o.id)) continue;
+    const further = isFurtherIsland(o.id);
     // the ring is a constant width around the opening as it is cut (layout.ts); it reaches 0.5 mm into the hole, whose cutter trims it
     const inner = csOf(insetConvex(o.outline, 0.5));
-    const ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
+    let ringCS = csOf(o.surround.outline).subtract(inner).simplify(0.01);
+    if (phone.extraIslands?.length) { ringCS = ringCS.subtract(ringsDone.offset(0.011, 'Round', 2, q.circle)); ringsDone = ringsDone.add(ringCS); } // contours of neighbouring islands share no volume
     if (ringCS.isEmpty()) continue;
-    const z0 = separateLenses ? -B - cameraLipHeight - o.surround.height : -B - o.surround.height;
-    const zt = separateLenses ? -B - cameraLipHeight : -B;
+    const z0 = separateLenses && !further ? -B - cameraLipHeight - o.surround.height : -B - o.surround.height;
+    const zt = separateLenses && !further ? -B - cameraLipHeight : -B;
     const solo = o.kind !== 'module' && o.kind !== 'combined';
-    positives.push({ id: o.kind === 'module' ? 'camera-ring' : `camera-ring-${o.id.replace(/^cam:/, '')}`, role: 'accent', region: 'camera',
+    positives.push({ id: o.kind === 'module' && !further ? 'camera-ring' : `camera-ring-${o.id.replace(/^cam:/, '')}`, role: 'accent', region: 'camera',
       label: solo ? 'Lens ring' : 'Camera lip', color: camColor, exact: prism(ringCS, z0, zt), overlap: prism(ringCS, z0, zt + 0.4) });
     intended.push({ id: o.id, label: solo ? `${lx.labels?.[o.id] ?? o.id} ring` : 'Camera lip', openings: [o], top: z0, base: zt });
   }
@@ -756,7 +760,10 @@ export function buildCase(
   // camera island plateau + individual lens rings reaching the full bump height (visual)
   const rings = cam.layout === 'rings';
   const plateau = rings ? 0 : cam.plateau ?? (cam.bump > 1 ? cam.bump - 0.6 : cam.bump);
-  const bump = cam.bump > 0.05
+  const shaped = !!phone.extraIslands?.length || !!cam.shape || !!cam.rotation || [...(cam.lenses ?? [])].some((l) => l.shape && l.shape !== 'circle');
+  const bump = shaped
+    ? wasm.Manifold.union(layout.components.filter((x) => (x.kind === 'module' || x.kind === 'lens') && x.protrusion > 0.05).map((x) => prism(csOf(hwPoly(x)), -x.protrusion, x.kind === 'lens' ? -0.011 : 0.01)))
+    : cam.bump > 0.05
     ? wasm.Manifold.union([
       ...(plateau > 0.01 ? [prism(rrect(wasm, cam.width, cam.height, cam.cornerRadius, q, -cam.u, cam.v), -plateau, 0.01)] : []),
       ...lensLayout(cam).map((l) => prism(wasm.CrossSection.circle(l.d / 2, q.circle).translate([-l.u, l.v]), -cam.bump, plateau > 0.01 ? -plateau + 0.01 : 0.01)),
@@ -785,7 +792,7 @@ export function buildCase(
     if (ac.height <= 0.05) continue;
     const ids = new Set(ac.openingIds);
     // a secondary contour stands up around its lenses only; next to a flash or sensor in the same part it stays flush
-    const own = layout.openings.filter((o) => ids.has(o.id) && (ac.type !== 'secondary-contour' || o.kind === 'lens' || o.kind === 'combined'));
+    const own = layout.openings.filter((o) => ids.has(o.id) && (ac.type !== 'secondary-contour' || o.kind === 'lens' || o.kind === 'combined' || o.kind === 'module'));
     const bb = ac.m.boundingBox();
     const plate = separateLenses && ac.type !== 'secondary-contour';
     if (own.length) intended.push({ id: ac.id, label: ac.name, openings: own, top: bb.min[2], base: plate ? plateBase() : -B, part: true, back: B });

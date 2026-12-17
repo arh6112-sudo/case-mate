@@ -14,6 +14,7 @@ import type { EngineResult, FeatureBox } from '@/types/engine';
 import type { CameraLayoutResult, CameraOpening, CameraOpeningField, ValueRange, Vec2 } from '@/types/camera';
 import type { DimCategory, DimensionDef, DimensionBinding, Vec3, ViewId } from '@/types/drawing';
 import { resolveConstruction } from '@/engine/geometry/construction';
+import { islandsOf } from '@/engine/customPhone';
 import { cameraFieldRange, resolveCameraLayout } from '@/engine/camera/layout';
 import { polygonDistance } from './geom2d';
 import { buttonLengthRange, buttonOpening, heightRange, maxButtonHeight, maxPortHeight, portLengthRange, portOpening, DEFAULT_ROOM, MAX_ROOM, type OpeningRange } from '@/engine/geometry/openings';
@@ -112,19 +113,27 @@ export function generateDimensions(ctx: DimContext): DimensionDef[] {
       const r = D.corners[k], cx = sx * (W / 2 - r), cy = sy * (H / 2 - r);
       ph({ id: `phone:corner-${k}`, kind: 'radius', label: `Phone corner, ${name}`, value: r, a: [cx, cy, z], b: [cx + sx * r * Math.SQRT1_2, cy + sy * r * Math.SQRT1_2, z], views: ['front'] }, `phone.body.corners.${k}`, [0.5, Math.min(W, H) / 2]);
     }
-    const c = own.camera;
-    if (c.layout !== 'rings') {
-      ph({ id: 'phone:island-width', label: 'Camera island width', value: c.width, a: bf([c.u - c.width / 2, c.v - c.height / 2], zb), b: bf([c.u + c.width / 2, c.v - c.height / 2], zb), views: ['back'] }, 'phone.camera.width', [2, W]);
-      ph({ id: 'phone:island-height', label: 'Camera island height', value: c.height, a: bf([c.u + c.width / 2, c.v - c.height / 2], zb), b: bf([c.u + c.width / 2, c.v + c.height / 2], zb), views: ['back'] }, 'phone.camera.height', [2, H]);
-      ph({ id: 'phone:island-x', label: 'Camera island from left phone edge', value: c.u + W / 2, a: bf([-W / 2, c.v], zb), b: bf([c.u, c.v], zb), views: ['back'] }, 'phone.camera.u', [-W / 2, W / 2], 1, W / 2);
-      ph({ id: 'phone:island-y', label: 'Camera island from top phone edge', value: H / 2 - c.v, a: bf([c.u, H / 2], zb), b: bf([c.u, c.v], zb), views: ['back'] }, 'phone.camera.v', [-H / 2, H / 2], -1, H / 2);
-    }
-    const part = (path: string, name: string, q: { u: number; v: number; d: number }) => {
-      ph({ id: `${path}:d`, kind: 'diameter', label: name, value: q.d, a: bf([q.u - q.d / 2, q.v], zb), b: bf([q.u + q.d / 2, q.v], zb), views: ['back'] }, `${path}.d`, [0.5, 40]);
-      ph({ id: `${path}:x`, label: `${name} from left phone edge`, value: q.u + W / 2, a: bf([-W / 2, q.v], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.u`, [-W / 2, W / 2], 1, W / 2);
-      ph({ id: `${path}:y`, label: `${name} from top phone edge`, value: H / 2 - q.v, a: bf([q.u, H / 2], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.v`, [-H / 2, H / 2], -1, H / 2);
+    const at = (id: string, name: string, path: string, q: { u: number; v: number }) => {
+      ph({ id: `${id}x`, label: `${name} from left phone edge`, value: q.u + W / 2, a: bf([-W / 2, q.v], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.u`, [-W / 2, W / 2], 1, W / 2);
+      ph({ id: `${id}y`, label: `${name} from top phone edge`, value: H / 2 - q.v, a: bf([q.u, H / 2], zb), b: bf([q.u, q.v], zb), views: ['back'] }, `${path}.v`, [-H / 2, H / 2], -1, H / 2);
     };
-    (c.lenses ?? []).forEach((l, i) => part(`phone.camera.lenses.${i}`, `Lens ${i + 1}`, l));
+    /** width and height along the sides of the part, also when it is turned */
+    const box = (id: string, name: string, path: string, q: { u: number; v: number; rotation?: number }, w: number, h: number, keys: [string, string]) => {
+      const r = ((q.rotation ?? 0) * Math.PI) / 180, pt = (x: number, y: number): Vec3 => bf([q.u + x * Math.cos(r) - y * Math.sin(r), q.v + x * Math.sin(r) + y * Math.cos(r)], zb);
+      ph({ id: `${id}width`, label: `${name} width`, value: w, a: pt(-w / 2, -h / 2), b: pt(w / 2, -h / 2), views: ['back'] }, `${path}.${keys[0]}`, [1, W]);
+      ph({ id: `${id}height`, label: `${name} height`, value: h, a: pt(w / 2, -h / 2), b: pt(w / 2, h / 2), views: ['back'] }, `${path}.${keys[1]}`, [1, H]);
+    };
+    const part = (path: string, name: string, q: { u: number; v: number; d: number; shape?: string; w?: number; h?: number; rotation?: number }) => {
+      if (q.shape && q.shape !== 'circle') box(`${path}:`, name, path, q, q.w ?? q.d, q.h ?? q.d, ['w', 'h']);
+      else ph({ id: `${path}:d`, kind: 'diameter', label: name, value: q.d, a: bf([q.u - q.d / 2, q.v], zb), b: bf([q.u + q.d / 2, q.v], zb), views: ['back'] }, `${path}.d`, [0.5, 40]);
+      at(`${path}:`, name, path, q);
+    };
+    let lens = 0;
+    islandsOf(own).forEach((c, i) => {
+      const path = i ? `phone.extraIslands.${i - 1}` : 'phone.camera', name = own.extraIslands?.length ? `Camera island ${i + 1}` : 'Camera island', id = i ? `phone:island-${i + 1}-` : 'phone:island-';
+      if (i || c.layout !== 'rings') { box(id, name, path, c, c.width, c.height, ['width', 'height']); at(id, name, path, c); }
+      (c.lenses ?? []).forEach((l, j) => part(`${path}.lenses.${j}`, `Lens ${++lens}`, l));
+    });
     (own.backFeatures ?? []).forEach((q, i) => part(`phone.backFeatures.${i}`, `${q.kind[0].toUpperCase()}${q.kind.slice(1)}`, q));
   }
 

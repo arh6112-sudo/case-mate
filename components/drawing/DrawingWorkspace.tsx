@@ -204,7 +204,7 @@ export function DrawingWorkspace() {
           editingDim={editing?.pd.dim.id ?? null} measure={d.measure} measurements={d.measurements}
           onPickFeature={(id) => { setEditing(null); setInfo(null); select(id ? { kind: 'feature', id } : null); }}
           onDimClick={onDimClick} labelOffsets={d.labelOffsets} onLabelDrag={(k, o) => d.setLabelOffset(k, o)} onMeasure={d.addMeasurement}
-          overlay={handles.length && shownCtx ? (o) => <PhoneHandles {...o} phone={shownCtx.phone} handles={handles} views={doc.views} color={theme.accent} paper={theme.paper} disabled={stale} onEdit={dragPhone} /> : undefined} />
+          overlay={handles.length && shownCtx ? (o) => <PhoneHandles {...o} phone={shownCtx.phone} handles={handles} rebuild={(p) => phoneHandles(p, resolveConstruction({ ...shownCtx.design, phone: p }, p, shownCtx.material).dims)} views={doc.views} color={theme.accent} paper={theme.paper} disabled={stale} onEdit={dragPhone} /> : undefined} />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center" style={{ background: theme.paper }}>
           <div className="flex items-center gap-2 text-[13px] ink-3"><Loader2 size={15} className="animate-spin" /> {projError ? `Drawing failed: ${projError}` : 'Projecting manufacturing geometry…'}</div>

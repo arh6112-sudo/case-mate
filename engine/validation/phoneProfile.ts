@@ -5,6 +5,8 @@
  */
 import { phoneProfileSchema, type PhoneProfile } from '@/types/profiles';
 import { lensLayout } from '@/engine/geometry/camera';
+import { cameraComponents, componentLabel, hwPoly } from '@/engine/camera/layout';
+import { bounds, containsConvex, separation } from '@/engine/camera/geom2d';
 import { magnetRecessRadii } from './magnetGuide';
 
 export interface ProfileIssues { errors: string[]; warnings: string[] }
@@ -37,24 +39,15 @@ export function validatePhoneProfile(raw: unknown): ProfileIssues & { profile: P
   if (fe + be > T - 0.2) errors.push(`Front edge (${fe} mm) and back edge (${be} mm) together must leave at least 0.2 mm of straight side on a ${T} mm thick phone.`);
   if ((b0.sideCurve ?? 0) > (T - fe - be) / 2 + 1) warnings.push('The side curvature is large compared with the straight part of the side; check the measurement.');
   if ((b0.screenCurve ?? 0) > 0) warnings.push('Curved screen: the retaining lip holds on the curved glass. Print a lip test piece before a whole case.');
-  for (const [i, x] of (p.extraIslands ?? []).entries()) {
-    if (Math.abs(x.u) + x.width / 2 > W / 2 + 0.01 || Math.abs(x.v) + x.height / 2 > H / 2 + 0.01) errors.push(`Camera island ${i + 2} extends beyond the phone body.`);
-    if (x.cornerRadius > Math.min(x.width, x.height) / 2) errors.push(`The corner radius of camera island ${i + 2} is larger than half its size.`);
-    const all = [p.camera, ...(p.extraIslands ?? [])];
-    for (const [j, y] of all.entries()) {
-      if (j >= i + 1) break;
-      const gx = Math.abs(x.u - y.u) - (x.width + y.width) / 2, gy = Math.abs(x.v - y.v) - (x.height + y.height) / 2;
-      if (gx < MIN_HARDWARE_GAP && gy < MIN_HARDWARE_GAP) errors.push(`Camera island ${i + 2} overlaps or touches camera island ${j + 1}; keep at least ${MIN_HARDWARE_GAP} mm between them or make them one island.`);
-    }
-  }
 
   const c = p.camera;
   // islands may run to the edge (contour-cut housings, full-width camera bars) but not past it
-  if (Math.abs(c.u) + c.width / 2 > W / 2 + 0.01 || Math.abs(c.v) + c.height / 2 > H / 2 + 0.01) errors.push('The camera island extends beyond the phone body. Check its position (centre, measured from the middle of the back) and size.');
+  const shaped = usesShapes(p);
+  if (!shaped && (Math.abs(c.u) + c.width / 2 > W / 2 + 0.01 || Math.abs(c.v) + c.height / 2 > H / 2 + 0.01)) errors.push('The camera island extends beyond the phone body. Check its position (centre, measured from the middle of the back) and size.');
   if (c.cornerRadius > Math.min(c.width, c.height) / 2) errors.push('Camera corner radius is larger than half the island size.');
   if (c.bump > 6) warnings.push(`A ${c.bump} mm camera bump is very large; measure from the flat back to the highest lens ring.`);
-  for (const [i, l] of lensLayout(c).entries()) {
-    if (Math.abs(l.u - c.u) + l.d / 2 > c.width / 2 + 0.01 || Math.abs(l.v - c.v) + l.d / 2 > c.height / 2 + 0.01) errors.push(`Lens ${i + 1} lies outside the camera island.`);
+  if (!shaped) for (const [i, l] of lensLayout(c).entries()) {
+    if (Math.abs(l.u - c.u) + l.d / 2 > c.width / 2 + 0.01 || Math.abs(l.v - c.v) + l.d / 2 > c.height / 2 + 0.01) errors.push(`Lens ${i + 1} lies outside the ${c.layout === 'rings' ? 'phone back' : 'camera island'}.`);
   }
   for (const f of p.backFeatures ?? []) {
     if (Math.abs(f.u) > W / 2 || Math.abs(f.v) > H / 2) errors.push(`The ${f.kind} opening lies outside the phone back.`);
@@ -155,6 +148,7 @@ function sdRRect(x: number, y: number, cx: number, cy: number, w: number, h: num
  * edge). These are DATA errors: no case setting can fix them, so the profile has to be corrected.
  */
 export function hardwareErrors(p: PhoneProfile): string[] {
+  if (usesShapes(p)) return shapeErrors(p);
   const errors: string[] = [];
   const parts = hardwareParts(p);
   const { width: W, height: H, cornerRadius: R, edgeRadius: e } = p.body;
@@ -184,6 +178,42 @@ export function hardwareErrors(p: PhoneProfile): string[] {
       const outside = s - a.d / 2 >= MIN_HARDWARE_GAP - 1e-6;
       if (a.kind === 'lens' && !outside) errors.push(`${a.id} is listed as an outside lens but overlaps the camera island.`);
       else if (!inside && !outside) errors.push(`${a.id} straddles the edge of the camera island; place it on the island or ≥ ${MIN_HARDWARE_GAP} mm beside it.`);
+    }
+  }
+  return errors;
+}
+
+/** Further islands, or an outline other than circles and upright rounded rectangles: judged by the real outlines. */
+export const usesShapes = (p: PhoneProfile) => !!p.extraIslands?.length || !!p.camera.shape || !!p.camera.rotation
+  || [...(p.camera.lenses ?? []), ...(p.backFeatures ?? [])].some((x) => x.shape && x.shape !== 'circle');
+
+/**
+ * The same rules as hardwareErrors() for any outline, rotation and number of islands: nothing overlaps or touches, everything is
+ * on the back, lenses are on their island, and loose parts are on an island or clearly beside it.
+ */
+function shapeErrors(p: PhoneProfile): string[] {
+  const errors: string[] = [];
+  const { width: W, height: H, edgeRadius: e } = p.body;
+  const parts = cameraComponents(p).map((c) => ({ c, poly: hwPoly(c), name: c.kind === 'module' ? `Camera island ${c.id === 'module' ? 1 : c.id.slice(7)}` : componentLabel(c) }));
+  const islands = parts.filter((x) => x.c.kind === 'module'), small = parts.filter((x) => x.c.kind !== 'module');
+  for (const [i, x] of [p.camera, ...(p.extraIslands ?? [])].entries()) if (!x.shape && x.cornerRadius > Math.min(x.width, x.height) / 2 + 1e-6) errors.push(`The corner radius of camera island ${i + 1} is larger than half its size.`);
+  const ids = new Set<string>();
+  for (const x of small) { if (ids.has(x.c.id)) errors.push(`Camera component id "${x.c.id}" is used twice.`); ids.add(x.c.id); }
+  const apart = (a: (typeof parts)[number], b: (typeof parts)[number]) => {
+    const { gap } = separation(a.poly, b.poly);
+    if (gap < MIN_HARDWARE_GAP - 1e-6) errors.push(`${a.name} and ${b.name} ${gap < 0 ? 'overlap' : `are only ${gap.toFixed(2)} mm apart`}; keep at least ${MIN_HARDWARE_GAP} mm between them.`);
+  };
+  islands.forEach((a, i) => islands.slice(i + 1).forEach((b) => apart(a, b)));
+  small.forEach((a, i) => small.slice(i + 1).forEach((b) => apart(a, b)));
+  const edge = Math.max(0.5, e * 0.5);
+  for (const x of islands) { const b = bounds(x.poly); if (b.x0 < -W / 2 - 0.01 || b.x1 > W / 2 + 0.01 || b.y0 < -H / 2 - 0.01 || b.y1 > H / 2 + 0.01) errors.push(`${x.name} extends beyond the phone body.`); }
+  for (const x of small) {
+    const b = bounds(x.poly);
+    if (b.x0 < -W / 2 + edge || b.x1 > W / 2 - edge || b.y0 < -H / 2 + edge || b.y1 > H / 2 - edge) errors.push(`${x.name} runs off the flat back (keep at least ${edge.toFixed(1)} mm from the edge of the phone).`);
+    if (x.c.moduleId) { const m = islands.find((q) => q.c.id === x.c.moduleId)!; if (!containsConvex(m.poly, x.poly, 0.02)) errors.push(`${x.name} lies outside ${m.name.toLowerCase()}.`); continue; }
+    for (const m of islands) {
+      if (containsConvex(m.poly, x.poly, 0.02)) { if (x.c.kind === 'lens') errors.push(`${x.name} is listed as a lens beside the islands but lies on ${m.name.toLowerCase()}.`); continue; }
+      if (separation(m.poly, x.poly).gap < MIN_HARDWARE_GAP - 1e-6) errors.push(`${x.name} straddles the edge of ${m.name.toLowerCase()}; place it on the island or at least ${MIN_HARDWARE_GAP} mm beside it.`);
     }
   }
   return errors;

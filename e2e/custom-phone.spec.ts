@@ -287,3 +287,55 @@ test('custom phone: dragging works with a finger, survives a reload and is in th
   expect(errs).toEqual([]);
   await ctx.close();
 });
+
+test('custom phone: a second island, an oval one, a turned one; dragged, saved, separate parts and files', async ({ page }) => {
+  const d = monitor(page);
+  await openStudio(page);
+  await page.getByTestId('create-custom-phone').click();
+  await page.getByTestId('add-island').click();
+  await expect.poll(async () => (await design(page)).phone.extraIslands?.length).toBe(1);
+  await page.getByTestId('island-2-shape').selectOption({ label: 'Ellipse' });
+  await set(page, 'island-2-height', '16');
+  await set(page, 'island-2-turn', '25');
+  await set(page, 'island-turn', '-8');
+  await page.getByTestId('part-0-shape').selectOption({ label: 'Ellipse' });
+  await set(page, 'part-0-h', '9');
+  await waitGeometry(page);
+  let s = await design(page);
+  expect(s.phone.extraIslands[0]).toMatchObject({ shape: 'ellipse', height: 16, rotation: 25 });
+  expect(s.phone.camera.rotation).toBe(-8);
+  expect(s.phone.camera.lenses[0]).toMatchObject({ shape: 'ellipse', h: 9 });
+  await expect(page.getByText('Geometry valid').first()).toBeVisible();
+  await shot(page, 'islands-3d');
+  // onto the first island: refused, nothing changes
+  const kept = JSON.stringify(s.phone);
+  await set(page, 'island-2-x', '22');
+  await expect(page.getByTestId('custom-phone-panel').getByRole('alert').first()).toContainText(/overlap|apart/);
+  expect(JSON.stringify((await design(page)).phone)).toBe(kept);
+  await page.getByTestId('island-2-x').press('Escape');
+  await page.getByTestId('workspace-view-2d').click();
+  const ws = page.getByTestId('drawing-workspace');
+  await expect(ws).toHaveAttribute('data-stale', 'false', { timeout: 60_000 });
+  const h = (await page.getByTestId('handle-island-2').first().boundingBox())!;
+  await page.mouse.move(h.x + h.width * 0.15 + 2, h.y + h.height / 2); // beside its lens
+  await page.mouse.down(); await page.mouse.move(h.x + h.width * 0.15 + 2, h.y + h.height / 2 + 8, { steps: 5 }); await page.mouse.up();
+  await expect.poll(async () => (await design(page)).phone.extraIslands[0].v).toBeLessThan(s.phone.extraIslands[0].v);
+  const now = (await design(page)).phone.extraIslands[0];
+  expect(now.lenses[0].v - now.v).toBeCloseTo(s.phone.extraIslands[0].lenses[0].v - s.phone.extraIslands[0].v, 1); // the lens came along
+  await expect(ws).toHaveAttribute('data-stale', 'false', { timeout: 60_000 });
+  await shot(page, 'islands-2d');
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await page.waitForFunction(() => !!(window as unknown as { __casestudio?: unknown }).__casestudio);
+  await expect.poll(async () => (await design(page)).phone?.extraIslands?.[0], { timeout: 30_000 }).toEqual(now);
+  await page.evaluate(() => (window as any).__casestudio.getState().update((x: any) => ({ ...x, assembly: { enabled: true, components: {} } })));
+  await waitGeometry(page);
+  s = await page.evaluate(() => (window as any).__casestudio.getState().geometry.assembly.components.map((c: any) => c.id));
+  expect(s).toEqual(expect.arrayContaining(['main-contour', 'contour-module-2']));
+  await page.getByRole('button', { name: 'Export', exact: true }).first().click();
+  const b = page.getByTestId('package-download').filter({ visible: true }).first();
+  await expect(b).toBeEnabled({ timeout: 120_000 });
+  const [f] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), b.click()]);
+  expect((await downloadBytes(f)).length).toBeGreaterThan(50_000);
+  expect(d.pageErrors).toEqual([]);
+});
