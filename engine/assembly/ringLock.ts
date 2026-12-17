@@ -6,10 +6,12 @@
  *   1. the ring is tilted, its hook slides under the case at the outer corner (or outer side), and it is laid down;
  *   2. a narrow locking plate is put into a recess on the inside of the back, its ear under a small roof, and slid towards the
  *      ring, so that its tongue goes into a groove in the ring's collar;
- *   3. the ends of the plate drop in front of a stop. To get back they would have to rise 0.4 mm, and with the phone in the case
- *      there are only 0.2 mm. The plate stays 0.2 mm below the inside face, so nothing touches the phone.
+ *   3. the plate drops in front of two stops. To get back it would have to rise 0.6 mm, and with the phone in the case there are
+ *      only 0.4 mm. The plate stays 0.4 mm below the inside face, so that it cannot reach the phone even when every printed height
+ *      is off by a layer of 0.1 mm (heightStack).
  * The ring pulls at the inner edge of the plate and the case supports it a little further out, so the plate wants to tip up; the
- * ear under the roof takes that, not the phone. Camera bars with room above and below get two plates and no hook. A soft ring gets
+ * ear under the roof takes that, not the phone. An angled plate also has tabs at its ends, which slide under a roof when it locks:
+ * held at the bend only, its arms would twist. Camera bars with room above and below get two plates and no hook. A soft ring gets
  * a hook along the whole outer edge, because it would peel off between single hooks.
  * Strength estimates and the alternatives that were rejected: docs/RING-JOINTS.md. Nothing of this has been printed.
  */
@@ -30,11 +32,21 @@ export const RING_LOCK = {
   // ring: bottom of the groove, outside of the collar. The collar overhangs the groove by less than one printed line (0.45), so it
   // prints without support; with 0.6 PrusaSlicer reported loose lines
   neck: 0.8, collar: 1.2, play: 0.08,
-  plateOuter: 2.7, plateTop: 0.2, slide: 0.6, side: 0.15, // narrow: the thin ledge under it stays short. Never above the inside face
-  stop: 0.4, stopLength: 4, // step in front of the ends of the plate; 0.2 mm more than the plate can rise under a phone
+  plateOuter: 2.7, plateTop: 0.4, slide: 0.6, side: 0.15, // narrow: the thin ledge under it stays short. Never above the inside face
+  stop: 0.6, stopLength: 4, // step in front of the plate; 0.2 mm more than the plate can rise under a phone
+  tab: 0.7, // reach of the tabs at the ends of an angled plate
   ear: 5, earReach: 0.45, roof: 0.4, // ear under a roof that prints as a short bridge
   hookNeck: 0.6, hook: 1.1, hookHeight: 0.5, hookHalf: 7, skin: 0.8, // hook at the outer corner, wall left around its groove
 } as const;
+
+/**
+ * Highest point of the plate below (-) or above (+) the inside face when every printed height is off by `tolerance` the wrong way:
+ * lying on its ledge, and pressed up against the roof. Must not be above 0, where the phone's back begins.
+ */
+export function heightStack(back: number, tolerance: number) {
+  const R = RING_LOCK, zLedge = -back + R.ledge, earTop = zLedge + R.tongue;
+  return { lying: -R.plateTop + 2 * tolerance, pressedUp: -R.roof + (-R.plateTop - earTop) + 2 * tolerance };
+}
 
 export interface RingLockInfo {
   /** way the plate(s) go back to come out, the point the ring is tilted about (absent with two plates) */
@@ -117,26 +129,30 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
     }
     const earZone = union(strips), earOut = reachOf(!!nx && !!ny);
     const tongue2 = grow(R.plateOuter).subtract(grow(R.neck + R.play)).intersect(grip(0.6));
+    const angled = !!(nx && ny);
+    const tab2 = angled ? grow(R.plateOuter - 0.2).subtract(grow(R.neck + R.play + 0.25)).intersect(grip(0.6 - R.tab)).subtract(grip(0.7)) : none;
     const rail2 = tongue2.subtract(grow(R.collar + rc + 0.15));
     const ear2 = grow(earOut).subtract(grow(R.plateOuter - 0.5)).intersect(earZone);
     // rounded towards the thin ledge: the lower outer edge of the plate and the corner of the recess are both bevelled
     const bevel = [0.3, 0.2, 0.1];
-    // the ends keep a square edge: it has to catch on the stop
-    const ends = grip(0.6).subtract(grip(0.6 + R.stopLength));
+    // the stops stand at the ends of a straight plate and near the middle of the arms of an angled one, whose ends are held down.
+    // There the plate keeps a square edge: it has to catch
+    const from = angled ? Math.max(1, Math.min(hx - r, hy - r) - R.stopLength - 0.8) : 0;
+    const ends = grip(0.6 + from).subtract(grip(0.6 + from + R.stopLength));
     const low = (k: number) => round(grow(R.plateOuter), -bevel[k]).intersect(tongue2).add(tongue2.intersect(earZone)).add(tongue2.intersect(ends));
     const pl = wasm.Manifold.union([
       ...bevel.map((_, k) => prism(low(k), zLedge + 0.1 * k, zTongue)),
-      prism(tongue2, zLedge + 0.3, zTongue), prism(rail2, zLedge + 0.3, zPlate), prism(ear2, zLedge, zTongue),
+      prism(tongue2, zLedge + 0.3, zTongue), prism(rail2, zLedge + 0.3, zPlate), prism(ear2.add(tab2), zLedge, zTongue),
     ]);
     plates.push(pl);
-    const room2 = sweep(round(tongue2, R.side)), ears2 = sweep(round(ear2.add(tongue2.intersect(earZone)), R.side));
+    const room2 = sweep(round(tongue2, R.side)), ears2 = sweep(round(ear2.add(tongue2.intersect(earZone)), R.side)), tabs2 = angled ? sweep(round(tab2, R.side)) : none;
     const floorAt = (k: number) => sweep(round(low(k), R.side));
-    // stop: full floor height minus nothing, but only 0.3 mm high, in front of the plate's ends once it is in place
     const stop2 = room2.subtract(round(tongue2, 0.17)).intersect(ends).subtract(round(ears2, 0.3));
-    bodyCuts.push(...bevel.map((_, k) => prism(floorAt(k), zLedge + 0.1 * k, 0.5)), prism(ears2, zLedge, -R.roof));
+    bodyCuts.push(...bevel.map((_, k) => prism(floorAt(k), zLedge + 0.1 * k, 0.5)), prism(ears2.add(tabs2), zLedge, -R.roof));
     const cut = wasm.Manifold.union([...bodyCuts.splice(-(bevel.length + 1)), prism(room2, zLedge + 0.3, 0.5)]).subtract(prism(stop2, zLedge - 0.1, zLedge + R.stop));
     stops.push(prism(stop2, zLedge, zLedge + R.stop));
-    bodyCuts.push(cut, prism(grow(R.collar + rc).intersect(grip(-0.4)), -B - 20, 0.5));
+    bodyCuts.push(cut, // the ends of the collar have only the assembly gap: they keep the ring of a camera bar from sliding along the bar
+      prism(grow(R.collar + rc).intersect(grip(-rc)), -B - 20, 0.5));
     ringAdds.push(prism(grow(R.collar).subtract(H).intersect(grip(0)), -B - 0.4, zTop));
     ringCuts.push(prism(grow(R.collar + 1).subtract(grow(R.neck)).intersect(grip(-1)), zLedge - R.gap / 2, zTongue + R.gap));
     gripped = gripped.add(grip(-1.5));
@@ -150,7 +166,8 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
   const cavity = rrectCorners(wasm, -d.Wc / 2, d.Wc / 2, -d.Hc / 2, d.Hc / 2, d.cavityCorners, q);
   const outline = (g: number) => rrectCorners(wasm, -d.xL - g, d.xR + g, -d.yB - g, d.yT + g, mapCorners(d.outerCorners, (x) => Math.max(0.05, x + g)), q);
   let tilt: Vec2 | null = null, growth = 0, hookLength = 0;
-  let body = b.combined;
+  // the pocket of the glued ring's collar is closed again, so that the ends of the new collar rest against full case
+  let body = b.combined.add(prism(grow(1.1).subtract(H), -B + 0.0137, -0.0137));
   if (!pair) {
     const pts = H.toPolygons()[0] as unknown as Vec2[];
     const reach = (p: Vec2) => -(p[0] - cx) * sx - (p[1] - cy) * sy;
@@ -193,6 +210,8 @@ export function buildRingLock(wasm: Wasm, given: EngineInput): RingLock {
     // a soft ring bends out of shape long before it breaks: no figure for it, only a test can tell
     ...(soft ? [] : [{ part: 'collar of the ring', newton: strip(ringX, length, -zTongue - R.gap + zTop, Math.max(0.2, pull - R.neck)) }]),
     { part: 'ear of the plate', newton: strip(bodyX, R.ear * ears, R.tongue, 0.5) / earShare },
+    // the pull twists the plate between its ears and tabs: 0.27 x width x thickness² x shear strength (0.6 of the strength)
+    { part: 'plate twisting', newton: (0.27 * (R.plateOuter - R.neck) * (-R.plateTop - zLedge) ** 2 * 0.6 * bodyX) / (lever * (kind === 'corner' ? 0.25 : 0.2)) * (pair ? 2 : 1) },
     ...(hookLength && !soft ? [{ part: 'hook of the ring', newton: strip(ringZ, hookLength, R.hookNeck, 0.3) }] : []),
   ].map((x) => ({ ...x, newton: Math.round(x.newton) })).sort((x, y) => x.newton - y.newton);
   return { body: largest(body), ring: largest(ring), plates: plates.map(largest), stops: wasm.Manifold.union(stops), phone: b.parts.find((x) => x.role === 'phone')!.m,
@@ -244,7 +263,14 @@ export function cropAround(wasm: Wasm, body: M, ring: M, margin = 7, height = 1.
 
 export const ringLockMeshes = (wasm: Wasm, input: EngineInput, crop = true): { body: MeshData; ring: MeshData; plates: MeshData[]; info: RingLockInfo } => scoped(() => {
   const k = buildRingLock(wasm, input);
-  return { body: manufacturingMesh(crop ? cropAround(wasm, k.body, k.ring) : k.body), ring: manufacturingMesh(k.ring), plates: k.plates.map(manufacturingMesh), info: k.info };
+  let body = crop ? cropAround(wasm, k.body, k.ring) : k.body;
+  if (crop) {
+    // two dots on the inside tell a printed piece of version 2 from the first version, which had none
+    const bb = body.boundingBox(), [sx, sy] = k.info.slides[k.info.slides.length - 1].map(Math.sign);
+    const x = sx > 0 ? bb.max[0] - 5 : sx < 0 ? bb.min[0] + 2 : 0, y = sy > 0 ? bb.max[1] - 2 : bb.min[1] + 2;
+    body = body.subtract(wasm.Manifold.union([0, 3].map((dx) => wasm.Manifold.cylinder(3, 0.8, 0.8, 24).translate([x + dx, y, -0.4]))));
+  }
+  return { body: manufacturingMesh(body), ring: manufacturingMesh(k.ring), plates: k.plates.map(manufacturingMesh), info: k.info };
 });
 /** `marks` small notches in the outer side of the ring tell otherwise equal rings apart */
 export const pressRingMeshes = (wasm: Wasm, input: EngineInput, crush: number, marks: number): { body: MeshData; ring: MeshData } => scoped(() => {

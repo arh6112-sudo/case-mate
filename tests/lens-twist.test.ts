@@ -72,7 +72,7 @@ describe('lens rings with a quarter-turn lock', () => {
     });
     let total = 0;
     make().forEach((mesh, n) => {
-      const name = ['J5-1_plate_one_lens_OnePlus_12_PLA.stl', 'J5-2_lens_ring_OnePlus_12_PLA.stl'][n], data = new Uint8Array(toBinarySTL(dropToBed(mesh), name));
+      const name = ['V2_J5-1_plate_one_lens_OnePlus_12_PLA.stl', 'V2_J5-2_lens_ring_OnePlus_12_PLA.stl'][n], data = new Uint8Array(toBinarySTL(dropToBed(mesh), name));
       const c = validateBytes(data, 'stl') as { objects: { problems: string[]; components: number; volume: number }[] };
       expect(c.objects[0].problems, name).toEqual([]); expect(c.objects[0].components, name).toBe(1);
       const g = (c.objects[0].volume / 1000) * 1.24; total += g; if (process.env.LOCK_LOG) console.log(name, g.toFixed(1));

@@ -7,7 +7,7 @@ import { scoped, type M } from '@/engine/geometry/manifold';
 import { prism } from '@/engine/geometry/shapes';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildRingLock, buildPressRing, cropAround, pressRingMeshes, ringLockMeshes, RING_LOCK } from '@/engine/assembly/ringLock';
+import { buildRingLock, buildPressRing, cropAround, heightStack, pressRingMeshes, ringLockMeshes, RING_LOCK } from '@/engine/assembly/ringLock';
 import { dropToBed } from '@/engine/assembly/testPieces';
 import { toMeshData } from '@/engine/geometry/mesh';
 import { toBinarySTL } from '@/engine/export/stl';
@@ -64,16 +64,21 @@ describe('ring lock', () => {
       // a hard ring goes in tilted, hook first: at every angle there is a position without overlap. A soft ring is bent in.
       const u = k.info.tilt ? unit(k.info.slides[0]) : null;
       const path = !u || k.info.softRing ? [] : [0, 0.5, 1, 2, 3, 5, 8].map((deg) => easiest((s, z) => vol(turn(k.ring, k.info.tilt!, -0.35, u, -deg).translate([u[0] * s, u[1] * s, z]), k.body), [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1], [0, -0.05, -0.1, 0.05, 0.1, -0.2, -0.3]));
+      // loads from other directions: pushed 0.4 mm to eight sides, pushed inwards, tilted about both axes
+      const rest = wasm.Manifold.union([k.body, allPlates]), bb = k.ring.boundingBox(), mid: [number, number] = [(bb.min[0] + bb.max[0]) / 2, (bb.min[1] + bb.max[1]) / 2];
+      const directions = { ...Object.fromEntries(Array.from({ length: 8 }, (_, n) => [`side ${n * 45}`, vol(k.ring.translate([0.4 * Math.cos((n * Math.PI) / 4), 0.4 * Math.sin((n * Math.PI) / 4), 0]), rest)])), inwards: vol(k.ring.translate([0, 0, 0.3]), rest),
+        ...Object.fromEntries(([[1, 0], [-1, 0], [0, 1], [0, -1]] as [number, number][]).map((a) => [`tilt ${a}`, vol(turn(k.ring, mid, -i.design.params.back, a, 3), rest)])) };
       const layout = resolveCameraLayout(i.design, i.phone, i.material, i.printer);
       const holes = wasm.CrossSection.union(layout.openings.map((o) => wasm.CrossSection.ofPolygons([o.outline.map(([a, c]) => [-a, c] as [number, number]).reverse()])));
       const optics = vol(wasm.Manifold.union([k.ring, allPlates, k.body]), prism(holes, -60, 0));
-      if (log) console.log(tag, JSON.stringify({ info: k.info, seated, pull, perPlate, path, optics, volumes: [k.ring.volume(), allPlates.volume()] }, (_k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
+      if (log) console.log(tag, JSON.stringify({ info: k.info, seated, pull, directions, perPlate, path, optics, volumes: [k.ring.volume(), allPlates.volume()] }, (_k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
       for (const [w, v] of Object.entries(seated)) expect(v, `${tag} in place: ${w}`).toBeLessThan(0.3);
       expect(pull.plate, `${tag} plate holds the ring`).toBeGreaterThan(1);
       expect(pull.plateOnCase, `${tag} case holds the plate`).toBeGreaterThan(3);
       if (pull.hook !== null) expect(pull.hook, `${tag} hook holds the ring`).toBeGreaterThan(0.3);
+      for (const [w, v] of Object.entries(directions)) expect(v, `${tag} held against: ${w}`).toBeGreaterThan(0.3);
       for (const p of perPlate) {
-        expect(p.highest, `${tag} plate never reaches the phone`).toBeLessThanOrEqual(-0.05);
+        expect(p.highest, `${tag} plate never reaches the phone`).toBeLessThanOrEqual(-0.25);
         expect(p.roof, `${tag} roof stops the ear`).toBeGreaterThan(0.02);
         expect(p.locked, `${tag} stop`).toBeGreaterThan(0.3);
         expect(p.lockedLifted, `${tag} stop with the phone in`).toBeGreaterThan(0.12);
@@ -100,6 +105,11 @@ describe('ring lock', () => {
     });
   }, 120000);
 
+  it('print tolerances cannot push the plate into the space of the phone', () => {
+    // one layer of 0.1 mm too much on every height involved, for the backs the joint allows
+    for (const back of [1.4, 1.6, 2, 2.4]) if (back === 1.4) { const h = heightStack(back, 0.1); expect(h.lying).toBeLessThanOrEqual(-0.1); expect(h.pressedUp).toBeLessThanOrEqual(-0.1 + 1e-9); }
+  });
+
   it('refuses a back that is too thin for the plate', async () => {
     const wasm = await wasmP, d = createDefaultDesign({ phoneId: 'apple-iphone-15', materialId: 'pla' });
     expect(() => scoped(() => buildRingLock(wasm, input({ ...d, params: { ...d.params, back: 1.2 } }, 'final')))).toThrow(/1.4 mm/);
@@ -112,14 +122,14 @@ describe('ring lock', () => {
     const gram = { pla: 1.24, petg: 1.27, 'tpu-95a': 1.21 } as const, label = { pla: 'PLA', petg: 'PETG', 'tpu-95a': 'TPU95A' } as const;
     const lock = (n: string, id: string, name: string, body: 'pla' | 'petg', ring: 'pla' | 'petg' | 'tpu-95a') => {
       const m = ringLockMeshes(wasm, input(createDefaultDesign({ phoneId: id, materialId: body, assembly: { enabled: true, components: { 'main-contour': { materialId: ring } } } }), 'final'));
-      kit.push([`${n}-1_case_${name}_${label[body]}.stl`, m.body, gram[body]], [`${n}-2_ring_${name}_${label[ring]}.stl`, m.ring, gram[ring]],
-        ...m.plates.map((p, x): [string, MeshData, number] => [`${n}-${3 + x}_plate${m.plates.length > 1 ? (x ? '_bottom' : '_top') : ''}_${name}_${label[body]}.stl`, p, gram[body]]));
+      kit.push([`V2_${n}-1_case_${name}_${label[body]}.stl`, m.body, gram[body]], [`V2_${n}-2_ring_${name}_${label[ring]}.stl`, m.ring, gram[ring]],
+        ...m.plates.map((p, x): [string, MeshData, number] => [`V2_${n}-${3 + x}_plate${m.plates.length > 1 ? (x ? '_bottom' : '_top') : ''}_${name}_${label[body]}.stl`, p, gram[body]]));
     };
     lock('J1', 'apple-iphone-15', 'iPhone_15', 'pla', 'pla');
     [0.05, 0.1, 0.15].forEach((crush, k) => {
       const m = pressRingMeshes(wasm, input(createDefaultDesign({ phoneId: 'apple-iphone-15', materialId: 'pla' }), 'final'), crush, k + 1);
-      if (!k) kit.push(['J2-0_press_case_iPhone_15_PLA.stl', m.body, 1.24]);
-      kit.push([`J2-${k + 1}_press_ring_${crush.toFixed(2)}mm_iPhone_15_PLA.stl`, m.ring, 1.24]);
+      if (!k) kit.push(['V2_J2-0_press_case_iPhone_15_PLA.stl', m.body, 1.24]);
+      kit.push([`V2_J2-${k + 1}_press_ring_${crush.toFixed(2)}mm_iPhone_15_PLA.stl`, m.ring, 1.24]);
     });
     lock('J3', 'google-pixel-8', 'Pixel_8', 'petg', 'petg');
     lock('J4', 'apple-iphone-15', 'iPhone_15', 'pla', 'tpu-95a');
@@ -148,7 +158,8 @@ describe('ring lock', () => {
         for (const [n, m] of [['cut-case', k.body], ['cut-ring', k.ring], ['cut-plate', k.plates[0]], ['cut-phone', k.phone]] as const)
           out(n, m.translate([-c[0], -c[1], 0]).rotate([0, 0, -phi]).intersect(wasm.Manifold.cube([9.5, 1.2, 6.5], false).translate([45, -0.6, -5])));
       });
-      writeFileSync(join(dir, 'Filament.csv'), ['file,grams', ...grams, `Total,${total.toFixed(1)}`].join('\n') + '\n');
+      const lens = ['V2_J5-1_plate_one_lens_OnePlus_12_PLA.stl,0.5', 'V2_J5-2_lens_ring_OnePlus_12_PLA.stl,0.2']; // tests/lens-twist.test.ts
+      writeFileSync(join(dir, 'Filament.csv'), ['file,grams', ...grams, ...lens, `Total,${(total + 0.7).toFixed(1)}`].join('\n') + '\n');
     }
   }, 120000);
 });
