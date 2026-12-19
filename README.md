@@ -54,7 +54,7 @@ Nothing is for sale yet. The pricing page shows the planned prices; purchases ar
 ## Good to know
 
 - **No case has been printed and tried on a phone yet.** All checks are calculations.
-- The 10 iPhones in the preview use Apple's official dimensional drawings. The two Galaxy phones are measured from Samsung's accessory drawings and still need a test print, so print files are not available for them.
+- The 10 iPhones in the preview use Apple's official dimensional drawings. The two Galaxy phones are measured from Samsung's accessory drawings and are not print-tested yet; their print files are available since 2026-12-19.
 - PLA is too stiff to hold the very thin iPhone Air. The studio says so; choose TPU or PETG.
 
 ---

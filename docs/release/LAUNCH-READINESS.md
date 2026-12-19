@@ -24,7 +24,7 @@ Users can design a case and download it free of charge, without an account.
 
 | $5,000 goal | State |
 | --- | --- |
-| 30+ phones | 32 selectable, **26 exportable**. The six Samsungs are measured from Samsung's 1:1 drawings and wait for the owner's approval after a test print (OWNER-DECISIONS E2) |
+| 30+ phones | 32 selectable, **all exportable**. The six Samsungs are measured from Samsung's 1:1 drawings and were released by the owner on 2026-12-19, before a test print (OWNER-DECISIONS E2) |
 | Material choices | done. iPhone Air in PLA is refused: the lip would not hold the phone |
 | Multicolour manufacturing | done: one ZIP per case with an STL per part, the complete 3MF, part information and an assembly guide. Needs the `multipart.export` approval |
 | Textures | done |

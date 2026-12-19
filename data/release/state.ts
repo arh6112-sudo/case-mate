@@ -47,8 +47,15 @@ export const DEVELOPMENT_ACCESS: readonly string[] = [
   'shell.thickness', 'shell.edges', 'camera.protection-shape', 'multipart.dimensions', 'materials.additional',
   'engineering.precision-fit', 'engineering.construction', 'engineering.camera-openings', 'engineering.calibration', 'export.calibration',
 ];
+/**
+ * Phones whose printing files the owner released (2026-12-19): the six Galaxy profiles measured from Samsung's 1:1 sheets
+ * (docs/SAMSUNG-MEASUREMENTS.md). None is print-tested, and the export center says so. Estimated profiles are not listed.
+ */
+export const APPROVED_DEVICES: readonly string[] = [
+  'samsung-galaxy-s26-ultra', 'samsung-galaxy-s26-plus', 'samsung-galaxy-s26', 'samsung-galaxy-s25-ultra', 'samsung-galaxy-s25-plus', 'samsung-galaxy-s25',
+];
 /** What the public website runs on while no server state exists. At the official launch: use BASELINE again (or a server state). */
-export const DEVELOPMENT: ReleaseState = { ...BASELINE, developmentAccess: [...DEVELOPMENT_ACCESS] };
+export const DEVELOPMENT: ReleaseState = { ...BASELINE, developmentAccess: [...DEVELOPMENT_ACCESS], approvedDevices: [...APPROVED_DEVICES] };
 
 /**
  * Build-time override for staging and QA: NEXT_PUBLIC_RELEASE_STAGE = 0..10 or "internal". Leave it UNSET in production.

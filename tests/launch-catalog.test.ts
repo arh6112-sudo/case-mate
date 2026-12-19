@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { builtinPhones } from '@/data/phones';
 import { DEFAULT_DEVICE_GROUP, type DeviceGroup } from '@/data/release/devices';
-import { BASELINE } from '@/data/release/state';
-import { deviceExportProblem, isDeviceAvailable } from '@/engine/release/eligibility';
+import { APPROVED_DEVICES, BASELINE, DEVELOPMENT } from '@/data/release/state';
+import { deviceExportProblem, isDeviceAvailable, measuredProfile } from '@/engine/release/eligibility';
 
 const ids = (g: DeviceGroup) => [...DEFAULT_DEVICE_GROUP].filter(([, x]) => x === g).map(([id]) => id);
 const launch = [...ids('preview'), ...ids('launch')];
@@ -40,6 +40,14 @@ describe('launch catalog', () => {
     // nothing has been test-printed, and "verified" always rests on documented sources
     expect(phones.some((p) => p.verification === 'print-tested')).toBe(false);
     for (const p of phones.filter((x) => x.verification === 'dimension-verified')) expect(Object.values(p.dataStatus ?? { none: 'estimated' }), p.id).not.toContain('estimated');
+  });
+
+  it('the website releases files for the six Galaxy phones measured from the drawings, and for no estimated phone', () => {
+    const released = builtinPhones.filter((p) => p.verification === 'demonstration' && !deviceExportProblem(p, DEVELOPMENT));
+    expect(released.map((p) => p.id).sort()).toEqual([...APPROVED_DEVICES].sort());
+    expect(released).toHaveLength(6);
+    for (const p of released) expect(measuredProfile(p), p.id).toBe(true);
+    for (const p of builtinPhones.filter((x) => isDeviceAvailable(x.id, DEVELOPMENT))) expect(deviceExportProblem(p, DEVELOPMENT), p.id).toBeNull();
   });
 
   it('reaching a stage never releases files for an estimated phone; the owner has to approve it', () => {

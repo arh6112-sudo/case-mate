@@ -30,7 +30,9 @@ No exporter was missing. Three locks were stacked:
 
 1. The release registry assigned downloads to goal 1 or to no goal, and the site is at stage 0.
 2. The export permit was refused unless the payment system was switched on and confirmed.
-3. Phones with estimated dimensions are blocked for printing files. **This is a safety rule and stays.**
+3. Phones with estimated dimensions are blocked for printing files. **This is a safety rule and stays.** The six Galaxy
+   phones measured from Samsung's 1:1 drawings (S25, S25+, S25 Ultra, S26, S26+, S26 Ultra) are released since 2026-12-19
+   (`APPROVED_DEVICES` in `data/release/state.ts`); they are not print-tested and the export center says so.
 
 Locks 1 and 2 are now open through the registry (`data/release/features.ts`) and the release setting `exportAccess`. No download goes around them. Two faults were corrected on the way: the OBJ of a case with separate parts contained only the main body, and the GLB depended on what was visible on screen.
 

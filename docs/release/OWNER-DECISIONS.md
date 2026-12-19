@@ -38,7 +38,7 @@ Where things are changed:
 | Goal 5 ($18,000) | +20 | Galaxy S23 FE, S22 Ultra, S22+, S22, A56, A36, A55, A35; Pixel 8 Pro, 8, 8a; Xiaomi 15 Ultra, 15, 14 Ultra, 14T Pro, 14T, 14; OnePlus 13, 13R, 12 |
 | Goal 4 tablets | 0 | No tablet profiles exist (12 iPads and 15 Samsung tablets are not built) |
 
-**Shortfall for "30+ phones" at launch:** 26 of the 32 launch phones (all iPhones) have dimension-verified profiles. The six Samsung phones (`samsung-galaxy-s26-ultra`, `-s25-ultra`, `-s26-plus`, `-s26`, `-s25-plus`, `-s25`) now have camera, button and port positions measured from Samsung's 1:1 accessory drawings ([SAMSUNG-MEASUREMENTS.md](../SAMSUNG-MEASUREMENTS.md)). Samsung prints no numbers for these features and no case has been tried on a phone, so they can be designed for, but cannot export until **you** approve each one in `/admin` → Phones (see the table in E2). Until 4 of them are approved, the launch has **26 exportable phones, 4 short of 30**. The verification bar was not lowered.
+**Update 2026-12-19: the owner released the files of the six Samsung phones (`APPROVED_DEVICES`), so all 32 are exportable; the test prints are still open. Before that:** 26 of the 32 launch phones (all iPhones) have dimension-verified profiles. The six Samsung phones (`samsung-galaxy-s26-ultra`, `-s25-ultra`, `-s26-plus`, `-s26`, `-s25-plus`, `-s25`) now have camera, button and port positions measured from Samsung's 1:1 accessory drawings ([SAMSUNG-MEASUREMENTS.md](../SAMSUNG-MEASUREMENTS.md)). Samsung prints no numbers for these features and no case has been tried on a phone, so they can be designed for, but cannot export until **you** approve each one in `/admin` → Phones (see the table in E2). Until 4 of them are approved, the launch has **26 exportable phones, 4 short of 30**. The verification bar was not lowered.
 
 **B2. Preview contents.** Proposed: 12 phones, 5 styles (Slim, Rugged, Bumper, Lattice, Designer), PLA/PETG/TPU, 6 flush-inlay patterns (honeycomb, Voronoi, waves, ripple, topographic, diamond), 3 textures at their default depth, colours, simple checks, the 2D viewer (A3), the export center, and separate-part viewing (A2). Downloads are free (A4b). No sharing or purchases.
 
@@ -127,7 +127,7 @@ The pages under `/legal/*` (imprint, privacy, terms, subscription, cancellation 
 | # | What | Blocks |
 |---|---|---|
 | E1 | Test prints of one-piece cases per material (PLA, PETG, TPU) on representative phones | any claim of fit |
-| E2 | One test print on each of the six Samsung launch phones. The drawing data is complete. Check first: S25 Ultra, corner fit (radius corrected from 9 to 5.2 mm); S26 Ultra, the 4.44 mm camera ring height; S25, S25+, S26, S26+, hold in PLA (0.11 to 0.12 mm overlap) | 30+ exportable phones |
+| E2 | **Files released by the owner on 2026-12-19, before the test prints; the prints are still open.** One test print on each of the six Samsung launch phones. The drawing data is complete. Check first: S25 Ultra, corner fit (radius corrected from 9 to 5.2 mm); S26 Ultra, the 4.44 mm camera ring height; S25, S25+, S26, S26+, hold in PLA (0.11 to 0.12 mm overlap) | 30+ exportable phones |
 | E3 | Multipart fit coupons and full assemblies per material pair (docs/MULTIPART.md › Physical testing) | multipart export approval (A2) |
 | E4 | Opening exported STL / 3MF / ZIP in Bambu Studio, OrcaSlicer and PrusaSlicer | launch export approval |
 | E5 | Hold in PLA on the phones with a marginal lip | selling PLA cases for them |

@@ -175,9 +175,26 @@ test('exports: a download started right after an edit contains the edit', async 
   expect(Math.max(...solid(p).objects[0].bbox.size)).toBeGreaterThan(163); // iPhone 16 Pro Max: 163.0 mm tall
 });
 
-test('exports: safety blocks stay: no printing files for phones with estimated dimensions', async ({ page }) => {
+for (const [id, height] of [['samsung-galaxy-s25-ultra', 162.8], ['samsung-galaxy-s26-ultra', 163.6]] as const) test(`exports: ${id} downloads STL, 3MF and the package`, async ({ page }) => {
   await openStudio(page, { advanced: false });
-  await store(page, "(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s25-ultra' }))");
+  await store(page, `(s) => s.update((d) => ({ ...d, phoneId: '${id}' }))`);
+  await waitGeometry(page);
+  await openCategory(page, 'Export');
+  await expect(page.getByTestId('export-device-locked')).toHaveCount(0);
+  mkdirSync(OUT, { recursive: true });
+  for (const [t, ext] of [['export-stl', 'stl'], ['export-3mf', '3mf'], ['package-download', 'zip']] as const) {
+    const b = page.getByTestId(t).filter({ visible: true }).first();
+    await expect(b, t).toBeEnabled({ timeout: 180_000 });
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 240_000 }), b.click()]);
+    const p = join(OUT, `${id}.${ext}`);
+    writeFileSync(p, await downloadBytes(d));
+    if (ext === 'stl') expect(Math.max(...solid(p).objects[0].bbox.size)).toBeGreaterThan(height);
+  }
+});
+
+test('exports: safety blocks stay: no printing files for phones that are not approved', async ({ page }) => {
+  await openStudio(page, { advanced: false });
+  await store(page, "(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s24-ultra' }))");
   await waitGeometry(page);
   await openCategory(page, 'Export');
   await expect(page.getByTestId('export-device-locked').filter({ visible: true }).first()).toBeVisible();
