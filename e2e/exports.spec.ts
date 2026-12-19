@@ -192,12 +192,12 @@ for (const [id, height] of [['samsung-galaxy-s25-ultra', 162.8], ['samsung-galax
   }
 });
 
-test('exports: safety blocks stay: no printing files for phones that are not approved', async ({ page }) => {
+// the lock in the export center for a selectable phone without approval: launch.spec.ts (release state from a mocked server)
+test('exports: safety blocks stay: a phone with estimated dimensions cannot be chosen in the preview', async ({ page }) => {
   await openStudio(page, { advanced: false });
+  const phone = () => page.evaluate(() => (window as unknown as { __casestudio: { getState(): { design: { phoneId: string } } } }).__casestudio.getState().design.phoneId);
+  const before = await phone();
   await store(page, "(s) => s.update((d) => ({ ...d, phoneId: 'samsung-galaxy-s24-ultra' }))");
-  await waitGeometry(page);
-  await openCategory(page, 'Export');
-  await expect(page.getByTestId('export-device-locked').filter({ visible: true }).first()).toBeVisible();
-  for (const t of ['export-stl', 'export-3mf', 'package-download']) await expect(page.getByTestId(t).filter({ visible: true }).first(), t).toBeDisabled();
-  for (const t of ['export-glb', 'export-png', 'export-project', 'export-drawing-pdf']) await expect(page.getByTestId(t).filter({ visible: true }).first(), t).toBeEnabled();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await phone()).toBe(before);
 });
